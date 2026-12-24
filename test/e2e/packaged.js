@@ -50,7 +50,7 @@ await test('arranca y muestra el panel', async () => {
   console.log(`     versión ${s.version}${s.store ? ', como paquete de Microsoft Store' : ''}`);
 });
 await test('rellena un campo, guarda y contesta', async () => {
-  script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'set_text', id: id('Nombre'), text: 'Lucía' }, { do: 'click', id: id('Guardar') }] }) }, 'Hecho.'];
+  script = [{ name: 'act', args: () => ({ actions: [{ do: 'focus_window', target: 'SkyDesk Fixture' }] }) }, { name: 'act', args: (id) => ({ actions: [{ do: 'set_text', id: id('Nombre'), text: 'Lucía' }, { do: 'click', id: id('Guardar') }] }) }, 'Hecho.'];
   await js("sky.invoke('submit', 'Pon Lucía como nombre y guarda'); 1");
   await allow('terminal'); // la ventana de prueba pertenece a powershell.exe
   await fx.is('name', 'Lucía');

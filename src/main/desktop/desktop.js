@@ -379,6 +379,8 @@ export class Desktop {
       }
       case 'type': case 'set_text': {
         if (typeof a.text !== 'string') throw new Error('Falta text');
+        // Sin campo, sustituiría todo lo que tuviera el foco: un documento entero, por ejemplo.
+        if (a.do === 'set_text' && a.id == null) throw new Error('set_text necesita id. Para escribir donde está el foco usa type');
         const h = await this.ensureFocus();
         let el;
         if (a.id != null) {

@@ -2,15 +2,21 @@
 
 Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la que estás y maneja el PC por ti. Es un proyecto personal e independiente, inspirado en Skydive; no tiene relación con OpenAI, Anthropic ni Google.
 
-## Empezar
+![SkyDesk pide permiso antes de enviar](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/panel-permiso.png)
 
-```powershell
-npm install
-npm start
-```
+## Qué hace
+
+- **Actúa**: pulsa, escribe, arrastra, usa atajos, abre apps y webs, y espera a que termine una descarga o una carga.
+- **Entiende «esto»**: al llamarlo anota qué texto tenías seleccionado y qué había bajo el ratón.
+- **Lee** documentos, correos y páginas enteras sin desplazarse.
+- **Enseña**: dibuja sobre la pantalla y te guía paso a paso; avanza cuando has hecho cada uno.
+- **Escucha y habla**: transcribe en tu propio PC y lee las respuestas en voz alta.
+- **Recuerda** tus preferencias, que puedes ver y borrar en Ajustes.
+
+## Manejo
 
 - **Ctrl+Alt+Espacio**: púlsalo para abrir la barra, mantenlo para hablar.
-- **Esc dos veces** o el botón cuadrado: detener.
+- **Esc dos veces**, el botón cuadrado o decir «para»: detener.
 - **Mueve el ratón o teclea**: SkyDesk se aparta y sigue cuando paras.
 - Escribe mientras trabaja para corregirlo sobre la marcha.
 
@@ -46,12 +52,32 @@ Las reglas están en [safety.js](src/main/agent/safety.js) y se aplican antes de
 - No puede manejar ventanas abiertas como administrador.
 - Los botones sin nombre accesible no se reconocen como peligrosos salvo que el modelo lo avise. Activa «Pedir permiso antes de cada acción» si te preocupa.
 
+## Firma y Control inteligente de aplicaciones
+
+Con la firma propia, Windows **rechaza** SkyDesk si Control inteligente de aplicaciones está activado. Se mide en cada compilación con la política que Microsoft incluye en Windows, en [check-signature.ps1](scripts/check-signature.ps1). En GitHub no actúa la reputación en la nube (rechaza incluso 7-Zip), así que lo que haría un PC real con la versión portátil no está comprobado.
+
+Para que lo acepte hace falta una de estas firmas:
+
+1. **Microsoft Store** (gratis, cualquier país). Crea una cuenta en [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com), reserva el nombre y copia los datos de identidad en las variables `STORE_IDENTITY`, `STORE_PUBLISHER` y `STORE_PUBLISHER_NAME` del repositorio. El flujo **Tienda** genera el paquete para subirlo; Microsoft lo revisa y lo firma.
+2. **Certificado RSA de una autoridad reconocida** (unos 150–300 dólares al año). Con uno exportable, guárdalo en los secretos `CSC_LINK` y `CSC_KEY_PASSWORD`, y el flujo **Instalador** firmará con él. Los que van en un servicio en la nube o en una llave USB necesitan adaptar ese paso.
+
+Más información: [opciones de firma de Microsoft](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options).
+
 ## Desarrollo
 
 ```powershell
+npm install
+npm start
 npm test                 # reglas, conectores y texto
 npm run test:desktop     # control real de Windows (mueve el ratón)
 npm run test:app         # app completa con un modelo simulado (mueve el ratón)
+npm run test:voice       # transcripción local
+npm run test:claude      # conector de Claude con el programa oficial y un servidor simulado
 ```
 
-El flujo **Pruebas** corre en cada subida. El flujo **Instalador** genera y firma el instalador. Para que Control inteligente de aplicaciones de Windows lo acepte hace falta un certificado de una autoridad reconocida, en los secretos `CSC_LINK` y `CSC_KEY_PASSWORD`.
+| Flujo | Qué hace |
+|---|---|
+| Pruebas | Todas las pruebas, en Windows |
+| Instalador | Genera, firma, instala, maneja y desinstala el programa, y mide Smart App Control. Con una etiqueta `v*` deja la versión en borrador |
+| Tienda | Genera el paquete MSIX, lo instala y lo maneja |
+| Editar | Aplica cambios de texto sin salir de GitHub |

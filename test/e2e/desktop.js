@@ -144,6 +144,11 @@ await test('un diálogo modal se ve y se cierra', async () => {
   assert.match(r2.text, /ventana activa: "SkyDesk Fixture"/);
 });
 await test('id inexistente falla sin tocar nada', async () => { assert.match((await act({ do: 'click', id: 99999 })).text, /ya no está en pantalla/); });
+await test('no sustituye texto sin saber en qué campo', async () => {
+  const before = fx.state().name;
+  assert.match((await act({ do: 'set_text', text: 'borrado' })).text, /necesita id/);
+  assert.equal(fx.state().name, before);
+});
 await test('captura con la contraseña tapada', async () => {
   await d.observe();
   const t = performance.now();
