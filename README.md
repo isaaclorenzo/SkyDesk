@@ -38,6 +38,8 @@ SkyDesk no lee ni guarda las credenciales de ChatGPT, Claude u OpenCode. Las cla
 
 ## Seguridad
 
+Qué datos se envían y a quién: [política de privacidad](docs/privacidad.md).
+
 Las reglas están en [safety.js](src/main/agent/safety.js) y se aplican antes de cada acción, sin depender del modelo:
 
 - Pide permiso para enviar, publicar, borrar, comprar, instalar, aceptar condiciones o usar una terminal.
@@ -54,12 +56,21 @@ Las reglas están en [safety.js](src/main/agent/safety.js) y se aplican antes de
 
 ## Firma y Control inteligente de aplicaciones
 
-Con la firma propia, Windows **rechaza** SkyDesk si Control inteligente de aplicaciones está activado. Se mide en cada compilación con la política que Microsoft incluye en Windows, en [check-signature.ps1](scripts/check-signature.ps1). En GitHub no actúa la reputación en la nube (rechaza incluso 7-Zip), así que lo que haría un PC real con la versión portátil no está comprobado.
+Con la firma propia, Windows **rechaza** SkyDesk si Control inteligente de aplicaciones está activado. Lo único que falta es que la firma sea de una autoridad reconocida. Se mide en cada compilación con la política que Microsoft incluye en Windows, en [check-signature.ps1](scripts/check-signature.ps1):
 
-Para que lo acepte hace falta una de estas firmas:
+| | Firma propia | La misma firma, si fuera reconocida |
+|---|---|---|
+| Instalador, programa instalado y desinstalador | Rechazado | Permitido |
+| Paquete de Microsoft Store | Rechazado | Permitido |
+| Programa cualquiera sin firma (control) | Rechazado | Rechazado |
 
-1. **Microsoft Store** (gratis, cualquier país). Crea una cuenta en [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com), reserva el nombre y copia los datos de identidad en las variables `STORE_IDENTITY`, `STORE_PUBLISHER` y `STORE_PUBLISHER_NAME` del repositorio. El flujo **Tienda** genera el paquete para subirlo; Microsoft lo revisa y lo firma.
-2. **Certificado RSA de una autoridad reconocida** (unos 150–300 dólares al año). Con uno exportable, guárdalo en los secretos `CSC_LINK` y `CSC_KEY_PASSWORD`, y el flujo **Instalador** firmará con él. Los que van en un servicio en la nube o en una llave USB necesitan adaptar ese paso.
+En GitHub no actúa la reputación en la nube (rechaza incluso 7-Zip), así que lo que haría un PC real con la versión portátil no está comprobado.
+
+Formas de conseguir una firma reconocida:
+
+1. **Microsoft Store** (gratis, recomendada). Microsoft revisa el paquete y lo firma con su autoridad, que la política admite. Pasos y textos listos en [docs/tienda.md](docs/tienda.md).
+2. **Certum Open Source Code Signing** (unos 49 € por un certificado de algo más de un año como máximo). Para particulares con un proyecto público de código abierto: pide verificar la identidad, una factura de servicios a tu nombre y la dirección del proyecto. Este repositorio necesitaría una licencia de código abierto. La clave está en su nube, así que hay que adaptar el flujo **Instalador**.
+3. **Certificado normal** (unos 150–300 dólares al año). Con uno exportable, guárdalo en los secretos `CSC_LINK` y `CSC_KEY_PASSWORD`, y el flujo **Instalador** firmará con él.
 
 Más información: [opciones de firma de Microsoft](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options).
 
@@ -79,5 +90,5 @@ npm run test:claude      # conector de Claude con el programa oficial y un servi
 |---|---|
 | Pruebas | Todas las pruebas, en Windows |
 | Instalador | Genera, firma, instala, maneja y desinstala el programa, y mide Smart App Control. Con una etiqueta `v*` deja la versión en borrador |
-| Tienda | Genera el paquete MSIX, lo instala y lo maneja |
+| Tienda | Genera el paquete MSIX, lo instala, lo maneja, mide Smart App Control y pasa el examen de Microsoft |
 | Editar | Aplica cambios de texto sin salir de GitHub |
