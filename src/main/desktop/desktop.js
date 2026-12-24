@@ -325,9 +325,22 @@ export class Desktop {
     return true;
   }
 
+  /** No quita el foco a quien está escribiendo en SkyDesk: espera a que envíe, vacíe el campo o se vaya a otra ventana. */
+  async yieldFocus() {
+    if (!this.userTyping?.()) return;
+    this.emit({ type: 'takeover', on: true });
+    try {
+      while (this.userTyping()) {
+        if (this.signal?.aborted) throw new Stopped();
+        if (this.interrupted?.()) throw new Steered();
+        await sleep(60);
+      }
+    } finally { this.emit({ type: 'takeover', on: false }); }
+  }
+
   /** Asegura que la ventana de trabajo tiene el foco antes de enviar teclas. */
   async ensureFocus() {
-    while (this.userTyping?.()) { if (this.signal?.aborted) throw new Stopped(); await sleep(80); } // no robar el foco a quien escribe en SkyDesk
+    await this.yieldFocus();
     const h = this.currentWindow();
     if (!h) throw new Error('No hay ninguna ventana donde escribir');
     if (win.rootOf(win.foreground()) !== h && !(await win.focusWindow(h))) throw new Error('Windows no permitió activar la ventana');
@@ -458,6 +471,7 @@ export class Desktop {
         const q = norm(a.target);
         const w = win.listWindows().find((x) => !this.ownPids().includes(x.pid) && (norm(x.title).includes(q) || norm(x.process).includes(q)));
         if (!q || !w) throw new Error(`No hay ninguna ventana que coincida con «${a.target}»`);
+        await this.yieldFocus();
         this.guard();
         if (!(await win.focusWindow(w.hwnd))) throw new Error('Windows no permitió activar la ventana');
         this.target = w.hwnd;
@@ -495,6 +509,7 @@ export class Desktop {
 
   async waitNewWindow(launch) {
     const before = new Map(win.listWindows().map((w) => [w.hwnd, w.title]));
+    await this.yieldFocus();
     const fg = win.foreground();
     await launch();
     const end = performance.now() + 8000;

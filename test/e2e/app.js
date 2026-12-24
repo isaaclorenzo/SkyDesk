@@ -58,6 +58,7 @@ const idle = () => until(async () => (await state()) === 'idle', 'terminar', 300
 diagnose = () => report(log, (c) => js(`sky.invoke('${c}')`), idle);
 /** Un usuario de verdad: otro proceso pulsa en el centro de un elemento de la barra, espera y teclea. */
 const hand = async (el, text, pause = 300) => {
+  if (!el) { const k = outsider(`Start-Sleep -Milliseconds 150; [System.Windows.Forms.SendKeys]::SendWait('${text}')`); await new Promise((ok) => k.once('exit', ok)); await sleep(200); return; }
   const c = await js(`(()=>{const r=document.getElementById('${el}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
   const b = panel.getBounds();
   const { x, y } = screen.dipToScreenPoint({ x: Math.round(b.x + c[0]), y: Math.round(b.y + c[1]) });
@@ -75,6 +76,29 @@ const allow = async (why) => {
 await sleep(600);
 await shot(panel, 'panel-vacio');
 
+await test('se escribe nada más abrir, sin pulsar en el campo', async () => {
+  panel.focus();
+  await hand(null, 'hola');
+  assert.equal(await typed(), 'hola');
+  await wipe();
+});
+await test('se escribe al volver de Ajustes, sin pulsar en el campo', async () => {
+  await hand('gear', '');
+  const w = await until(() => { const x = find('settings.html'); return x && !x.webContents.isLoading() && x; }, 'ajustes');
+  await sleep(500);
+  w.close();
+  await sleep(300);
+  panel.focus();
+  await hand(null, 'hola');
+  assert.equal(await typed(), 'hola');
+  await wipe();
+});
+await test('se escribe aunque el foco esté en un botón', async () => {
+  await js("document.getElementById('gear').focus()");
+  await hand(null, 'hola');
+  assert.equal(await typed(), 'hola');
+  await wipe();
+});
 await test('se escribe en la barra recién abierta', async () => {
   await hand('input', 'hola');
   assert.equal(await typed(), 'hola');

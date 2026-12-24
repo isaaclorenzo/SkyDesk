@@ -185,7 +185,22 @@ function submit() {
   sky.invoke('submit', t);
 }
 function grow() { input.style.height = 'auto'; input.style.height = `${input.scrollHeight}px`; }
-input.oninput = () => { grow(); sky.invoke('typing'); };
+const touch = () => sky.invoke('typing', !!input.value.trim());
+input.oninput = () => { grow(); touch(); };
+input.onpointerdown = touch;
+/** Teclee donde teclee dentro de SkyDesk, el texto va al campo. */
+function write() {
+  if (asking) return;
+  if (card.dataset.mode === 'mini') { pinned = true; update(); }
+  input.focus();
+}
+addEventListener('keydown', (e) => {
+  if (document.activeElement !== input && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) write();
+});
+// Al volver de Ajustes o de otra ventana, el campo queda listo; pulsar un botón no se lleva el foco.
+addEventListener('focus', () => { if (card.dataset.mode === 'full' && !asking) input.focus(); });
+for (const b of document.querySelectorAll('#bar .icon')) b.onmousedown = (e) => e.preventDefault();
+$('bar').onclick = (e) => { if (!e.target.closest('button')) input.focus(); };
 input.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
   if (e.key === 'Escape' && !busy()) sky.invoke('hide');
@@ -197,7 +212,7 @@ $('bar').onsubmit = (e) => {
 };
 $('gear').onclick = () => sky.invoke('openSettings');
 $('clear-notes').onclick = () => sky.invoke('clearAnnotations');
-$('fold').onclick = () => { pinned = false; update(); };
+$('fold').onclick = () => { pinned = false; sky.invoke('typing', false, true); update(); };
 $('new').onclick = async () => {
   if (!(await sky.invoke('newChat'))) return;
   log.replaceChildren();
@@ -234,9 +249,8 @@ draggable($('grip'));
 draggable($('orb'));
 $('orb').onclick = () => {
   if (dragged) { dragged = false; return; }
-  pinned = true;
-  update();
-  input.focus();
+  touch();
+  write();
 };
 
 // ---------- Voz ----------
@@ -250,6 +264,7 @@ const voice = new Voice({
   },
   onStatus: (t) => { const keep = hands; note = t || (state === 'idle' ? '' : 'Pensando…'); if (keep && !t) { settle(); $('status-text').textContent = note; $('pill-text').textContent = note || 'Escuchando'; } else update(); },
   onError: (t) => { add('error', t); bubble(t); },
+  onNotice: (t) => { add('note', t); bubble(t); },
   onLevel: (v) => { card.style.setProperty('--level', v.toFixed(2)); },
   onListening: (on) => {
     hearing = on;
@@ -264,3 +279,4 @@ $('mic').onclick = () => {
   if (live) sky.invoke('stop');
   else if (settings.voiceMode === 'live') { hands = true; sky.invoke('live', true); } else voice.listen(!voice.listening);
 };
+input.focus();

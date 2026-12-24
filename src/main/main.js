@@ -26,7 +26,8 @@ let mcp;
 let panel;
 let settingsWin;
 let tray;
-let typingAt = 0;
+let typingAt = -1e9; // última vez que el usuario tocó o escribió en el campo
+let drafting = false; // hay algo escrito sin enviar
 let quitting = false;
 const overlays = new Map();
 
@@ -63,8 +64,10 @@ function placePanel(height, jump = false) {
   const x = Math.round(b.x + (b.width - panelW) / 2);
   if (aside) { panel.setBounds({ x, y: aside.top ? b.y : b.y + b.height - height, width: panelW, height }); return; }
   if (panelMoved) { panel.setBounds({ x, y: b.y + b.height - height, width: panelW, height }); return; }
-  const a = (jump ? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()) : screen.getDisplayMatching(b)).workArea;
-  panel.setBounds({ x: Math.round(a.x + (a.width - panelW) / 2), y: a.y + a.height - height - 16, width: panelW, height });
+  const { workArea: a, bounds: d } = jump ? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()) : screen.getDisplayMatching(b);
+  // Con la barra de tareas oculta automáticamente, se deja sitio para que no tape el campo al aparecer.
+  const gap = a.y + a.height === d.y + d.height ? 52 : 6;
+  panel.setBounds({ x: Math.round(a.x + (a.width - panelW) / 2), y: a.y + a.height - height - gap, width: panelW, height });
 }
 /** Si la barra tapa el punto donde hay que actuar, se va al otro extremo de la pantalla hasta terminar. */
 async function dodge(p) {
@@ -262,7 +265,7 @@ const handlers = {
     settings.update(patch);
     if ('autostart' in patch) autostart();
     let warn;
-    if (patch.shortcut && patch.shortcut !== before && !registerShortcut(settings.data.shortcut)) {
+    if (patch.shortcut && patch.shortcut !== before && !globalShortcut.isRegistered(patch.shortcut) && !registerShortcut(settings.data.shortcut)) {
       settings.update({ shortcut: before });
       registerShortcut(before);
       warn = 'Ese atajo no es válido o lo usa otra app. Se mantiene el anterior.';
@@ -275,6 +278,7 @@ const handlers = {
   status: (id) => providerStatus(id),
   submit: async (text) => {
     if (typeof text !== 'string') return;
+    handlers.typing(false, true);
     if (!session.running && !panel.isFocused()) await Promise.race([desktop.noteContext(), win.sleep(200)]); // orden hablada desde otra app
     session.submit(text.slice(0, 20000));
   },
@@ -287,7 +291,7 @@ const handlers = {
   liveAudio: (pcm) => { if (pcm?.byteLength <= 65536) session.liveAudio(pcm); },
   newChat: async () => { if (session.running) return false; await session.reset(); allOverlays({ type: 'annotate-clear' }); return true; },
   confirm: (id, ok) => { if (pendingConfirm?.id === id) pendingConfirm.end(ok === true); },
-  typing: () => { typingAt = performance.now(); },
+  typing: (draft, done) => { typingAt = done ? -1e9 : performance.now(); drafting = !!draft && !done; },
   resize: (h, w) => { panelW = Math.max(90, Math.min(560, Math.ceil(w))); placePanel(Math.max(60, Math.min(660, Math.ceil(h)))); },
   move: (dx, dy) => { const b = panel.getBounds(); panelMoved = true; aside = null; panel.setBounds({ ...b, x: Math.round(b.x + dx), y: Math.round(b.y + dy) }); },
   hide: () => hidePanel(),
@@ -297,12 +301,22 @@ const handlers = {
   transcribe: async (wav) => {
     const key = await settings.secret('gemini');
     if (!key) throw new Error('Falta la clave de Google AI Studio');
-    const model = settings.data.providers.gemini.model;
-    const r = await (await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(20000),
-      body: { contents: [{ role: 'user', parts: [{ text: 'Transcribe literalmente este audio en su idioma. Devuelve solo la transcripción, sin comentarios. Si no hay voz, devuelve una cadena vacía.' }, { inlineData: { mimeType: 'audio/wav', data: Buffer.from(wav).toString('base64') } }] }] },
-    }, 'Google AI Studio')).json();
-    return (r.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+    const ask = async (model) => {
+      const r = await (await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(20000),
+        body: { contents: [{ role: 'user', parts: [{ text: 'Transcribe literalmente este audio en su idioma. Devuelve solo la transcripción, sin comentarios. Si no hay voz, devuelve una cadena vacía.' }, { inlineData: { mimeType: 'audio/wav', data: Buffer.from(wav).toString('base64') } }] }] },
+      }, 'Google AI Studio')).json();
+      return (r.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+    };
+    const { model } = settings.data.providers.gemini;
+    try { return await ask(model); } catch (e) {
+      // Saturado o sin cuota: se prueba con otro modelo rápido antes de rendirse.
+      if (!/saturado|límite/.test(e.message)) throw e;
+      if (!catalog.gemini) await providerStatus('gemini');
+      const other = (catalog.gemini || []).map((m) => m.id).find((id) => id !== model && /flash/.test(id) && !/preview|exp/.test(id));
+      if (!other) throw e;
+      return ask(other);
+    }
   },
 };
 for (const [name, fn] of Object.entries(handlers)) {
@@ -364,7 +378,7 @@ async function start() {
     emit,
     confirm,
     settings: () => settings.data,
-    userTyping: () => !panel.isDestroyed() && panel.isFocused() && performance.now() - typingAt < 1500,
+    userTyping: () => !panel.isDestroyed() && panel.isFocused() && performance.now() - typingAt < (drafting ? 60000 : 5000),
     avoid: dodge,
   });
   mcp = new McpServer({ tools: TOOLS, call: (name, args) => session.callTool(name, args, session.abort?.signal) });
@@ -395,7 +409,13 @@ async function start() {
     { label: 'Salir', click: () => app.quit() },
   ]));
   tray.on('click', () => showPanel());
-  if (!registerShortcut(settings.data.shortcut)) send({ type: 'notice', text: `El atajo ${settings.data.shortcut} lo usa otra app. Cámbialo en Ajustes.` });
+  const wanted = settings.data.shortcut;
+  if (!registerShortcut(wanted)) {
+    const free = ['Control+Shift+Space', 'Control+Alt+S', 'Control+Alt+K', 'Control+Shift+F9'].find(registerShortcut);
+    const nice = (a) => a.replace('Control', 'Ctrl').replace('Shift', 'Mayús').replace('Space', 'Espacio');
+    if (free) handlers.update({ shortcut: free });
+    send({ type: 'notice', text: free ? `Otra app ya usa ${nice(wanted)}. Para abrir SkyDesk pulsa ${nice(free)}. Puedes cambiarlo en Ajustes.` : `Otra app ya usa ${nice(wanted)}. Elige otro atajo en Ajustes.` });
+  }
   const poll = setInterval(() => {
     if (panel.isDestroyed()) clearInterval(poll); // al salir, las ventanas desaparecen antes que los temporizadores
     else if (panel.isVisible() && !session.running) desktop.currentWindow();

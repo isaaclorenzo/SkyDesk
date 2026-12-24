@@ -15,6 +15,7 @@ export class Voice {
 
   configure(s) {
     if (s.sttModel !== this.settings.sttModel) { this.worker?.terminate(); this.worker = null; }
+    if (s.stt !== this.settings.stt) this.offline = false;
     this.settings = s;
     if (!s.speak) { this.quiet(); this.hush(); }
   }
@@ -164,9 +165,15 @@ export class Voice {
     return this.queue;
   }
 
-  transcribe(pcm) {
-    if (this.settings.stt === 'gemini') return sky.invoke('transcribe', wav(pcm));
-    this.warm();
+  async transcribe(pcm) {
+    if (this.settings.stt === 'gemini' && !this.offline) {
+      try { return await sky.invoke('transcribe', wav(pcm)); } catch (e) {
+        if (!/saturado|límite|fetch|timeout|aborted/i.test(e.message)) throw e;
+        this.offline = true; // Google no puede ahora: se sigue en este PC hasta reiniciar o cambiar los ajustes
+        this.onNotice('Google no puede transcribir ahora. Lo hago en este PC; la primera vez hay que descargar el modelo de voz.');
+      }
+    }
+    this.warm(true);
     return new Promise((resolve, reject) => {
       const id = (this.n = (this.n || 0) + 1);
       this.jobs.set(id, { resolve, reject });
@@ -174,8 +181,8 @@ export class Voice {
     });
   }
 
-  warm() {
-    if (this.settings.stt !== 'local' || this.worker) return;
+  warm(force) {
+    if ((this.settings.stt !== 'local' && !force) || this.worker) return;
     this.jobs = new Map();
     this.worker = new Worker('whisper-worker.js', { type: 'module' });
     this.worker.onmessage = ({ data: m }) => {

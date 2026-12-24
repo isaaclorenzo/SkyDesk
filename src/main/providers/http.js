@@ -23,6 +23,7 @@ export async function request(url, { signal, headers, body, method = body ? 'POS
     let msg = t.slice(0, 300);
     try { const j = JSON.parse(t); msg = ([].concat(j)[0].error?.message || j.message || msg).slice(0, 400); } catch { /* texto */ }
     if ((r.status === 503 || r.status === 500) && i < 2) { await new Promise((k) => setTimeout(k, 800 * (i + 1))); continue; }
+    if (r.status === 503) msg = `ese modelo está saturado ahora mismo. Prueba en un momento o elige otro en Ajustes. (${msg})`;
     if (r.status === 429) msg = `has llegado al límite de uso del plan. Espera un poco o cambia de modelo. (${msg})`;
     if (r.status === 401 || r.status === 403) msg = `la clave no es válida o no tiene acceso. (${msg})`;
     throw new Error(`${name}: ${msg}`);
