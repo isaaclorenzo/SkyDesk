@@ -58,10 +58,11 @@ Medido el 24 de diciembre de 2026:
 | Gemini 3.8 Live, de la petición escrita a la primera acción o palabra (6 tareas, clave gratuita real) | 0,3–0,8 s |
 | Gemini en directo, desde que acabas de hablar hasta la primera acción | 1 s |
 | Claude Code ya preparado, sin contar el modelo | 34 ms |
-| Mirar la ventana activa | 55–78 ms |
-| Un clic, incluida la comprobación de lo que ha cambiado | 228–272 ms |
+| «Abre X y haz Y», hasta que empieza a abrir X (el modelo sigue pensando el resto) | menos de 10 ms |
+| Mirar la ventana activa | 56–81 ms |
+| Un clic, incluida la comprobación de lo que ha cambiado | 129–161 ms |
 
-Las dos primeras filas se midieron desde un servidor en la nube; las demás, en Windows en GitHub Actions. En tu PC dependerán de tu conexión y de las apps que uses. En **Ajustes > Más opciones** puedes cambiar cuánto piensa el modelo y la velocidad del ratón. `npm run test:velocidad` mide lo que tarda SkyDesk por su cuenta.
+Las filas de Gemini y la de «Abre X y haz Y» se midieron desde un servidor en la nube, con un PC simulado; las demás, en Windows en GitHub Actions. En tu PC dependerán de tu conexión y de las apps que uses. En **Ajustes > Más opciones** puedes cambiar cuánto piensa el modelo y la velocidad del ratón. `npm run test:velocidad` mide lo que tarda SkyDesk por su cuenta.
 
 ## Seguridad
 

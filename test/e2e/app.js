@@ -136,10 +136,12 @@ await test('se escribe en la barra con Ajustes abierto', async () => {
   let lag = 0;
   let t = Date.now();
   const beat = setInterval(() => { lag = Math.max(lag, Date.now() - t - 20); t = Date.now(); }, 20);
-  await hand('input', 'hola');
+  // Si Ajustes se queda con el foco, la barra se recoge: se pulsa lo que se ve, la caja o el orbe.
+  const seenAs = await mode();
+  await hand(seenAs === 'full' ? 'input' : 'orb', 'hola', 700);
   clearInterval(beat);
   const got = await typed();
-  if (got !== 'hola') console.log(`     delante: «${win.title(win.foreground())}», barra activa: ${panel.isFocused()}, ajustes activo: ${w.isFocused()}, barra en ${JSON.stringify(panel.getBounds())}, ajustes en ${JSON.stringify(w.getBounds())}, mayor atasco ${lag} ms`);
+  if (got !== 'hola') console.log(`     se veía: ${seenAs}, delante: «${win.title(win.foreground())}», barra activa: ${panel.isFocused()}, ajustes activo: ${w.isFocused()}, barra en ${JSON.stringify(panel.getBounds())}, ajustes en ${JSON.stringify(w.getBounds())}, mayor atasco ${lag} ms`);
   w.close(); // antes de comprobar: si falla, que no estorbe a las siguientes
   await wipe();
   assert.equal(got, 'hola');
