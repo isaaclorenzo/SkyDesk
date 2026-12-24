@@ -21,6 +21,7 @@ export const DEFAULTS = {
   excluded: DEFAULT_EXCLUDED,
   custom: '',
   memory: [],
+  routines: [], // «nombre = orden; orden»
   speak: true,
   autostart: false,
   stt: 'local',

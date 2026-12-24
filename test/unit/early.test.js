@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ActionReader, Feed } from '../../src/main/agent/early.js';
-import { reflex } from '../../src/main/agent/reflex.js';
+import { reflex, routine, teach } from '../../src/main/agent/reflex.js';
 import { Session } from '../../src/main/agent/session.js';
 
 const ARGS = { note: 'a "comillas" ] }', actions: [{ do: 'type', text: 'llaves } ] " \\ y {"actions":[{}]}' }, { do: 'click', id: 2, extra: { a: [1, { b: 2 }] } }], final: 'Listo {"x"}' };
@@ -96,7 +96,41 @@ test('reflejos: solo lo inequívoco se cumple sin preguntar al modelo', async ()
   assert.deepEqual(await first('sube el volumen'), { do: 'key', keys: 'volumeup' });
   assert.deepEqual((await reflex('silencia', apps)).actions.map((a) => a.keys), ['volumeup', 'volumedown', 'volumemute']);
   assert.ok(!(await reflex('activa el sonido', apps)).actions.some((a) => a.keys === 'volumemute'));
-  for (const t of ['abre la calculadora y suma 2 y 2', 'abre el correo de Ana', 'abre informe.docx', 'abre photoshop', 'abre constructor', 'baja el archivo adjunto', 'busca la factura en el correo', 'busca vuelos en google y reserva el más barato', 'sube la foto', '¿qué ves?', '']) assert.equal(await reflex(t, apps), null, t);
+  for (const t of ['abre el correo de Ana', 'abre informe.docx', 'abre photoshop', 'abre constructor', 'baja el archivo adjunto', 'busca la factura en el correo', 'busca vuelos en google y reserva el más barato', 'sube la foto', '¿qué ves?', '']) assert.equal(await reflex(t, apps), null, t);
+});
+test('reflejos: carpetas, atajos y la hora', async () => {
+  const first = async (t) => (await reflex(t, apps))?.actions[0];
+  assert.deepEqual(await first('abre mis descargas') ?? await first('abre la carpeta de descargas'), { do: 'open_app', target: 'descargas' });
+  assert.deepEqual(await first('Copia esto'), { do: 'key', keys: 'ctrl+c' });
+  assert.deepEqual(await first('ponla a la izquierda'), { do: 'key', keys: 'win+left' });
+  const clock = await reflex('¿Qué hora es?', apps);
+  assert.deepEqual(clock.actions, []);
+  assert.match(clock.final, /^Son las \d{1,2}:\d{2}/);
+  for (const t of ['copia el informe', 'cierra la sesión', 'pega la foto en el correo', 'recarga el móvil']) assert.equal(await reflex(t, apps), null, t);
+});
+test('reflejos: varias órdenes seguidas, todas o ninguna, salvo abrir', async () => {
+  const names = async (t) => (await reflex(t, apps))?.actions.map((a) => a.target || a.keys);
+  assert.deepEqual([...new Set(await names('Abre Spotify y sube el volumen'))], ['Spotify', 'volumeup']);
+  assert.deepEqual(await names('abre la calculadora, el bloc de notas y spotify'), ['Calculadora', 'Bloc de notas', 'Spotify']);
+  assert.deepEqual(await names('abre youtube y busca gatos'), ['https://www.youtube.com/results?search_query=gatos']);
+  const r = await reflex('abre la calculadora y suma 2 y 2', apps);
+  assert.deepEqual([r.actions.map((a) => a.target), r.partial, r.final], [['Calculadora'], 'abrir Calculadora', undefined]);
+  // Lo que se desdice, lo que cambia cómo se abre o lo que depende de lo seleccionado no se adelanta.
+  for (const t of ['abre la calculadora y no toques nada', 'abre youtube, mejor spotify', 'abre youtube y ponlo en chrome', 'abre el bloc de notas y copia esto', 'sube el volumen y escribe a Ana', 'escribe hola y sube el volumen']) assert.equal(await reflex(t, apps), null, t);
+});
+test('rutinas: se enseñan hablando y se inician por su nombre', () => {
+  const list = ['Modo trabajo = abre Outlook; baja el volumen', 'vacía ='];
+  for (const t of ['modo trabajo', 'Pon el modo trabajo.', 'SkyDesk, activa modo trabajo']) assert.equal(routine(t, list), 'abre Outlook; baja el volumen', t);
+  for (const t of ['no pongas el modo trabajo', 'vacía', 'trabajo']) assert.equal(routine(t, list), null, t);
+  assert.deepEqual(teach('Cuando diga «modo cine», cierra la ventana y sube el volumen'), { name: 'modo cine', steps: 'cierra la ventana y sube el volumen' });
+  assert.equal(teach('cuando puedas, abre el correo'), null);
+});
+test('si solo se entiende el principio, se abre ya y el modelo sigue desde ahí', async () => {
+  const did = [];
+  const m = make(async () => {}, async (a) => { did.push(a.actions[0].target); return { text: 'ok', done: true }; });
+  await m.s.submit('abre la calculadora y suma 2 y 2');
+  assert.deepEqual(did, ['Calculadora']);
+  assert.match(m.texts[0], />> abre la calculadora y suma 2 y 2\n\(SkyDesk ya ha hecho el principio: abrir Calculadora/);
 });
 test('lo resuelto por reflejo se le cuenta al modelo en la siguiente petición, una sola vez', async () => {
   const m = make(async () => {}, async () => ({ text: 'ok', done: true }));

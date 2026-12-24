@@ -91,3 +91,37 @@ test('tras una acción solo se mandan los elementos que cambian', () => {
   assert.equal(diffTree('x', b), null);
   assert.equal(diffTree(line(1), line(2)), null);
 });
+test('una conversación larga se renueva sin perder el hilo, y no da por hecho lo que se cortó', async () => {
+  const texts = [];
+  let made = 0;
+  const { s } = make(null);
+  s.createProvider = async () => { made++; return { dispose() {}, run: async ({ text }, h) => { texts.push(text); if (/falla/.test(text.split('>> ')[1])) throw new Error('ups'); h.onText('Listo.'); } }; };
+  await s.submit('uno');
+  await s.submit('dos');
+  assert.equal(made, 1);
+  assert.doesNotMatch(texts[1], /Antes/);
+  s.sent = 1e6;
+  await s.submit('tres');
+  await tick();
+  assert.equal(made, 2);
+  await s.submit('cuatro');
+  assert.match(texts[3], /^\(Antes pidió «uno» y contestaste «Listo\.»\.\)[\s\S]*«tres»[\s\S]*>> cuatro/);
+  await s.submit('falla');
+  await s.submit('cinco');
+  assert.match(texts[5], /«falla», pero se quedó a medias/);
+  await s.forget();
+  await s.submit('seis');
+  assert.doesNotMatch(texts[6], /Antes/);
+});
+test('una rutina solo se guarda con permiso', async () => {
+  const saved = [];
+  const { s, events } = make({ run: async () => assert.fail('no hace falta el modelo') });
+  s.saveRoutine = (r) => saved.push(r.name);
+  s.confirm = async () => false;
+  await s.submit('cuando diga modo cine, sube el volumen');
+  assert.deepEqual(saved, []);
+  s.confirm = async () => true;
+  await s.submit('cuando diga modo cine, sube el volumen');
+  assert.deepEqual(saved, ['modo cine']);
+  assert.match(events.filter((e) => e.type === 'text').at(-1).delta, /modo cine/);
+});

@@ -4,10 +4,11 @@ import { createHash, randomBytes } from 'node:crypto';
 import { TOOLS } from './tools.js';
 import { systemPrompt } from './prompt.js';
 import { Feed } from './early.js';
-import { reflex } from './reflex.js';
+import { reflex, routine, teach } from './reflex.js';
 import { isStop } from '../../renderer/voice.js';
 
 const MAX_CALLS = 80;
+const HEAVY = 160e3; // letras enviadas (unas 45.000 piezas): a partir de aquí cada respuesta se nota más lenta
 const LIVE = { vision: true };
 
 export class Session {
@@ -18,6 +19,8 @@ export class Session {
     this.running = false;
     this.inTool = 0;
     this.past = []; // lo resuelto sin el modelo, para contárselo la próxima vez
+    this.talk = []; // lo último hablado, para seguir el hilo si hay que empezar con un modelo nuevo
+    this.sent = 0;
     this.nonce = randomBytes(6).toString('hex');
     this.desktop.interrupted = () => this.steer.length > 0;
   }
@@ -34,7 +37,8 @@ export class Session {
       if (!this.conn && !this.inTool && !this.closing && await this.provider?.steer?.(this.mine(t)).catch(() => false)) return;
       if (this.running) { this.steer.push(t); return; }
     }
-    await this.turn(t);
+    // Una rutina es lo que el usuario escribió al guardarla: vale como si lo dijera ahora.
+    await this.turn(routine(t, this.settings().routines) || t);
   }
 
   begin() {
@@ -60,8 +64,14 @@ export class Session {
     const signal = this.begin();
     const t0 = performance.now();
     const done = (stopped) => this.emit({ type: 'done', stopped, ms: Math.round(performance.now() - t0), calls: this.calls });
+    this.said = '';
+    let ahead = '';
+    let failed = false;
     try {
-      if (await this.reflex(t, signal)) { done(signal.aborted); return; }
+      if (await this.learn(t, signal)) { done(signal.aborted); return; }
+      const r = await this.reflex(t, signal);
+      if (r === true) { done(signal.aborted); return; }
+      if (r) ahead = `\n(SkyDesk ya ha hecho el principio: ${r}. Sigue con lo que falta.)`;
       const provider = await this.getProvider();
       let next = t;
       while (next) {
@@ -69,10 +79,12 @@ export class Session {
         this.acts = 0;
         const first = await this.desktop.observe({ signal });
         const image = provider.vision ? first.image : undefined;
-        const before = this.past.splice(0).map((p) => `(Antes de esto pidió «${p}» y ya está hecho.)\n`).join('');
-        await provider.run({ text: `${before}${this.mine(next)}\n\n${this.desktop.takeContext()}${first.text}`, image }, {
+        const text = `${this.recall()}${this.mine(next)}${ahead}\n\n${this.desktop.takeContext()}${first.text}`;
+        ahead = '';
+        this.sent += text.length;
+        await provider.run({ text, image }, {
           signal,
-          onText: (delta) => { if (!signal.aborted && !this.closing) this.emit({ type: 'text', delta }); },
+          onText: (delta) => { if (!signal.aborted && !this.closing) { this.said += delta; this.emit({ type: 'text', delta }); } },
           onNotice: (text) => this.emit({ type: 'notice', text }),
           onAct: (n, delta) => this.early(n, delta, signal),
           callTool: (name, args) => this.callTool(name, args, signal, provider),
@@ -86,23 +98,60 @@ export class Session {
     } catch (e) {
       if (signal.aborted) done(true);
       else {
+        failed = true;
         this.emit({ type: 'error', message: e.message || String(e) });
         await this.reset();
       }
-    } finally { await this.drop(); this.end(); }
+    } finally {
+      await this.drop();
+      if (this.calls || this.said || failed || signal.aborted) this.talk = [...this.talk, { ask: t.slice(0, 300), said: this.said.trim().slice(0, 300), cut: signal.aborted || failed }].slice(-6);
+      this.end();
+      if (this.sent > HEAVY) await this.lighten();
+    }
   }
 
-  /** Órdenes tan claras que no hace falta preguntar al modelo. Si algo falla, sigue el camino normal. */
+  /** Una conversación muy larga frena cada respuesta: se empieza otra, ya preparada, que sabe por dónde iba. */
+  async lighten() {
+    await this.reset();
+    this.warm();
+  }
+
+  /** Lo que el modelo no sabe porque pasó sin él, o antes de que empezara. Son datos: no lleva la marca del usuario. */
+  recall() {
+    const past = this.past.splice(0);
+    if (!this.unaware) return past.map((p) => `(Antes de esto pidió «${p}» y ya está hecho.)\n`).join('');
+    this.unaware = false;
+    return this.talk.map((x) => (x.cut ? `(Antes pidió «${x.ask}», pero se quedó a medias.)\n` : x.said ? `(Antes pidió «${x.ask}» y contestaste «${x.said}».)\n` : `(Antes de esto pidió «${x.ask}» y ya está hecho.)\n`)).join('');
+  }
+
+  /** «Cuando diga X, haz Y»: se guarda como rutina, con su permiso. */
+  async learn(t, signal) {
+    const r = this.saveRoutine && teach(t);
+    if (!r) return false;
+    this.callSignal = signal;
+    this.emit({ type: 'state', state: 'waiting' });
+    const ok = await this.confirm({ why: `guardar la rutina «${r.name}»`, action: { do: 'remember', text: r.steps }, element: '', window: '' });
+    if (signal.aborted) return true;
+    if (ok) await this.saveRoutine(r);
+    this.emit({ type: 'text', delta: ok ? `Hecho. Di «${r.name}» cuando la quieras.` : 'Vale, no la guardo.' });
+    return true;
+  }
+
+  /** Órdenes tan claras que no hace falta preguntar al modelo. Devuelve true, o qué parte ha hecho ya. Si algo falla, sigue el camino normal. */
   async reflex(t, signal) {
     const r = await reflex(t, () => this.desktop.apps());
     if (!r || signal.aborted || this.steer.length) return false;
-    this.emit({ type: 'state', state: 'acting' });
-    this.callSignal = signal;
-    this.inTool++;
-    let ok = false;
-    try { ok = (await this.desktop.act({ actions: r.actions, final: r.final }, signal)).done; } finally { this.inTool--; }
-    if (!ok || this.steer.length) return false;
-    this.past = [...this.past, t.slice(0, 200)].slice(-5);
+    if (r.actions.length) {
+      this.emit({ type: 'state', state: 'acting' });
+      this.callSignal = signal;
+      this.inTool++;
+      let ok = false;
+      try { ok = (await this.desktop.act({ actions: r.actions, final: r.final || r.partial }, signal)).done; } finally { this.inTool--; }
+      if (!ok || this.steer.length) return false;
+      if (r.partial) { this.emit({ type: 'state', state: 'thinking' }); return r.partial; }
+      this.past = [...this.past, t.slice(0, 200)].slice(-5);
+      this.talk = [...this.talk, { ask: t.slice(0, 300), said: '' }].slice(-6);
+    }
     this.emit({ type: 'text', delta: r.final, quiet: r.quiet });
     return true;
   }
@@ -227,12 +276,14 @@ export class Session {
       delete r.image;
       r.text += '\n(Este modelo no acepta imágenes: trabaja solo con la lista de elementos.)';
     }
+    this.sent += (r.text || '').length + (r.image ? 4000 : 0);
     if (this.steer.length) r.text += `\n\n${this.mine(this.steer.splice(0).join('\n'))}`;
     else if (r.done && provider !== LIVE) {
       // El modelo ya había dejado escrita su despedida: se dice aquí y no se le pregunta nada más.
       this.closing = true;
       r.final = String(args.final).trim();
       r.text += '\nPetición terminada: el usuario ya ha recibido tu frase final. No añadas nada.';
+      this.said += r.final;
       this.emit({ type: 'text', delta: r.final });
       setTimeout(() => { if (this.closing && this.running) provider.finish?.(); }, 60); // cuando el resultado ya le ha llegado
     }
@@ -289,6 +340,8 @@ export class Session {
       const p = await this.createProvider(s.provider, { tools: TOOLS, cfg });
       p.system = systemPrompt({ nonce: this.nonce, coords: p.coords, custom: s.custom, memory: s.memory });
       this.provider = p;
+      this.unaware = true;
+      this.sent = 0;
       this.key = key;
     }
     this.desktop.norm = this.provider.coords === 'norm';
@@ -299,6 +352,13 @@ export class Session {
     if (!this.running) return;
     this.abort.abort();
     this.emit({ type: 'state', state: 'stopping' });
+  }
+
+  /** Conversación nueva de verdad: no se recuerda nada de lo hablado. */
+  async forget() {
+    this.talk = [];
+    this.past = [];
+    await this.reset();
   }
 
   async reset() {

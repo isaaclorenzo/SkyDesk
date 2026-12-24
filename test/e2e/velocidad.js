@@ -35,7 +35,9 @@ app.whenReady().then(async () => {
   // De qué se compone mirar y pulsar: así se ve dónde compensa afinar.
   const target = d.currentWindow();
   await bench('· lista de ventanas', () => { win.listWindows(); }, 15);
+  await bench('· huella de la ventana', () => { d.pulse(); }, 15);
   await bench('· árbol de la ventana', () => d.uia.call('tree', { hwnds: [target], max: 700 }), 15);
+  { const { ms, rows } = await d.uia.call('tree', { hwnds: [target], max: 700 }); console.log(`${rows.length} elementos: pedirlos ${Math.round(ms[0])} ms, leerlos ${Math.round(ms[1])} ms`); }
   await d.observe();
   await bench('· dónde está un botón', () => d.uia.call('act', { id: id('Activar'), action: 'rect' }), 15);
   await bench('· qué tiene el foco', () => d.uia.call('focused'), 15);

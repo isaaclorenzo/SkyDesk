@@ -18,7 +18,7 @@ export const TOOLS = [
             type: 'object',
             properties: {
               do: { type: 'string', enum: ACTIONS, description: 'type escribe donde está el foco (o en id); set_text sustituye todo el contenido del campo id; wait_for espera a que text aparezca en la ventana' },
-              id: num('Número del elemento, tal como aparece entre corchetes. Es lo preferible.'),
+              id: num('Número del elemento, tal como aparece entre corchetes. Es lo preferible si ya lo has visto.'),
               x: num('Coordenada x, solo si el elemento no tiene número'),
               y: num('Coordenada y, solo si el elemento no tiene número'),
               to_id: num('drag: elemento de destino'),
@@ -29,7 +29,7 @@ export const TOOLS = [
               keys: str('key: combinación, por ejemplo ctrl+s, enter, alt+tab'),
               direction: { type: 'string', enum: ['up', 'down', 'left', 'right'], description: 'scroll: dirección' },
               amount: num('scroll: muescas (3 por defecto). wait: milisegundos (máximo 5000). wait_for: milisegundos como mucho (30000 por defecto, máximo 240000)'),
-              target: str('open_app: nombre de la app. open_url: dirección completa. focus_window: parte del título o del proceso'),
+              target: str('open_app: nombre de la app o carpeta (Descargas, Documentos…). open_url: dirección completa. focus_window: parte del título o del proceso. click, type, set_text, scroll…: nombre visible de un elemento que aún no has visto; se espera a que aparezca. Alternativas con |'),
               risk: str('Rellénalo solo si la acción envía, publica, borra, compra, instala o no se puede deshacer: di qué hace, en pocas palabras'),
             },
             required: ['do'],

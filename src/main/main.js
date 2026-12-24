@@ -7,6 +7,7 @@ import { Desktop } from './desktop/desktop.js';
 import * as win from './desktop/win32.js';
 import { Session } from './agent/session.js';
 import { TOOLS } from './agent/tools.js';
+import { norm } from './agent/apps.js';
 import { McpServer } from './mcp-server.js';
 import { PROVIDERS } from './providers/index.js';
 import { GeminiLive } from './providers/gemini-live.js';
@@ -311,7 +312,7 @@ const handlers = {
     else session.live().catch((e) => send({ type: 'notice', text: e.message }));
   },
   liveAudio: (pcm) => { if (pcm?.byteLength <= 65536) session.liveAudio(pcm); },
-  newChat: async () => { if (session.running) return false; await session.reset(); allOverlays({ type: 'annotate-clear' }); return true; },
+  newChat: async () => { if (session.running) return false; await session.forget(); allOverlays({ type: 'annotate-clear' }); return true; },
   confirm: (id, ok) => { if (pendingConfirm?.id === id) pendingConfirm.end(ok === true); },
   typing: (draft, done) => { typingAt = done ? -1e9 : performance.now(); drafting = !!draft && !done; },
   resize: (h, w) => { panelW = Math.max(90, Math.min(560, Math.ceil(w))); placePanel(Math.max(48, Math.min(660, Math.ceil(h)))); },
@@ -438,6 +439,10 @@ async function start() {
     emit,
     annotate,
     confirm,
+    saveRoutine: ({ name, steps }) => {
+      const same = (l) => norm(l.split('=')[0]) === norm(name);
+      handlers.update({ routines: [...settings.data.routines.filter((l) => !same(l)), `${name} = ${steps}`] });
+    },
     saveMemory: async (n) => { handlers.update({ memory: [...settings.data.memory, n] }); },
     createProvider: async (id, o) => {
       if (!PROVIDERS[id]) throw new Error('Elige un proveedor en Ajustes');

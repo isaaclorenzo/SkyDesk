@@ -2,10 +2,11 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import * as win from './win32.js';
-import { grab } from './capture.js';
+import { grab, pulse } from './capture.js';
 import { Uia } from './uia.js';
 import { toRow, renderTree, diffTree } from './tree.js';
 import { FLAG } from './uia.js';
+import { matchName } from './match.js';
 import { assess } from '../agent/safety.js';
 import { Feed } from '../agent/early.js';
 import { findApp, norm } from '../agent/apps.js';
@@ -18,6 +19,9 @@ class Steered extends Error { constructor() { super('El usuario ha dicho algo nu
 const IMG_MAX = 1280;
 const MAX_ACTIONS = 40;
 const SPEED = { deliberate: 420, balanced: 70, fast: 0 };
+const BY_NAME = new Set(['click', 'double_click', 'right_click', 'hover', 'type', 'set_text', 'scroll']);
+// Carpetas del usuario, con el nombre que les da Windows por dentro: valen en cualquier idioma.
+export const FOLDERS = { descargas: 'Downloads', downloads: 'Downloads', documentos: 'Personal', documents: 'Personal', imagenes: 'My Pictures', fotos: 'My Pictures', pictures: 'My Pictures', musica: 'My Music', music: 'My Music', videos: 'My Video', papelera: 'RecycleBinFolder', 'papelera de reciclaje': 'RecycleBinFolder', 'este equipo': 'MyComputerFolder', 'mi pc': 'MyComputerFolder' };
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ue000-\uf8ff]/g;
 /** Resumen de lo que se ve, para saber si la pantalla ha cambiado. */
 const print = ({ info, rows }) => JSON.stringify([info?.hwnd, info?.title, rows.map((r) => [r.type, r.name, r.value, r.x, r.y, r.state])]);
@@ -105,15 +109,24 @@ export class Desktop {
   /**
    * Lee hasta que la pantalla deja de cambiar (o pasan ~1,6 s).
    * Si ya se ve el efecto de lo que se hizo, basta una pausa mínima; si no, se le da tiempo a aparecer.
+   * Leer la ventana es lo que más cuesta: si la imagen ha cambiado y no se mueve mientras se lee, con una lectura basta.
    */
   async settledRows(signal, { before, fresh } = {}) {
     let t0 = performance.now();
-    let hash = null;
+    let hash = before ?? null;
     let since = t0;
     let stuck = 0;
+    let { mark } = this;
+    this.mark = null;
+    if (before === undefined || fresh) mark = null;
+    let shot = mark;
+    let still = t0;
+    const look = () => { const p = this.pulse(); if (p !== shot || p === null) { shot = p; still = performance.now(); } };
+    while (mark && performance.now() - t0 < 60) { look(); if (shot !== mark) break; await sleep(8); }
     for (;;) {
       if (signal?.aborted) throw new Stopped();
       const last = await this.readRows();
+      if (mark) look();
       // El lector se ha reiniciado y eso suele desatascar la ventana: se vuelve a mirar antes de dejar al modelo a ciegas.
       if (last.error && !stuck++) {
         await sleep(150);
@@ -123,10 +136,17 @@ export class Desktop {
       }
       const now = performance.now();
       const h = print(last);
+      if (mark && shot && shot !== mark && h !== before && !last.error && now - still >= 40) return last;
       if (h !== hash) { hash = h; since = now; } else if (now - since >= (fresh ? 200 : before === undefined ? 80 : h === before ? 180 : 40)) return last;
       if (now - t0 > 1600) return last;
       await sleep(25);
     }
+  }
+
+  /** Huella de la ventana activa, o null si no se puede sacar. */
+  pulse() {
+    const h = this.currentWindow();
+    try { const p = h && pulse(win.rect(h)); return p === null ? null : `${h}:${p}`; } catch { return null; }
   }
 
   screenshot() {
@@ -302,6 +322,32 @@ export class Desktop {
   }
 
   // ---------- Actuar ----------
+  /**
+   * Si la acción nombra el elemento en vez de dar su número, lo busca y espera a que aparezca. Así un solo lote puede abrir
+   * una ventana y seguir dentro de ella. Se rinde pronto si la pantalla está quieta y no hay nada con ese nombre.
+   */
+  async resolve(a) {
+    if (!BY_NAME.has(a.do) || a.id != null || a.x != null || !a.target) return a;
+    const start = performance.now();
+    let last = '';
+    let since = start;
+    for (;;) {
+      this.guard();
+      const { info, rows, hidden, error } = await this.readRows();
+      if (hidden) throw new Error('El usuario ha excluido esa app');
+      const { row, many } = matchName(rows, a.target, a.do === 'type' || a.do === 'set_text');
+      if (row) return { ...a, id: row.id };
+      const now = performance.now();
+      const seen = print({ info, rows });
+      if (seen !== last || error) { last = seen; since = now; }
+      if (now - since > (many ? 250 : 1300) || now - start > 7000) {
+        if (many) throw new Error(`Hay varios «${a.target}»: ${many.slice(0, 8).map((r) => `[${r.id}]`).join(' ')}. Elige uno por su número`);
+        throw new Error(`No veo nada que se llame «${a.target}»`);
+      }
+      await sleep(30);
+    }
+  }
+
   async point(a, prefix = '') {
     const id = a[`${prefix}id`];
     if (id != null) {
@@ -407,11 +453,22 @@ export class Desktop {
     if (h && this.own(h)) throw Object.assign(new Error('SkyDesk no puede manejar sus propias ventanas.'), { code: 'BLOCKED' });
     this.guard();
     this.emit({ type: 'cursor', x: p.x, y: p.y, action: a.do });
-    await win.moveTo(p.x, p.y, SPEED[this.settings().speed] ?? SPEED.balanced, this.guard);
+    const glide = SPEED[this.settings().speed] ?? SPEED.balanced;
+    const c = win.cursor();
+    // Un trayecto corto no necesita tanto tiempo como cruzar la pantalla.
+    await win.moveTo(p.x, p.y, glide > 100 ? glide : Math.min(glide, Math.hypot(p.x - c.x, p.y - c.y) / 8), this.guard);
     if (a.do === 'hover') { await sleep(150); return 'ok'; }
     if (a.do === 'right_click') win.click('right');
     else win.click('left', a.do === 'double_click' ? 2 : 1);
     return 'ok';
+  }
+
+  async fill({ id, text }) {
+    const r = await this.uia.call('act', { id, action: 'value', text, empty: true }).catch(() => ({ done: false }));
+    if (!r.done || r.value.replace(/\r\n?/g, '\n') !== text.replace(/\r\n?/g, '\n')) return false;
+    // Lo siguiente que se teclee va detrás, como si se hubiera escrito a mano.
+    if ((await this.uia.call('act', { id, action: 'focus' }).catch(() => ({}))).done) { await this.ensureFocus(); this.guard(); win.pressKeys('ctrl+end'); }
+    return true;
   }
 
   async press(id) {
@@ -440,7 +497,7 @@ export class Desktop {
       case 'type': case 'set_text': {
         if (typeof a.text !== 'string') throw new Error('Falta text');
         // Sin campo, sustituiría todo lo que tuviera el foco: un documento entero, por ejemplo.
-        if (a.do === 'set_text' && a.id == null) throw new Error('set_text necesita id. Para escribir donde está el foco usa type');
+        if (a.do === 'set_text' && a.id == null) throw new Error('set_text necesita id o target. Para escribir donde está el foco usa type');
         const h = await this.ensureFocus();
         let el;
         let asked = true;
@@ -452,6 +509,8 @@ export class Desktop {
             const r = await this.uia.call('act', { id: a.id, action: 'value', text: a.text }).catch(() => ({ done: false }));
             if (r.done && r.value.replace(/\r\n?/g, '\n') === a.text.replace(/\r\n?/g, '\n')) return 'ok';
           }
+          // Un texto largo en un campo vacío se pone de una vez; si el campo no lo admite, se teclea.
+          if (a.do === 'type' && a.text.length > 60 && await this.fill(a)) return 'ok';
           // Algunos campos web ignoran SetValue: se enfoca con un clic y se teclea.
           await this.mouseAction({ do: 'click', id: a.id });
           await sleep(30);
@@ -530,6 +589,13 @@ export class Desktop {
   }
 
   async openApp(a) {
+    const folder = FOLDERS[norm(a.target).replace(/^(la )?carpeta (de )?/, '')];
+    if (folder) {
+      await this.authorize(a, {});
+      this.guard();
+      await this.waitNewWindow(() => { spawn('explorer.exe', [`shell:${folder}`], { detached: true, stdio: 'ignore' }).unref(); });
+      return 'ok';
+    }
     const app = findApp(await this.apps(), a.target);
     if (!app) throw new Error(`No encuentro la app «${a.target}» en el menú Inicio`);
     await this.authorize({ ...a, target: `${a.target} ${app.Name}` }, {});
@@ -583,12 +649,14 @@ export class Desktop {
     let failed = -1;
     const log = [];
     for (let i = 0; i < MAX_ACTIONS; i++) {
-      const a = await feed.next();
+      let a = await feed.next();
       if (!a) break;
       if (i) await sleep(this.settings().speed === 'deliberate' ? 250 : 15);
       this.emit({ type: 'step', action: a, name: a.id != null ? this.rows.get(a.id)?.name : '' });
       try {
         this.guard();
+        a = await this.resolve(a);
+        this.mark = this.pulse();
         log.push(`${i + 1}. ${a.do}: ${await this.run(a)}`);
         this.emit({ type: 'step-done', ok: true });
       } catch (e) {

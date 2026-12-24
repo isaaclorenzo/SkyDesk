@@ -115,9 +115,15 @@ export function listWindows({ all = false } = {}) {
 
 /** Menús, desplegables y diálogos que pertenecen a la ventana dada. */
 export function popupsOf(h) {
+  // Se llama en cada lectura: primero lo barato, y solo para las ventanas de ese programa.
   const pid = pidOf(h);
-  return listWindows({ all: true }).filter((w) => w.hwnd !== h && w.pid === pid && w.rect.w > 4 && w.rect.h > 4
-    && (w.cls === '#32768' || Number(f.GetWindow(w.hwnd, 4)) === h)).map((w) => w.hwnd);
+  const hs = [];
+  f.EnumWindows((w) => { hs.push(Number(w)); return 1; }, 0);
+  return hs.filter((w) => {
+    if (w === h || pidOf(w) !== pid || !f.IsWindowVisible(w)) return false;
+    const r = rect(w);
+    return r.w > 4 && r.h > 4 && !cloaked(w) && (className(w) === '#32768' || Number(f.GetWindow(w, 4)) === h);
+  });
 }
 
 export function rootAt(x, y) {

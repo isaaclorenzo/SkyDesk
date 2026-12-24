@@ -30,15 +30,22 @@ function guid(s) {
 const TYPES = { i: 'int', p: 'intptr', b: 'void*', d: 'double', P: 'SDH_POINT' };
 const protos = {};
 const tables = new Map();
+let lastObj = 0; // se pregunta muchas veces seguidas al mismo objeto: basta con buscar su tabla una vez
+let lastTable;
 /** Método `index` de la tabla virtual de un objeto COM. */
 function method(obj, index, sig) {
   if (!obj) throw new Error('stale');
-  const vt = readPtr(obj);
-  let table = tables.get(vt);
-  if (!table) tables.set(vt, table = []);
+  let table = lastTable;
+  if (obj !== lastObj) {
+    const vt = readPtr(obj);
+    table = tables.get(vt);
+    if (!table) { table = []; table.vt = vt; tables.set(vt, table); }
+    lastObj = obj;
+    lastTable = table;
+  }
   if (!table[index]) {
     protos[sig] ??= koffi.proto(`int __stdcall SDH_${sig || 'none'}(${['intptr self', ...[...sig].map((t, i) => `${TYPES[t]} a${i}`)].join(', ')})`);
-    table[index] = koffi.decode(BigInt(readPtr(vt + index * 8)), protos[sig]);
+    table[index] = koffi.decode(BigInt(readPtr(table.vt + index * 8)), protos[sig]);
   }
   return table[index];
 }
@@ -59,7 +66,7 @@ function getInt(obj, index) {
   call(obj, index, 'b', out);
   return out.readInt32LE();
 }
-const release = (obj) => { if (obj) method(obj, 2, '')(obj); };
+const release = (obj) => { if (obj) { method(obj, 2, '')(obj); lastObj = 0; } };
 
 function bstr(p, max = 1e6) {
   if (!p) return '';
@@ -122,6 +129,7 @@ const PATTERN = {
 
 let uia;
 let cache;
+let brief; // lo justo para apuntar o saber qué tiene el foco: pedirlo todo cuesta varias veces más
 let visible;
 let walker;
 function init() {
@@ -134,6 +142,8 @@ function init() {
   call(uia, 63, 'i', 3000);
   cache = get(uia, 20, '');
   for (const id of Object.values(P)) call(cache, 3, 'i', id);
+  brief = get(uia, 20, '');
+  for (const id of [P.rect, P.type, P.name, P.help, P.enabled, P.password, P.offscreen, P.hwnd]) call(brief, 3, 'i', id);
   const no = Buffer.alloc(24);
   no.writeUInt16LE(11, 0);
   visible = get(uia, 23, 'ib', P.offscreen, no);
@@ -194,13 +204,17 @@ function readTree({ hwnds, max }) {
   const sights = new Map();
   let truncated = false;
   let failure;
+  const ms = [0, 0]; // pedir los datos a la ventana y leerlos aquí
   for (const hwnd of hwnds) {
     let root = 0;
     let list = 0;
+    let t = performance.now();
     try {
       root = get(uia, 6, 'p', hwnd);
       list = get(root, 8, 'ipp', 4, visible, cache);
       const n = getInt(list, 3);
+      ms[0] += performance.now() - t;
+      t = performance.now();
       for (let i = 0; i < n; i++) {
         if (rows.length >= max) { truncated = true; break; }
         const el = get(list, 4, 'i', i);
@@ -209,6 +223,7 @@ function readTree({ hwnds, max }) {
         els.set(row[0], el);
         rows.push(row);
       }
+      ms[1] += performance.now() - t;
     } catch (e) { failure = e; } finally { release(list); release(root); }
   }
   // Se olvidan los elementos que ya no están: un número caducado falla en vez de tocar otra cosa.
@@ -217,7 +232,7 @@ function readTree({ hwnds, max }) {
   byRuntime = ids;
   bySight = sights;
   if (failure && !rows.length) throw new Error(failure.message === 'stale' ? 'La ventana se cerró' : failure.message);
-  return { rows, truncated };
+  return { rows, truncated, ms };
 }
 
 function usePattern(el, name, fn) {
@@ -230,7 +245,7 @@ function usePattern(el, name, fn) {
 }
 /** Copia recién leída de un elemento. */
 function fresh(el, fn) {
-  const c = get(el, 9, 'p', cache);
+  const c = get(el, 9, 'p', brief);
   try { return fn(c); } finally { release(c); }
 }
 
@@ -274,13 +289,14 @@ const actions = {
   }),
   show: (el) => ({ done: !!usePattern(el, 'scrollItem', (p) => call(p, 3, '')) }),
   focus: (el) => { call(el, 3, ''); return { done: true }; },
-  value: (el, { text }) => {
+  value: (el, { text, empty }) => {
     const r = usePattern(el, 'value', (p) => {
-      if (getInt(p, 5)) return { done: false };
+      if (getInt(p, 5) || (empty && takeBstr(get(p, 4, ''), 10))) return { done: false };
       withBstr(text, (s) => call(p, 3, 'p', s));
       return { done: true, value: takeBstr(get(p, 4, '')) };
     });
     if (r) return r;
+    if (empty) return { done: false };
     const n = Number(String(text).replace(',', '.'));
     if (!Number.isFinite(n)) return { done: false };
     return usePattern(el, 'range', (p) => { call(p, 3, 'd', n); return { done: true, value: text }; }) || { done: false };
@@ -303,7 +319,7 @@ function info(el) {
     const name = prop(n, P.name, 300) || prop(n, P.help, 300);
     if (name) names.push(name);
     let up = 0;
-    try { up = get(walker, 9, 'pp', n, cache); } catch { /* sin contenedor */ }
+    try { up = get(walker, 9, 'pp', n, brief); } catch { /* sin contenedor */ }
     release(n);
     n = up;
   }
@@ -319,10 +335,10 @@ const commands = {
     if (!Object.hasOwn(actions, q.action)) throw new Error('Acción desconocida');
     return actions[q.action](el, q);
   },
-  at: ({ x, y }) => info(get(uia, 11, 'Pp', { x: Math.round(x), y: Math.round(y) }, cache)),
-  focused: () => info(get(uia, 12, 'p', cache)),
+  at: ({ x, y }) => info(get(uia, 11, 'Pp', { x: Math.round(x), y: Math.round(y) }, brief)),
+  focused: () => info(get(uia, 12, 'p', brief)),
   selection: () => {
-    const el = get(uia, 12, 'p', cache);
+    const el = get(uia, 12, 'p', brief);
     try { return { text: prop(el, P.password) ? '' : selection(el) }; } finally { release(el); }
   },
 };

@@ -1,5 +1,6 @@
 // Mide un modelo real con el motor de SkyDesk y un PC de mentira: si acierta, cuánto tarda en empezar y cuánto en acabar.
 // Uso: GEMINI_API_KEY=… node test/live/tareas.js gemini [modelo…]
+import { matchName } from '../../src/main/desktop/match.js';
 import { Session } from '../../src/main/agent/session.js';
 import { PROVIDERS } from '../../src/main/providers/index.js';
 
@@ -25,7 +26,12 @@ function fakePc() {
   };
   const run = async (a) => {
     await new Promise((r) => setTimeout(r, 60));
-    const it = a.id != null ? items()[a.id - base] : a.x != null ? items().find((_, i) => Math.abs(200 + i * 60 - a.x) < 25 && Math.abs(100 + i * 50 - a.y) < 25) : null;
+    const named = a.id == null && a.x == null && ['click', 'type', 'set_text'].includes(a.do) && a.target;
+    const typing = a.do !== 'click';
+    const hit = named && matchName(items().map(([t, name], i) => ({ i, name, type: t === 'edit' ? 'Edit' : t === 'combo' ? 'ComboBox' : 'Button', flags: 5, x: 0, y: i * 50, w: 90, h: 40 })), named, typing).row;
+    if (named && !hit) throw new Error(`No veo nada que se llame «${named}»`);
+    if (named) pc.named = (pc.named || 0) + 1;
+    const it = named ? items()[hit.i] : a.id != null ? items()[a.id - base] : a.x != null ? items().find((_, i) => Math.abs(200 + i * 60 - a.x) < 25 && Math.abs(100 + i * 50 - a.y) < 25) : null;
     if (a.id != null && !it) throw new Error('Ese elemento ya no está en pantalla');
     const write = (n, t, all) => { if (pc.win === 'Bloc de notas') pc.note = all ? t : pc.note + t; else if (n in pc.form) pc.form[n] = all ? t : pc.form[n] + t; };
     if (a.do === 'open_app') { pc.win = /bloc|note/i.test(a.target) ? 'Bloc de notas' : /config|setting|ajustes/i.test(a.target) ? 'Configuración' : pc.win; pc.focus = null; } else if (a.do === 'click') {
@@ -67,6 +73,8 @@ const TASKS = [
   ['Cámbiale el apellido a Gómez y guarda otra vez', (p) => p.form.Apellido === 'Gómez' && p.form.Nombre === 'Ana' && p.saved === 2],
   ['¿Qué correo tiene puesto este cliente?', (p, said) => /ana(@| arroba )ejemplo( punto |\.)com/i.test(said) && p.saved === 2],
   ['Activa el modo oscuro', (p) => p.dark, { win: 'Configuración', view: 'inicio' }],
+  ['Abre la configuración, entra en Personalización y quita el modo oscuro', (p) => !p.dark, { win: 'Escritorio', view: 'inicio' }],
+  ['Abre el bloc de notas y escribe la lista de la compra: pan, leche y huevos', (p) => /pan[\s\S]*leche[\s\S]*huevos/i.test(p.note), { win: 'Escritorio', note: '' }],
   ['¿Cuántas opciones ves en esta ventana? Dímelo en una frase', (_p, said) => said.length > 3],
 ];
 let bad = 0;
@@ -85,7 +93,7 @@ await Promise.all((models.length ? models : ['gemini-3.8-live', 'gemini-3.1-flas
   });
   await s.warm();
   for (const [ask, check, set] of TASKS) {
-    Object.assign(d.pc, set, { acts: 0, first: 0 });
+    Object.assign(d.pc, set, { acts: 0, first: 0, named: 0 });
     said = '';
     word = 0;
     const t = performance.now();
@@ -94,7 +102,7 @@ await Promise.all((models.length ? models : ['gemini-3.8-live', 'gemini-3.1-flas
     const ok = check(d.pc, said);
     if (!ok) bad++;
     const ini = d.pc.first || word;
-    lines.push(`  ${ok ? 'ok   ' : 'FALLO'} empieza ${String(Math.round(ini - t)).padStart(5)} ms, acaba ${String(Math.round(ms)).padStart(5)} ms, ${s.calls} llamadas · ${ask.slice(0, 50)} → «${said.trim().slice(0, 110)}»${ok ? '' : ` ${JSON.stringify(d.pc)}`}`);
+    lines.push(`  ${ok ? 'ok   ' : 'FALLO'} empieza ${String(Math.round(ini - t)).padStart(5)} ms, acaba ${String(Math.round(ms)).padStart(5)} ms, ${s.calls} llamadas${d.pc.named ? `, ${d.pc.named} por nombre` : ''} · ${ask.slice(0, 50)} → «${said.trim().slice(0, 110)}»${ok ? '' : ` ${JSON.stringify(d.pc)}`}`);
   }
   await s.reset();
   console.log(`${model}\n${lines.join('\n')}`);

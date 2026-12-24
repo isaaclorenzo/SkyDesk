@@ -3,6 +3,12 @@
 const RATE = 16000;
 const FRAME = 512; // 32 ms
 
+function join(frames) {
+  const pcm = new Float32Array(frames.length * FRAME);
+  frames.forEach((f, i) => pcm.set(f, i * FRAME));
+  return pcm;
+}
+
 export class Voice {
   constructor(o) {
     Object.assign(this, o);
@@ -142,22 +148,26 @@ export class Voice {
       return;
     }
     this.clip.push(f);
-    if (loud) { this.voiced++; this.silent = 0; } else this.silent++;
+    if (loud) { this.voiced++; this.silent = 0; this.guess = null; } else this.silent++;
+    // A media pausa ya se empieza a transcribir: si al final has terminado, el texto está casi listo; si sigues, se descarta.
+    if (this.silent === 6 && this.voiced >= 7 && !this.guessing && this.settings.stt === 'local' && this.device) {
+      this.guessing = true;
+      this.guess = this.transcribe(join(this.clip)).finally(() => { this.guessing = false; });
+      this.guess.catch(() => {});
+    }
     if (this.silent > 15 || this.clip.length > 30 * RATE / FRAME) {
-      const { clip, voiced } = this;
-      this.clip = null;
-      if (voiced >= 7) this.recognize(clip);
+      const { clip, voiced, guess } = this;
+      this.clip = this.guess = null;
+      if (voiced >= 7) this.recognize(clip, guess);
     }
   }
 
   // ---------- Transcribir ----------
-  recognize(frames) {
-    const pcm = new Float32Array(frames.length * FRAME);
-    frames.forEach((f, i) => pcm.set(f, i * FRAME));
+  recognize(frames, guess) {
     this.queue = this.queue.then(async () => {
       this.onStatus('Transcribiendo…');
       try {
-        const t = clean(await this.transcribe(pcm));
+        const t = clean(await (guess?.catch(() => this.transcribe(join(frames))) || this.transcribe(join(frames))));
         this.onStatus('');
         if (t) this.onText(t);
       } catch (e) { this.onStatus(''); this.onError(`No pude transcribir: ${e.message}`); }

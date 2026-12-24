@@ -96,11 +96,12 @@ function linger() {
   }, Math.min(14000, 3200 + b.textContent.length * 55));
 }
 
-const VERBS = { read: 'Leer el texto', wait_for: 'Esperar a', click: 'Clic', double_click: 'Doble clic', right_click: 'Clic derecho', hover: 'Señalar', drag: 'Arrastrar', type: 'Escribir', set_text: 'Rellenar', key: 'Teclas', scroll: 'Desplazar', wait: 'Esperar', open_app: 'Abrir', open_url: 'Abrir', focus_window: 'Ir a', remember: 'Recordar' };
+const VERBS = { read: 'Leer el texto', wait_for: 'Esperar a', click: 'Pulsar', double_click: 'Doble clic en', right_click: 'Clic derecho en', hover: 'Señalar', drag: 'Arrastrar', type: 'Escribir', set_text: 'Rellenar', key: 'Teclas', scroll: 'Desplazar', wait: 'Esperar', open_app: 'Abrir', open_url: 'Abrir', focus_window: 'Ir a', remember: 'Recordar' };
 function describe(a, name) {
-  const id = a.text ?? a.keys ?? a.target ?? '';
-  const what = name && id === a.target ? '' : id; // «e12» no le dice nada a nadie si se sabe cómo se llama
-  const where = name ? ` en «${name.slice(0, 80)}»` : '';
+  const id = a.text ?? a.keys ?? a.target?.split('|')[0] ?? '';
+  const what = name && a.text == null && a.keys == null ? '' : id; // «e12» no le dice nada a nadie si se sabe cómo se llama
+  const where = name ? `${/^(Pulsar|Señalar)$|en$/.test(VERBS[a.do]) ? '' : ' en'} «${name.slice(0, 80)}»` : '';
+  if (a.target && ['type', 'set_text'].includes(a.do) && !name) return `${VERBS[a.do]} «${a.text}» en «${a.target.split('|')[0]}»`;
   if (a.do === 'wait_for' && a.gone) return `Esperar a que desaparezca «${what}»`;
   if (['type', 'set_text', 'remember', 'wait_for'].includes(a.do)) return `${VERBS[a.do]} «${what}»${where}`;
   if (what) return `${VERBS[a.do]} ${what}${where}`;

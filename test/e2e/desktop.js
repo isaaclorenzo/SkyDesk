@@ -159,6 +159,39 @@ await test('si la ventana se atasca al leerla, vuelve a mirar', async () => {
     assert.ok(limit < 4000, `esperaría ${limit} ms`);
   } finally { d.uia.call = real; }
 });
+await test('encadena pasos por el nombre, también dentro de una ventana que aún no existe', async (s) => {
+  const r = await act({ do: 'click', target: 'Notice|Aviso' }, { do: 'click', target: 'Aceptar|OK' }, { do: 'set_text', target: 'Nombre', text: 'Por nombre' }, { do: 'click', target: 'guardar' });
+  assert.ok(!r.text.includes('ERROR'), r.text);
+  await fx.is('name', 'Por nombre');
+  await fx.is('saved', s.saved + 1);
+  const t = performance.now();
+  assert.match((await act({ do: 'click', target: 'Botón imaginario' })).text, /No veo nada que se llame «Botón imaginario»/);
+  assert.ok(performance.now() - t < 4000);
+});
+await test('por el nombre valen las mismas reglas: ni contraseñas ni envíos sin permiso', async (s) => {
+  answer = false;
+  const n = asked.length;
+  assert.match((await act({ do: 'click', target: 'Enviar' })).text, /no ha dado permiso/);
+  assert.equal(asked.length, n + 1);
+  assert.match((await act({ do: 'type', target: 'Clave', text: 'abc' })).text, /ERROR/);
+  assert.equal(fx.state().password, 'hunter2');
+  assert.equal(fx.state().sent, s.sent);
+});
+await test('un texto largo entra entero, en su sitio y sin pisar lo que había', async () => {
+  const long = 'Línea con acentos y ñ. '.repeat(9);
+  await act({ do: 'set_text', id: id('Notas'), text: '' }, { do: 'type', id: id('Notas'), text: long }, { do: 'type', text: 'Fin' });
+  await fx.is('notes', `${long}Fin`);
+  await act({ do: 'set_text', id: id('Notas'), text: 'Antes. ' }, { do: 'click', id: id('Notas') }, { do: 'key', keys: 'ctrl+end' }, { do: 'type', text: long });
+  await fx.is('notes', `Antes. ${long}`);
+});
+await test('la pantalla que devuelve ya trae el efecto de lo que hizo', async () => {
+  for (let i = 0; i < 6; i++) {
+    const was = fx.state().check;
+    await act({ do: 'click', id: id('Activar') });
+    await fx.is('check', !was);
+    assert.match(d.sent.text, was ? /"Activar" sin marcar/ : /"Activar" marcado/);
+  }
+});
 await test('id inexistente falla sin tocar nada', async () => { assert.match((await act({ do: 'click', id: 99999 })).text, /ya no está en pantalla/); });
 await test('no sustituye texto sin saber en qué campo', async () => {
   const before = fx.state().name;
@@ -216,6 +249,12 @@ await test('abre una app del menú Inicio', async () => {
   assert.ok(!r.text.includes('ERROR'), r.text);
   console.log(r.text.split('\n').slice(1, 30).join('\n'));
   assert.ok(d.rows.size > 3, 'no se lee la app abierta');
+});
+await test('abre una carpeta del usuario', async () => {
+  const r = await act({ do: 'open_app', target: 'Descargas' });
+  assert.ok(!r.text.includes('ERROR'), r.text);
+  assert.match(win.windowInfo(d.currentWindow()).process, /explorer\.exe/i);
+  await act({ do: 'key', keys: 'alt+f4' });
 });
 await test('velocidad de lectura', async () => {
   const ts = [];
