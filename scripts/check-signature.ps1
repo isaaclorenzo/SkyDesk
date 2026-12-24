@@ -53,6 +53,8 @@ function Measure-Load($label, [scriptblock]$do) {
   $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; StartTime = $t } -ErrorAction SilentlyContinue | Where-Object { $_.Id -in 3076, 3077 })
   $files = @($ev | ForEach-Object { if ($_.Message -match 'attempted to load ([^\r\n]+?\.(exe|dll|node|tmp))') { $Matches[1] -replace '^.*\\((ns\w+\.tmp\\)?[^\\]+)$', '$1' } else { $_.Message } } | Sort-Object -Unique)
   Say "$label`: $(if ($ev.Count) { "RECHAZADO ($($files -join ', '))" } else { 'permitido' })"
+  # Ruta completa y proceso que lo cargo, para distinguir lo nuestro de lo que ya trae la maquina.
+  $ev | ForEach-Object { ($_.Message -split "[\r\n]")[0] } | Sort-Object -Unique | Select-Object -First 8 | ForEach-Object { Write-Host "    $_" }
   return $ev.Count
 }
 function Test-Exe($path, $label) {
@@ -91,7 +93,7 @@ $no2 = Test-Exe (New-Probe) 'Control, programa nuevo sin firma'
 $left = 0
 if ($Installer) {
   # Con ventana, como lo haria una persona: carga mas piezas que la instalacion silenciosa. Al acabar abre SkyDesk.
-  $left += Measure-Load 'Instalar' {
+  $install = {
     $setup = Start-Process $Installer -PassThru
     if (-not $setup.WaitForExit(90000)) { $setup.Kill(); throw 'El instalador no termino' }
     Start-Sleep 6
@@ -100,6 +102,11 @@ if ($Installer) {
     $open | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep 2
   }
+  # Esta maquina trae 7-Zip, y Windows carga su extension del Explorador (sin firma) dentro de otros programas.
+  # Se mide con ella, solo para verlo, y sin ella, que es lo que cuenta.
+  $ext = @(Get-ChildItem "$env:ProgramFiles\7-Zip\7-zip*.dll" -ErrorAction SilentlyContinue)
+  if ($ext) { [void](Measure-Load 'Instalar, con la extension de 7-Zip de la maquina' $install); $ext | Rename-Item -NewName { "$($_.Name).fuera" } }
+  $left += Measure-Load 'Instalar' $install
   $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter SkyDesk.exe | Select-Object -First 1
   $left += Measure-Load 'Usar el programa instalado' { node test/e2e/packaged.js $exe.FullName }
   $left += Measure-Load 'Desinstalar' { Start-Process (Get-Item "$($exe.DirectoryName)\Uninstall*.exe") '/S' -Wait; Start-Sleep 6 }
