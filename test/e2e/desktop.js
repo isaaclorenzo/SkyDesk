@@ -253,6 +253,18 @@ await test('abre una app del menú Inicio', async () => {
   console.log(r.text.split('\n').slice(1, 30).join('\n'));
   assert.ok(d.rows.size > 3, 'no se lee la app abierta');
 });
+await test('abrir una app que ya está delante no hace esperar', async () => {
+  const app = (await d.apps()).find((a) => /^(Settings|Configuración|Calculator|Calculadora)$/.test(a.Name))?.Name;
+  assert.ok(app, 'no hay ninguna app de ventana única');
+  assert.ok(!(await act({ do: 'open_app', target: app })).text.includes('ERROR'));
+  await sleep(1500);
+  const t = performance.now();
+  assert.ok(!(await act({ do: 'open_app', target: app })).text.includes('ERROR'));
+  const ms = Math.round(performance.now() - t);
+  console.log(`     ${app}: ${ms} ms`);
+  assert.ok(ms < 5000, `${ms} ms`);
+  await act({ do: 'key', keys: 'alt+f4' });
+});
 await test('abre una carpeta del usuario', async () => {
   const r = await act({ do: 'open_app', target: 'Descargas' });
   assert.ok(!r.text.includes('ERROR'), r.text);

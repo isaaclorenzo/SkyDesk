@@ -337,6 +337,8 @@ export class Session {
     const key = JSON.stringify([s.provider, cfg.model, cfg.quick || cfg.effort, cfg.fast, cfg.baseUrl, s.custom, s.memory]);
     if (!this.provider || this.key !== key || this.provider.dead) {
       await this.reset();
+      if (this.who && this.who !== s.provider) { this.talk = []; this.past = []; } // lo hablado con una empresa no se le cuenta a otra
+      this.who = s.provider;
       const p = await this.createProvider(s.provider, { tools: TOOLS, cfg });
       p.system = systemPrompt({ nonce: this.nonce, coords: p.coords, custom: s.custom, memory: s.memory });
       this.provider = p;

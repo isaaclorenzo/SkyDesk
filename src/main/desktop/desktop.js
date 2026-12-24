@@ -606,7 +606,7 @@ export class Desktop {
     if (folder) {
       await this.authorize(a, {});
       this.guard();
-      await this.waitNewWindow(() => { spawn('explorer.exe', [`shell:${folder}`], { detached: true, stdio: 'ignore' }).unref(); });
+      await this.waitNewWindow(() => { spawn('explorer.exe', [`shell:${folder}`], { detached: true, stdio: 'ignore' }).unref(); }, a.target);
       return 'ok';
     }
     const app = findApp(await this.apps(), a.target);
@@ -615,23 +615,25 @@ export class Desktop {
     this.guard();
     await this.waitNewWindow(() => {
       spawn('explorer.exe', [`shell:AppsFolder\\${app.AppID}`], { detached: true, stdio: 'ignore' }).unref();
-    });
+    }, app.Name);
     return `abierta «${app.Name}»`;
   }
 
-  async waitNewWindow(launch) {
+  /** @param {string} [name] app que se abre: si ya estaba delante, no va a aparecer nada nuevo */
+  async waitNewWindow(launch, name) {
     const before = new Map(win.listWindows().map((w) => [w.hwnd, w.title]));
     await this.yieldFocus();
     const fg = win.foreground();
     await launch();
-    const end = performance.now() + 8000;
-    while (performance.now() < end) {
+    const asked = performance.now();
+    while (performance.now() < asked + 8000) {
       this.guard();
       await sleep(40);
       const now = win.foreground();
       if (now && !this.own(now) && (now !== fg || win.title(now) !== before.get(now))) { this.target = win.rootOf(now); break; }
       const fresh = win.listWindows().find((w) => !before.has(w.hwnd) && !this.ownPids().includes(w.pid));
       if (fresh && (await win.focusWindow(fresh.hwnd))) { this.target = fresh.hwnd; break; }
+      if (name && now && now === fg && performance.now() - asked > 900 && norm(win.title(now)).includes(norm(name))) break;
     }
     // Recién abierta puede estar vacía: se espera a que tenga algo dentro, no un tiempo fijo.
     const ready = performance.now() + 800;
@@ -659,6 +661,7 @@ export class Desktop {
     const before = this.printed;
     let ok = true;
     this.fresh = false;
+    this.mark = null;
     let failed = -1;
     const log = [];
     for (let i = 0; i < MAX_ACTIONS; i++) {
@@ -669,7 +672,7 @@ export class Desktop {
       try {
         this.guard();
         a = await this.resolve(a);
-        this.mark = this.pulse();
+        if (!feed.args || i >= (feed.args.actions?.length || 0) - 1) this.mark = this.pulse(); // solo cuenta la última acción
         log.push(`${i + 1}. ${a.do}: ${await this.run(a)}`);
         this.emit({ type: 'step-done', ok: true });
       } catch (e) {

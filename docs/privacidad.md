@@ -16,13 +16,15 @@ Cuando le pides algo, SkyDesk envía **a la IA que tú hayas elegido en Ajustes*
 | OpenCode | El proveedor del modelo que uses en OpenCode. Algunos modelos gratuitos guardan datos |
 | Otro servidor | La dirección que tú escribas |
 
+Si cambias de IA, a la nueva no se le envía lo que hablaste con la anterior.
+
 Cada uno aplica su propia política de privacidad y puede guardar su propio historial.
 
 **Voz.** El micrófono solo se usa cuando lo activas. La transcripción se hace en tu PC, salvo que elijas Google AI Studio; en ese caso el audio va a Google. Si tu IA es Gemini, o si lo eliges en Ajustes, al pulsar el micrófono hablas **en directo**: mientras la conversación está abierta Google recibe todo lo que oye el micrófono y una imagen de la pantalla por segundo como mucho, aunque no le pidas nada; se corta en cuanto pulsas detener. Para evitarlo, elige «Frase a frase» en Ajustes > Voz. La primera vez se descarga el modelo de voz de huggingface.co.
 
 ## Qué se guarda en tu PC
 
-Tus ajustes y preferencias, las claves de API que escribas (cifradas con tu usuario de Windows), el modelo de voz y un registro de errores internos. Está en la carpeta `SkyDesk` de `%APPDATA%`.
+Tus ajustes, preferencias y rutinas, las claves de API que escribas (cifradas con tu usuario de Windows), el modelo de voz y un registro de errores internos. Está en la carpeta `SkyDesk` de `%APPDATA%`.
 
 ## Qué controlas tú
 

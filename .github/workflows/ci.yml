@@ -18,7 +18,6 @@ jobs:
         suite: [test, 'test:desktop', 'test:app', 'test:escala', 'test:velocidad', 'test:voice', 'test:claude', 'test:deteccion', 'test:codex']
     env:
       npm_config_cache: ${{ github.workspace }}\.npm
-      VARIANTES: 1 # TEMPORAL
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

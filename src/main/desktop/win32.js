@@ -137,7 +137,10 @@ export async function focusWindow(h) {
     // Windows solo cede el foco a quien envió la última entrada: tecla sin función asignada.
     if (i) send([key(0xe8, false), key(0xe8, true)]);
     f.SetForegroundWindow(h);
-    await sleep(40 + i * 40);
+    for (const end = performance.now() + 40 + i * 40; performance.now() < end;) {
+      await sleep(5);
+      if (foreground() === h) return true;
+    }
   }
   return foreground() === h;
 }

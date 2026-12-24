@@ -1,15 +1,13 @@
 // Cuánto tarda SkyDesk por su cuenta, sin contar el modelo: cada tarea se repite y se da la mediana.
 import { app, nativeImage, screen, shell } from 'electron';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import * as win from '../../src/main/desktop/win32.js';
 import { Desktop } from '../../src/main/desktop/desktop.js';
 import { DEFAULTS } from '../../src/main/settings.js';
 import { openFixture, sleep, OUT } from './util.js';
 
-setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 240000);
+setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 100000);
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   const fx = await openFixture();
@@ -52,15 +50,6 @@ app.whenReady().then(async () => {
   await bench('lote de 6 clics alternos', () => act(...[0, 1, 2, 3, 4, 5].map((i) => ({ do: 'click', id: id(i % 2 ? 'Guardar' : 'Activar') }))));
   for (const [k, v] of Object.entries(out)) console.log(`${String(v).padStart(6)} ms  ${k}`);
   fs.writeFileSync(path.join(OUT, 'velocidad.json'), JSON.stringify(out, null, 2));
-  if (process.env.VARIANTES) { // TEMPORAL
-    console.log('ventana de prueba', JSON.stringify(await d.uia.call('variants', { hwnd: target }, 60000), null, 1));
-    const page = path.join(OUT, 'pagina.html');
-    fs.writeFileSync(page, `<!doctype html><title>Pagina grande</title>${Array.from({ length: 40 }, (_, i) => `<p>Texto ${i} <a href="#${i}">enlace ${i}</a> <button>Boton ${i}</button> <input aria-label="Campo ${i}"></p>`).join('')}`);
-    spawn('cmd', ['/c', 'start', 'msedge', '--no-first-run', `--user-data-dir=${path.join(os.tmpdir(), 'skydesk-edge')}`, `file:///${page.replace(/\\/g, '/')}`], { stdio: 'ignore' });
-    await sleep(9000);
-    const e = win.listWindows().find((w) => /Pagina grande/.test(w.title));
-    if (e) { await d.uia.call('variants', { hwnd: e.hwnd }, 60000); console.log('Edge', JSON.stringify(await d.uia.call('variants', { hwnd: e.hwnd }, 60000), null, 1)); } else console.log(win.listWindows().map((w) => w.title));
-  }
   fx.close();
   d.dispose();
   app.exit(0);

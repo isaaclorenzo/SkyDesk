@@ -1,5 +1,18 @@
 **SkyDesk** para Windows 10 y 11 de 64 bits.
 
+Novedades de la 0.5.0:
+
+- Los clics tardan la mitad: basta una lectura de la ventana para saber que la pantalla ya ha reaccionado.
+- «Abre X y haz Y» empieza al instante: SkyDesk abre X mientras el modelo piensa el resto.
+- Encadena pasos dentro de ventanas que aún no se han abierto, señalando lo que habrá en ellas por su nombre.
+- Varias órdenes seguidas sin modelo: «abre Spotify y sube el volumen».
+- Más órdenes instantáneas: carpetas, copiar y pegar, pestañas, ventana a un lado, captura, la hora…
+- Rutinas: di «cuando diga modo trabajo, abre Outlook y Teams» y luego basta con «modo trabajo». Se ven y se cambian en Ajustes > Más opciones.
+- Transcribe mientras haces la pausa: la frase está lista antes.
+- Los textos largos entran de una vez en los programas clásicos de Windows.
+- Las conversaciones largas ya no se van volviendo lentas.
+- Abrir una app que ya estaba delante no hace esperar 8 segundos.
+
 Novedades de la 0.4.0:
 
 - Aspecto nuevo y mucho más limpio: una sola línea arriba en el centro, y un orbe con una pastilla que dice qué está haciendo.

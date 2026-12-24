@@ -13,6 +13,7 @@ Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la 
 - **Escucha y habla**: transcribe en tu propio PC y lee las respuestas en voz alta.
 - **Conversa en directo** con Gemini Live: te oye y ve la pantalla sin parar, y puedes interrumpirlo. Se activa solo si tu IA es Gemini; se cambia en Ajustes > Voz.
 - **Recuerda** tus preferencias, que puedes ver y borrar en Ajustes.
+- **Aprende rutinas**: di «cuando diga modo trabajo, abre Outlook y Teams» y, desde entonces, basta con «modo trabajo».
 
 ## Manejo
 
@@ -43,7 +44,10 @@ Si falta la sesión de ChatGPT o de Claude, en Ajustes hay un botón que abre su
 
 ## Rapidez
 
-- **Órdenes inequívocas** («abre Spotify», «busca X en YouTube», «sube el volumen»): se cumplen sin preguntar a ningún modelo.
+- **Órdenes inequívocas** («abre Spotify y sube el volumen», «busca X en YouTube», «cierra la pestaña»): se cumplen sin preguntar a ningún modelo.
+- **«Abre X y haz Y»**: X se abre al instante, mientras el modelo piensa el resto.
+- **Encadena pasos por nombre**: en un mismo lote puede abrir una ventana y pulsar o escribir en ella, sin otra vuelta para mirarla.
+- **Una sola lectura**: compara la imagen para saber cuándo ha terminado de reaccionar la pantalla, en vez de releer la ventana.
 - **Actúa mientras el modelo escribe**: con Claude y con servidores compatibles con OpenAI, cada acción empieza en cuanto está completa, sin esperar al resto.
 - **Gemini por conexión permanente**: `gemini-3.8-live` no reabre la conexión ni reenvía la conversación en cada paso. Si se queda sin cuota o está saturado, sigue otro modelo.
 

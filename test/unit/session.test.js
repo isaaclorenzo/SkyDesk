@@ -125,3 +125,14 @@ test('una rutina solo se guarda con permiso', async () => {
   assert.deepEqual(saved, ['modo cine']);
   assert.match(events.filter((e) => e.type === 'text').at(-1).delta, /modo cine/);
 });
+test('al cambiar de IA, a la nueva no se le cuenta lo hablado con la otra', async () => {
+  const texts = [];
+  const { s } = make(null);
+  let provider = 'x';
+  s.settings = () => ({ provider, providers: { x: {}, y: {} }, custom: '', memory: [] });
+  s.createProvider = async () => ({ dispose() {}, run: async ({ text }, h) => { texts.push(text); h.onText('ok'); } });
+  await s.submit('secreto');
+  provider = 'y';
+  await s.submit('hola');
+  assert.doesNotMatch(texts[1], /secreto/);
+});
