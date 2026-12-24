@@ -13,6 +13,8 @@
     "test": "node --test \"test/unit/*.test.js\"",
     "test:desktop": "electron test/e2e/desktop.js",
     "test:app": "electron test/e2e/app.js",
+    "test:voice": "electron test/e2e/voice.js",
+    "test:packaged": "node test/e2e/packaged.js",
     "dist": "electron-builder --win --publish never"
   },
   "devDependencies": {

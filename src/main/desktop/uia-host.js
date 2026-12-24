@@ -144,11 +144,15 @@ const typeOf = (el) => TYPE[prop(el, P.type) - 50000] || 'Custom';
 
 let byId = new Map();
 let byRuntime = new Map();
+let bySight = new Map();
 let next = 1;
+// Flechas y huecos de las barras de desplazamiento: para eso está la acción scroll.
+const SCROLL_PARTS = /^((Up|Down|Left|Right)(Page)?Button|(Vertical|Horizontal)?(Small|Large)(In|De)crease|(Small|Large)(In|De)crement)$/;
 
-function readElement(el, ids) {
+function readElement(el, ids, sights, used) {
   const type = typeOf(el);
   if (SKIP.has(type)) return null;
+  if (type === 'Button' && SCROLL_PARTS.test(prop(el, P.automationId, 60) || '')) return null;
   const r = prop(el, P.rect);
   if (!r || r.length < 4 || !(r[2] >= 2 && r[3] >= 2)) return null;
   let flags = prop(el, P.enabled) ? 1 : 0;
@@ -172,15 +176,21 @@ function readElement(el, ids) {
   if (!name && flags & 0x18) name = prop(el, P.automationId, 60) || '';
   if (!name && !value && !(flags & 0x9c)) return null;
   const rid = (prop(el, P.runtimeId) || []).join('.');
-  const id = (rid && byRuntime.get(rid)) || ids.get(rid) || next++;
+  // Algunas ventanas clásicas cambian el identificador interno en cada lectura: se reconoce el elemento por su aspecto.
+  const box = r.map(Math.round);
+  const sight = `${type}|${name}|${box}`;
+  let id = (rid && byRuntime.get(rid)) || bySight.get(sight);
+  if (!id || used.has(id)) id = next++;
   if (rid) ids.set(rid, id);
-  return [id, type, name, value, ...r.map(Math.round), flags, state];
+  sights.set(sight, id);
+  return [id, type, name, value, ...box, flags, state];
 }
 
 function readTree({ hwnds, max }) {
   const rows = [];
   const ids = new Map();
   const els = new Map();
+  const sights = new Map();
   let truncated = false;
   let failure;
   for (const hwnd of hwnds) {
@@ -193,9 +203,8 @@ function readTree({ hwnds, max }) {
       for (let i = 0; i < n; i++) {
         if (rows.length >= max) { truncated = true; break; }
         const el = get(list, 4, 'i', i);
-        const row = readElement(el, ids);
+        const row = readElement(el, ids, sights, els);
         if (!row) { release(el); continue; }
-        release(els.get(row[0]));
         els.set(row[0], el);
         rows.push(row);
       }
@@ -205,6 +214,7 @@ function readTree({ hwnds, max }) {
   for (const el of byId.values()) release(el);
   byId = els;
   byRuntime = ids;
+  bySight = sights;
   if (failure && !rows.length) throw new Error(failure.message === 'stale' ? 'La ventana se cerró' : failure.message);
   return { rows, truncated };
 }

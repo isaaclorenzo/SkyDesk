@@ -2,10 +2,9 @@
 import { app, BrowserWindow } from 'electron';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { openFixture, runner, until, sleep, OUT } from './util.js';
+import { fakeModel, openFixture, runner, until, sleep, OUT } from './util.js';
 
 setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 120000);
 let diagnose;
@@ -17,24 +16,10 @@ const report = async (log, sky, idle) => {
 };
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'skydesk-'));
 
-// Modelo simulado: lee los ids del árbol que le manda SkyDesk, como haría uno real.
-const seen = [];
 let script = [];
-const server = http.createServer(async (q, r) => {
-  let b = '';
-  for await (const c of q) b += c;
-  if (q.url.endsWith('/models')) { r.end(JSON.stringify({ data: [{ id: 'simulado' }] })); return; }
-  const body = JSON.parse(b);
-  seen.push(body);
-  const text = body.messages.map((m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((p) => p.text || '').join('\n'))).join('\n');
-  const id = (n) => Number([...text.matchAll(new RegExp(`\\[(\\d+)\\] \\w+ "${n}"`, 'g'))].at(-1)?.[1]);
-  const step = script.shift();
-  if (!step) { r.writeHead(500); r.end('sin guion'); return; }
-  const delta = typeof step === 'string' ? { content: step } : { tool_calls: [{ index: 0, id: `c${seen.length}`, function: { name: step.name, arguments: JSON.stringify(step.args(id)) } }] };
-  r.end(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`);
-});
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ provider: 'openai', speak: false, shortcut: 'Control+Alt+Shift+F9', providers: { openai: { baseUrl: `http://127.0.0.1:${server.address().port}/v1`, model: 'simulado' } } }));
+const model = await fakeModel(() => script.shift());
+const { seen } = model;
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify(model.settings));
 process.env.SKYDESK_DATA = data;
 
 const fx = await openFixture();
@@ -51,6 +36,11 @@ const state = () => js("document.getElementById('card').dataset.state");
 const log = () => js("document.getElementById('log').innerText");
 const idle = () => until(async () => (await state()) === 'idle', 'terminar', 30000);
 diagnose = () => report(log, (c) => js(`sky.invoke('${c}')`), idle);
+const allow = async (why) => {
+  await until(() => js("!document.getElementById('confirm').hidden && !document.getElementById('allow').disabled"), `permiso para ${why}`, 15000);
+  assert.ok((await js("document.getElementById('confirm').innerText")).includes(why));
+  await js("document.getElementById('allow').click()");
+};
 await sleep(600);
 await shot(panel, 'panel-vacio');
 
@@ -58,6 +48,7 @@ await test('petición completa: rellena, guarda y contesta', async () => {
   script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'set_text', id: id('Nombre'), text: 'Lucía' }, { do: 'click', id: id('Guardar') }] }) }, 'He rellenado el nombre y lo he guardado.'];
   await ask('Pon Lucía como nombre y guarda');
   await until(async () => (await state()) !== 'idle', 'empezar');
+  await allow('terminal'); // la ventana de prueba pertenece a powershell.exe
   await fx.is('name', 'Lucía');
   await fx.is('saved', 1);
   await idle();
@@ -81,8 +72,7 @@ await test('permiso: aparece la tarjeta, «No permitir» frena', async () => {
 await test('permiso concedido: envía', async () => {
   script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'click', id: id('Enviar') }] }) }, 'Enviado.'];
   await ask('Ahora sí, envíalo');
-  await until(() => js("!document.getElementById('confirm').hidden && !document.getElementById('allow').disabled"), 'tarjeta de permiso', 15000);
-  await js("document.getElementById('allow').click()");
+  await allow('enviar algo');
   await fx.is('sent', 1);
   await idle();
 });
@@ -134,6 +124,6 @@ await test('ajustes: carga, muestra el proveedor y guarda', async () => {
 });
 await test('sin errores en la consola', () => { assert.deepEqual(errors, []); });
 fx.close();
-server.close();
+model.close();
 app.exit(finish());
 })().catch((e) => { console.log(e.stack); app.exit(1); });

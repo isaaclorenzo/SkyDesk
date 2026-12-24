@@ -98,7 +98,7 @@ export class Desktop {
     do {
       if (signal?.aborted) throw new Stopped();
       last = await this.readRows();
-      const h = JSON.stringify([last.info?.hwnd, last.info?.title, last.rows.map((r) => [r.id, r.name, r.value, r.x, r.y, r.state])]);
+      const h = JSON.stringify([last.info?.hwnd, last.info?.title, last.rows.map((r) => [r.type, r.name, r.value, r.x, r.y, r.state])]);
       if (h === hash) break;
       hash = h;
       await sleep(90);

@@ -20,6 +20,7 @@ const fx = await openFixture();
 const settings = { ...DEFAULTS, excluded: [...DEFAULTS.excluded] };
 let answer = false;
 const asked = [];
+let terminal = 0;
 const d = new Desktop({
   script: path.join(import.meta.dirname, '../../src/main/desktop/uia-host.js'),
   ownPids: () => [process.pid],
@@ -27,7 +28,8 @@ const d = new Desktop({
   encode: (px, width, height) => nativeImage.createFromBitmap(px, { width, height }).toJPEG(80),
   openUrl: (u) => shell.openExternal(u),
   emit: () => {},
-  confirm: async (q) => { asked.push(q.why); return answer; },
+  // La ventana de prueba pertenece a powershell.exe: SkyDesk pregunta antes de escribir en ella, y aquí se le permite.
+  confirm: async (q) => { if (q.why.includes('terminal')) { terminal++; return true; } asked.push(q.why); return answer; },
   settings: () => settings,
 });
 const signal = () => new AbortController().signal;
@@ -50,6 +52,7 @@ await test('lote: rellenar, escribir con acentos y emoji, marcar y guardar', asy
   await fx.is('name', 'Begoña');
   await fx.is('notes', '¿Qué tal, Íñigo? 🚀\r\nSegunda línea');
   await fx.is('check', true);
+  assert.equal(terminal, 2);
   await fx.is('saved', s.saved + 1);
 });
 await test('teclas: seleccionar todo y sustituir', async () => {
