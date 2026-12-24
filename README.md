@@ -2,6 +2,10 @@
 
 Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la que estás y maneja el PC por ti. Es un proyecto personal e independiente, inspirado en Skydive; no tiene relación con OpenAI, Anthropic ni Google.
 
+| En reposo | Trabajando | En directo |
+|---|---|---|
+| ![Barra de SkyDesk](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/panel-vacio.png) | ![Insignia mientras actúa](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/insignia.png) | ![Insignia mientras escucha](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/directo.png) |
+
 ![SkyDesk pide permiso antes de enviar](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/panel-permiso.png)
 
 ## Qué hace
@@ -9,16 +13,18 @@ Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la 
 - **Actúa**: pulsa, escribe, arrastra, usa atajos, abre apps y webs, y espera a que termine una descarga o una carga.
 - **Entiende «esto»**: al llamarlo anota qué texto tenías seleccionado y qué había bajo el ratón.
 - **Lee** documentos, correos y páginas enteras sin desplazarse.
-- **Enseña**: dibuja sobre la pantalla y te guía paso a paso; avanza cuando has hecho cada uno.
+- **Enseña**: escribe y dibuja sobre la pantalla, con los colores que le pidas, y te guía paso a paso; avanza cuando has hecho cada uno.
 - **Escucha y habla**: transcribe en tu propio PC y lee las respuestas en voz alta.
+- **Conversa en directo** con Gemini Live: te oye y ve la pantalla sin parar, y puedes interrumpirlo. Se activa en Ajustes > Voz.
 - **Recuerda** tus preferencias, que puedes ver y borrar en Ajustes.
 
 ## Manejo
 
-- **Ctrl+Alt+Espacio**: púlsalo para abrir la barra, mantenlo para hablar.
+- **Ctrl+Alt+Espacio**: púlsalo para abrir la barra, mantenlo para hablar. Si está trabajando, lo detiene.
 - **Esc dos veces**, el botón cuadrado o decir «para»: detener.
+- Mientras trabaja, la barra se pliega en una insignia. Púlsala para verlo todo y arrástrala a donde quieras.
 - **Mueve el ratón o teclea**: SkyDesk se aparta y sigue cuando paras.
-- Escribe mientras trabaja para corregirlo sobre la marcha.
+- Escríbele o háblale mientras trabaja: deja lo que estaba haciendo y sigue con lo último que has dicho.
 
 ## Con qué IA funciona
 
@@ -26,7 +32,7 @@ Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la 
 |---|---|---|
 | ChatGPT | `codex app-server`, el programa oficial de OpenAI | App de ChatGPT o Codex con la sesión iniciada |
 | Claude | Tu propio `claude`, sin modificar | Claude Code con la sesión iniciada (`claude auth login`) |
-| Google AI Studio | API de Gemini | Clave gratuita de aistudio.google.com/apikey |
+| Google AI Studio | API de Gemini, también en directo | Clave gratuita de aistudio.google.com/apikey |
 | OpenCode | Servidor local de `opencode` | OpenCode 2; sirve cualquier modelo que tengas en él |
 | Otro servidor | API compatible con OpenAI | Ollama, LM Studio, OpenRouter… |
 
@@ -50,7 +56,8 @@ Las reglas están en [safety.js](src/main/agent/safety.js) y se aplican antes de
 
 ## Límites conocidos
 
-- Skydive recibe vídeo continuo; SkyDesk lee la interfaz y, si hace falta, capturas. No alcanza su velocidad en juegos o vídeo.
+- Skydive usa un modelo propio con vídeo continuo. SkyDesk lee la interfaz y, si hace falta, capturas; en directo, Gemini recibe un fotograma por segundo como mucho. No alcanza su velocidad en juegos o vídeo.
+- El modo en directo está probado con un servidor simulado que sigue la documentación de Google, no con una clave real.
 - No puede manejar ventanas abiertas como administrador.
 - Los botones sin nombre accesible no se reconocen como peligrosos salvo que el modelo lo avise. Activa «Pedir permiso antes de cada acción» si te preocupa.
 

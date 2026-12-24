@@ -18,7 +18,7 @@ Cuando le pides algo, SkyDesk envía **a la IA que tú hayas elegido en Ajustes*
 
 Cada uno aplica su propia política de privacidad y puede guardar su propio historial.
 
-**Voz.** El micrófono solo se usa cuando lo activas. La transcripción se hace en tu PC, salvo que elijas Google AI Studio; en ese caso el audio va a Google. La primera vez se descarga el modelo de voz de huggingface.co.
+**Voz.** El micrófono solo se usa cuando lo activas. La transcripción se hace en tu PC, salvo que elijas Google AI Studio; en ese caso el audio va a Google. Si eliges hablar **en directo**, mientras la conversación está abierta Google recibe todo lo que oye el micrófono y una imagen de la pantalla por segundo como mucho, aunque no le pidas nada; se corta en cuanto pulsas detener. La primera vez se descarga el modelo de voz de huggingface.co.
 
 ## Qué se guarda en tu PC
 

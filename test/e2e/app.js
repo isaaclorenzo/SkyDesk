@@ -100,12 +100,14 @@ await test('corrección a mitad de tarea', async () => {
 });
 await test('al actuar se pliega en la insignia; al pulsarla se abre y se corrige sin esperar', async () => {
   const before = fx.state().saved;
-  script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'wait', amount: 5000 }, { do: 'click', id: id('Guardar') }] }) }, 'Vale, no guardo.'];
+  script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'hover', id: id('Guardar') }, { do: 'wait', amount: 5000 }, { do: 'click', id: id('Guardar') }] }) }, 'Vale, no guardo.'];
   await ask('Espera y guarda');
   await until(async () => (await mode()) === 'mini', 'plegarse');
   await until(() => js("document.getElementById('glass').hidden"), 'acabar de plegarse');
   await until(() => panel.getBounds().width < 340, 'encoger la ventana');
   await shot(panel, 'insignia');
+  assert.equal(await js("getComputedStyle(document.getElementById('work')).opacity", find('overlay.html')), '1');
+  await shot(find('overlay.html'), 'en-marcha');
   await js("document.getElementById('orb').click()");
   await until(async () => (await mode()) === 'full' && !(await js("document.getElementById('glass').hidden")), 'desplegarse');
   const t = Date.now();

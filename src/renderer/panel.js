@@ -149,12 +149,12 @@ sky.on((m) => {
       $('go').ariaLabel = $('go').title = state === 'idle' ? 'Enviar' : 'Detener (o pulsa Esc dos veces)';
       input.placeholder = state === 'idle' ? 'Controla tu PC' : 'Corrige o añade algo';
       if (state === 'thinking') status('Pensando…');
-      else if (state === 'waiting') status('Haz ese paso. Sigo cuando cambie la pantalla.');
+      else if (state === 'waiting') status('Te toca: sigo cuando lo hagas');
       else if (state === 'stopping') status('Deteniendo…');
       else if (state === 'idle' || state === 'listening') status();
       else update();
       break;
-    case 'takeover': card.toggleAttribute('data-held', m.on); status(m.on ? 'Tienes el control. Sigo cuando pares.' : 'Continúo'); break;
+    case 'takeover': card.toggleAttribute('data-held', m.on); status(m.on ? 'Tienes el control' : 'Continúo'); break;
     case 'confirm': ask(m); break;
     case 'confirm-end': $('confirm').hidden = true; asking = null; update(); break;
     case 'done':

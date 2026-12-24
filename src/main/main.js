@@ -48,7 +48,7 @@ function lock(w) {
 
 let panelW = 492;
 function createPanel() {
-  panel = new BrowserWindow({ width: panelW, height: 76, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false, title: 'SkyDesk', webPreferences: { ...web, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
+  panel = new BrowserWindow({ width: panelW, height: 76, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, hasShadow: false, title: 'SkyDesk', icon: path.join(ROOT, 'build', 'icon.png'), webPreferences: { ...web, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
   panel.setAlwaysOnTop(true, 'screen-saver');
   panel.setContentProtection(true);
   panel.on('close', (e) => { if (!quitting) { e.preventDefault(); hidePanel(); } });
@@ -142,7 +142,7 @@ function emit(e) {
   if (e.type === 'state') {
     const idle = e.state === 'idle';
     tray?.setToolTip(idle ? 'SkyDesk' : 'SkyDesk está trabajando');
-    if (idle !== !working) { working = !idle; glow(working); }
+    if (idle !== !working) { working = !idle; glow(working); if (!panel.isDestroyed()) panel.setProgressBar(working ? 2 : -1); }
     if (idle) comeBack();
   }
   send(e);
@@ -332,6 +332,7 @@ function serveUi() {
 }
 
 const HIDDEN = '--oculto';
+const SETTINGS = '--ajustes'; // clic derecho en el icono de la barra de tareas > Ajustes
 function autostart() { if (app.isPackaged && !process.windowsStore) app.setLoginItemSettings({ openAtLogin: settings.data.autostart, args: [HIDDEN] }); }
 
 async function pickProvider() {
@@ -401,13 +402,15 @@ async function start() {
   }, 400);
   screen.on('display-removed', (_e, d) => { overlays.get(d.id)?.destroy(); overlays.delete(d.id); });
   screen.on('display-metrics-changed', (_e, d) => { const w = overlays.get(d.id); if (w && !w.isDestroyed()) w.setBounds(d.bounds); });
+  if (app.isPackaged) app.setUserTasks([{ program: process.execPath, arguments: SETTINGS, iconPath: process.execPath, iconIndex: 0, title: 'Ajustes', description: 'Ajustes de SkyDesk' }]);
+  if (process.argv.includes(SETTINGS)) openSettings();
   if (!process.argv.includes(HIDDEN)) showPanel();
   await pickProvider();
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => showPanel());
+  app.on('second-instance', (_e, argv) => { if (argv.includes(SETTINGS)) openSettings(); else showPanel(); });
   app.on('window-all-closed', () => {});
   app.on('before-quit', () => { quitting = true; });
   app.on('will-quit', () => {
