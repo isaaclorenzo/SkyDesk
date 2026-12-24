@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fakeModel, openFixture, runner, until, sleep, OUT } from './util.js';
+import { wsServer } from '../ws.js';
 
 setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 120000);
 let diagnose;
@@ -21,6 +22,11 @@ const model = await fakeModel(() => script.shift());
 const { seen } = model;
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify(model.settings));
 process.env.SKYDESK_DATA = data;
+// En el servidor no hay micrófono: Chromium pone uno de mentira que pita.
+app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+const google = { seen: [], onMessage: () => {} };
+const live = await wsServer((m, c) => { google.seen.push(m); google.onMessage(m, c); });
+process.env.SKYDESK_LIVE_URL = live.url;
 
 const fx = await openFixture();
 await import('../../src/main/main.js');
@@ -31,7 +37,7 @@ const js = (code, w = panel) => w.webContents.executeJavaScript(code);
 const errors = [];
 panel.webContents.on('console-message', (e) => { if (e.level === 'error') errors.push(e.message); });
 const shot = async (w, name) => {
-  await sleep(250); // el panel aún puede estar cambiando de tamaño
+  await sleep(500); // el panel aún puede estar cambiando de tamaño
   fs.writeFileSync(path.join(OUT, `${name}.png`), (await w.webContents.capturePage()).toPNG());
 };
 const asked = () => js("document.querySelectorAll('.msg.user').length");
@@ -41,6 +47,7 @@ const ask = async (t) => {
   await until(async () => (await asked()) > n, 'recibir la petición');
 };
 const state = () => js("document.getElementById('card').dataset.state");
+const mode = () => js("document.getElementById('card').dataset.mode");
 const log = () => js("document.getElementById('log').innerText");
 const idle = () => until(async () => (await state()) === 'idle', 'terminar', 30000);
 diagnose = () => report(log, (c) => js(`sky.invoke('${c}')`), idle);
@@ -91,6 +98,37 @@ await test('corrección a mitad de tarea', async () => {
   await idle();
   assert.match(seen.at(-1).messages.at(-1).content, /<<usuario:[0-9a-f]{12}>> mejor usa el otro/);
 });
+await test('al actuar se pliega en la insignia; al pulsarla se abre y se corrige sin esperar', async () => {
+  const before = fx.state().saved;
+  script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'wait', amount: 5000 }, { do: 'click', id: id('Guardar') }] }) }, 'Vale, no guardo.'];
+  await ask('Espera y guarda');
+  await until(async () => (await mode()) === 'mini', 'plegarse');
+  await until(() => js("document.getElementById('glass').hidden"), 'acabar de plegarse');
+  await until(() => panel.getBounds().width < 340, 'encoger la ventana');
+  await shot(panel, 'insignia');
+  await js("document.getElementById('orb').click()");
+  await until(async () => (await mode()) === 'full' && !(await js("document.getElementById('glass').hidden")), 'desplegarse');
+  const t = Date.now();
+  await ask('no, no guardes');
+  await idle();
+  assert.ok(Date.now() - t < 2500, `tardó ${Date.now() - t} ms`);
+  assert.match(seen.at(-1).messages.at(-1).content, /interrumpido[\s\S]*1 acciones siguientes sin ejecutar[\s\S]*>> no, no guardes/);
+  assert.equal(fx.state().saved, before);
+});
+await test('la barra se aparta si tapa el sitio donde hay que pulsar, y vuelve', async () => {
+  const before = fx.state().saved;
+  const home = panel.getBounds();
+  // «Guardar» está en 428,126: la barra se pone justo encima.
+  await js(`sky.invoke('move', ${428 - Math.round(home.x + home.width / 2)}, ${140 - home.y - home.height})`);
+  const over = panel.getBounds();
+  script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'click', id: id('Guardar') }] }) }, 'Guardado.'];
+  await ask('Guarda');
+  await fx.is('saved', before + 1);
+  await idle();
+  await until(() => { const b = panel.getBounds(); return Math.abs(b.y + b.height - over.y - over.height) < 3; }, 'volver a su sitio');
+  const b = panel.getBounds();
+  await js(`sky.invoke('move', ${Math.round(home.x + home.width / 2 - b.x - b.width / 2)}, ${home.y + home.height - b.y - b.height})`);
+});
 await test('Detener corta en seco', async () => {
   script = [{ name: 'act', args: () => ({ actions: [{ do: 'wait', amount: 5000 }] }) }, 'x'];
   await ask('Espera mucho');
@@ -108,6 +146,19 @@ await test('anotaciones sobre la pantalla', async () => {
   const o = find('overlay.html');
   await until(async () => (await js("document.querySelectorAll('.box, svg.mark').length", o)) === 2, 'ver las dos anotaciones');
   await shot(o, 'superposicion');
+});
+await test('textos grandes, trazos y colores a petición', async () => {
+  const o = find('overlay.html');
+  await js("sky.invoke('clearAnnotations')");
+  script = [{ name: 'annotate', args: () => ({ style: { text: '#ffe066', background: '#1b1464', size: 'large' }, items: [{ kind: 'text', x: 520, y: 330, text: 'Así se ve un texto grande' }, { kind: 'line', points: '560,120 600,60 640,120 690,130 650,165 660,215 600,190', fill: true, color: '#39d98a' }, { kind: 'circle', x: 280, y: 100, w: 160, h: 30 }] }) }, 'Dibujado.'];
+  await ask('Dibuja y escribe en amarillo');
+  await idle();
+  await until(async () => (await js("document.querySelectorAll('.caption, svg.mark, .circle').length", o)) === 3, 'ver el dibujo');
+  assert.equal(await js("getComputedStyle(document.querySelector('.caption')).color", o), 'rgb(255, 224, 102)');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(data, 'settings.json'))).captionSize, 'large');
+  await sleep(500);
+  await shot(o, 'dibujo');
+  await js("sky.invoke('clearAnnotations')");
 });
 await test('guía paso a paso y lectura de textos', async () => {
   script = [{ name: 'annotate', args: (id) => ({ wait: true, items: [{ kind: 'box', id: id('Guardar'), text: 'Pulsa Guardar' }] }) }, { name: 'read', args: (id) => ({ id: id('Nombre') }) }, 'Muy bien.'];
@@ -142,10 +193,37 @@ await test('ajustes: carga, muestra el proveedor y guarda', async () => {
   await js("sky.invoke('key','gemini','clave-de-prueba')", w);
   assert.ok(!fs.readFileSync(path.join(data, 'secrets.json'), 'utf8').includes('clave-de-prueba'));
 });
+await test('en directo: oye, ve, actúa, contesta y se detiene', async () => {
+  const before = fx.state().saved;
+  await js("sky.invoke('update', { confirmAll: false, voiceMode: 'live' })");
+  const num = (m, name) => Number(new RegExp(`\\[(\\d+)\\] \\w+ "${name}"`).exec(JSON.stringify(m).replaceAll('\\\\"', '"').replaceAll('\\"', '"'))?.[1]);
+  let started = false;
+  google.onMessage = (m, c) => {
+    if (m.setup) c.send({ setupComplete: {} });
+    if (m.realtimeInput?.video && !started) { started = true; c.send({ serverContent: { inputTranscription: { text: 'Guarda ' } } }); c.send({ serverContent: { inputTranscription: { text: 'esto' } } }); c.send({ toolCall: { functionCalls: [{ id: 'l1', name: 'look', args: {} }] } }); }
+    const r = m.toolResponse?.functionResponses[0];
+    if (r?.id === 'l1') c.send({ toolCall: { functionCalls: [{ id: 'l2', name: 'act', args: { actions: [{ do: 'click', id: num(r, 'Guardar') }] } }] } });
+    if (r?.id === 'l2') c.send({ serverContent: { outputTranscription: { text: 'Ya está guardado.' }, modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.alloc(4800).toString('base64') } }] }, turnComplete: true } });
+  };
+  await js("document.getElementById('mic').click()");
+  await fx.is('saved', before + 1);
+  await until(async () => /Ya está guardado/.test(await js("document.getElementById('bubble').textContent")), 'ver la respuesta');
+  await until(() => google.seen.some((m) => m.realtimeInput?.audio), 'oír el micrófono');
+  assert.match(google.seen[0].setup.systemInstruction.parts[0].text, /# En directo/);
+  assert.equal(await mode(), 'mini');
+  assert.match(await log(), /Guarda esto/);
+  await until(async () => (await state()) === 'listening', 'seguir escuchando');
+  await shot(panel, 'directo');
+  await js("document.getElementById('halt').click()");
+  await idle();
+  await until(async () => (await mode()) === 'full', 'volver al panel');
+  await js("sky.invoke('update', { voiceMode: 'turns' })");
+});
 const errorLog = () => { try { return fs.readFileSync(path.join(data, 'errores.log'), 'utf8'); } catch { return ''; } };
 await test('sin errores en la consola', () => { assert.deepEqual(errors, []); assert.equal(errorLog(), ''); });
 fx.close();
 model.close();
+live.close();
 const code = finish();
 // Sale por la misma vía que «Salir» en el menú: no debe colgarse ni dejar errores.
 setTimeout(() => { console.log('FALLO no se cierra'); process.exit(1); }, 10000);
