@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [test, 'test:desktop', 'test:app']
+        suite: [test, 'test:desktop', 'test:app', 'test:voice']
     env:
       npm_config_cache: ${{ github.workspace }}\.npm
     steps:
