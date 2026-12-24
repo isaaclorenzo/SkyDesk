@@ -1,0 +1,56 @@
+name: Tienda
+# Paquete MSIX para Microsoft Store. La tienda lo firma gratis con un certificado que Windows reconoce.
+# Los datos de Partner Center van en las variables del repositorio STORE_IDENTITY, STORE_PUBLISHER y STORE_PUBLISHER_NAME.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      IDENTITY: ${{ vars.STORE_IDENTITY || 'isaaclorenzo.SkyDesk' }}
+      PUBLISHER: ${{ vars.STORE_PUBLISHER || 'CN=SkyDesk Pruebas' }}
+      PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME || 'isaaclorenzo' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, package-manager-cache: false }
+      - run: npm ci --no-audit --no-fund
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/appx | Out-Null
+          Add-Type -AssemblyName System.Drawing
+          $icon = [Drawing.Image]::FromFile((Resolve-Path build/icon.png))
+          foreach ($s in @('StoreLogo', 50, 50), @('Square44x44Logo', 44, 44), @('Square150x150Logo', 150, 150), @('Wide310x150Logo', 310, 150)) {
+            $b = [Drawing.Bitmap]::new($s[1], $s[2]); $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'
+            $side = $s[2]; $g.DrawImage($icon, [int](($s[1] - $side) / 2), 0, $side, $side); $g.Dispose(); $b.Save("$PWD/build/appx/$($s[0]).png")
+          }
+          npx electron-builder --win appx --publish never "-c.directories.output=dist-tienda" "-c.appx.identityName=$env:IDENTITY" "-c.appx.publisher=$env:PUBLISHER" "-c.appx.publisherDisplayName=$env:PUBLISHER_NAME"
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem dist-tienda/*.appx | Rename-Item -NewName 'SkyDesk-Tienda.msix'
+      - uses: actions/upload-artifact@v5
+        with: { name: SkyDesk-Tienda, path: dist-tienda/*.msix, retention-days: 30 }
+      # Para probarlo aquí se firma con un certificado de usar y tirar en el que solo confía esta máquina.
+      - name: Instalar como paquete
+        shell: powershell
+        run: |
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject $env:PUBLISHER -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate $c -FilePath "$env:RUNNER_TEMP\t.cer" | Out-Null
+          Import-Certificate "$env:RUNNER_TEMP\t.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate "$env:RUNNER_TEMP\t.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Select-Object -Last 1
+          Copy-Item dist-tienda/SkyDesk-Tienda.msix "$env:RUNNER_TEMP\prueba.msix"
+          & $signtool.FullName sign /fd SHA256 /sha1 $c.Thumbprint "$env:RUNNER_TEMP\prueba.msix"
+          if ($LASTEXITCODE) { exit 1 }
+          Add-AppxPackage "$env:RUNNER_TEMP\prueba.msix"
+          $p = Get-AppxPackage -Name $env:IDENTITY
+          if (-not $p) { throw 'No se instaló' }
+          $p | Format-List Name, Version, PackageFamilyName, SignatureKind, InstallLocation
+          "SKYDESK_PFN=$($p.PackageFamilyName)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "SKYDESK_EXE=$((Get-ChildItem $p.InstallLocation -Recurse -Filter SkyDesk.exe | Select-Object -First 1).FullName)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Manejar el programa instalado
+        run: npm run test:packaged -- "$env:SKYDESK_EXE" "$env:SKYDESK_PFN"
+        timeout-minutes: 4
