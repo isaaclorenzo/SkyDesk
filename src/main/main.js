@@ -11,6 +11,7 @@ import { McpServer } from './mcp-server.js';
 import { PROVIDERS } from './providers/index.js';
 import { GeminiLive } from './providers/gemini-live.js';
 import { request } from './providers/http.js';
+import { QUICK } from './providers/gemini.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
@@ -79,7 +80,7 @@ async function dodge(p) {
   const top = b.y + b.height / 2 > a.y + a.height / 2;
   aside = { top, bottom: aside?.bottom ?? b.y + b.height };
   panel.setBounds({ ...b, y: top ? a.y + 16 : a.y + a.height - b.height - 16 });
-  await win.sleep(60);
+  await win.sleep(25);
 }
 function comeBack() {
   if (!aside || panel.isDestroyed()) return;
@@ -90,6 +91,7 @@ function comeBack() {
 function showPanel({ focus = true } = {}) {
   if (!panel.isVisible()) placePanel(panel.getBounds().height, true);
   desktop.currentWindow(); // recuerda la app en la que estaba el usuario
+  session.warm();
   if (focus) { panel.show(); panel.focus(); send({ type: 'focus' }); } else panel.showInactive();
 }
 function hidePanel() {
@@ -247,6 +249,7 @@ function onShortcut() {
 const publicSettings = () => ({ ...settings.data, hasKey: { gemini: settings.hasSecret('gemini'), openai: settings.hasSecret('openai') }, version: app.getVersion(), store: !!process.windowsStore });
 const providerDir = () => { const d = path.join(app.getPath('userData'), 'agente'); fs.mkdirSync(d, { recursive: true }); return d; };
 const catalog = {};
+let warming;
 async function providerStatus(id) {
   const P = PROVIDERS[id];
   if (!P) throw new Error('Proveedor desconocido');
@@ -264,6 +267,7 @@ const handlers = {
     const before = settings.data.shortcut;
     settings.update(patch);
     if ('autostart' in patch) autostart();
+    if (['provider', 'providers', 'tempo', 'custom', 'memory'].some((k) => k in patch)) { clearTimeout(warming); warming = setTimeout(() => session.warm(), 800); }
     let warn;
     if (patch.shortcut && patch.shortcut !== before && !globalShortcut.isRegistered(patch.shortcut) && !registerShortcut(settings.data.shortcut)) {
       settings.update({ shortcut: before });
@@ -276,6 +280,14 @@ const handlers = {
   },
   key: async (id, value) => { await settings.setSecret(id, value); await session.reset(); return publicSettings(); },
   status: (id) => providerStatus(id),
+  login: async (id) => {
+    const P = PROVIDERS[id];
+    if (!P?.login) throw new Error('Este proveedor no tiene inicio de sesión');
+    await P.login({ cfg: settings.data.providers[id], dir: providerDir(), open: (u) => { if (!/^https:\/\//.test(u)) throw new Error('Dirección no válida'); return shell.openExternal(u); } });
+    await session.reset();
+    session.warm();
+    return providerStatus(id);
+  },
   submit: async (text) => {
     if (typeof text !== 'string') return;
     handlers.typing(false, true);
@@ -303,20 +315,30 @@ const handlers = {
     if (!key) throw new Error('Falta la clave de Google AI Studio');
     const ask = async (model) => {
       const r = await (await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(20000),
+        headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(20000), retries: 0,
         body: { contents: [{ role: 'user', parts: [{ text: 'Transcribe literalmente este audio en su idioma. Devuelve solo la transcripción, sin comentarios. Si no hay voz, devuelve una cadena vacía.' }, { inlineData: { mimeType: 'audio/wav', data: Buffer.from(wav).toString('base64') } }] }] },
       }, 'Google AI Studio')).json();
       return (r.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
     };
-    const { model } = settings.data.providers.gemini;
-    try { return await ask(model); } catch (e) {
-      // Saturado o sin cuota: se prueba con otro modelo rápido antes de rendirse.
-      if (!/saturado|límite/.test(e.message)) throw e;
+    // Transcribir no pide un modelo listo, sino uno rápido. Saturado, sin cuota o retirado: se prueba con otro antes de rendirse.
+    const tried = new Set();
+    let error;
+    const go = async (id) => {
+      if (!id || tried.has(id)) return null;
+      tried.add(id);
+      try { return { text: await ask(id) }; } catch (e) {
+        if (![404, 429, 503].includes(e.status)) throw e;
+        error = e;
+        return null;
+      }
+    };
+    let r = (await go(QUICK[0])) || (await go(settings.data.providers.gemini.model));
+    if (!r) {
       if (!catalog.gemini) await providerStatus('gemini');
-      const other = (catalog.gemini || []).map((m) => m.id).find((id) => id !== model && /flash/.test(id) && !/preview|exp/.test(id));
-      if (!other) throw e;
-      return ask(other);
+      r = await go((catalog.gemini || []).map((m) => m.id).find((id) => !tried.has(id) && /flash/.test(id) && !/preview|exp/.test(id)));
     }
+    if (!r) throw error;
+    return r.text;
   },
 };
 for (const [name, fn] of Object.entries(handlers)) {
@@ -397,6 +419,7 @@ async function start() {
     createLive: async (o) => new GeminiLive({ ...o, key: await settings.secret('gemini'), model: settings.data.liveModel, ...(!app.isPackaged && process.env.SKYDESK_LIVE_URL ? { url: process.env.SKYDESK_LIVE_URL } : {}) }).open(),
   });
   desktop.uia.start().catch(() => {});
+  setTimeout(() => desktop.apps().catch(() => {}), 2500); // la lista de apps tarda: se pide antes de que haga falta
   await createPanel();
   const icon = nativeImage.createFromPath(path.join(ROOT, 'build', 'icon.png'));
   tray = new Tray(icon.isEmpty() ? icon : icon.resize({ width: 32, height: 32 }));

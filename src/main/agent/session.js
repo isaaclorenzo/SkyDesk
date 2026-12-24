@@ -28,7 +28,7 @@ export class Session {
     if (this.running) {
       if (this.conn && !this.inTool) { this.calls = 0; this.conn.text(this.mine(t)); return; }
       // Mientras el modelo piensa, algunos aceptan la corrección en el acto. Si está actuando, se corta el lote.
-      if (!this.conn && !this.inTool && await this.provider?.steer?.(this.mine(t)).catch(() => false)) return;
+      if (!this.conn && !this.inTool && !this.closing && await this.provider?.steer?.(this.mine(t)).catch(() => false)) return;
       if (this.running) { this.steer.push(t); return; }
     }
     await this.turn(t);
@@ -60,11 +60,13 @@ export class Session {
       const provider = await this.getProvider();
       let next = t;
       while (next) {
+        this.closing = false;
         const first = await this.desktop.observe({ signal });
         const image = provider.vision ? first.image : undefined;
         await provider.run({ text: `${this.mine(next)}\n\n${this.desktop.takeContext()}${first.text}`, image }, {
           signal,
-          onText: (delta) => { if (!signal.aborted) this.emit({ type: 'text', delta }); },
+          onText: (delta) => { if (!signal.aborted && !this.closing) this.emit({ type: 'text', delta }); },
+          onNotice: (text) => this.emit({ type: 'notice', text }),
           callTool: (name, args) => this.callTool(name, args, signal, provider),
         });
         if (signal.aborted) break;
@@ -139,6 +141,7 @@ export class Session {
 
   async callTool(name, args, signal, provider = this.provider) {
     if (!this.running || signal?.aborted) return { text: 'Detenido por el usuario.', isError: true };
+    if (this.closing) return { text: 'La petición ya está terminada.' };
     if (++this.calls > MAX_CALLS) return { text: `Se alcanzó el límite de ${MAX_CALLS} llamadas en esta petición. No uses más herramientas: resume lo hecho y lo que falta.`, isError: true };
     this.emit({ type: 'state', state: 'acting' });
     this.callSignal = signal;
@@ -155,6 +158,14 @@ export class Session {
       r.text += '\n(Este modelo no acepta imágenes: trabaja solo con la lista de elementos.)';
     }
     if (this.steer.length) r.text += `\n\n${this.mine(this.steer.splice(0).join('\n'))}`;
+    else if (r.done && provider !== LIVE) {
+      // El modelo ya había dejado escrita su despedida: se dice aquí y no se le pregunta nada más.
+      this.closing = true;
+      r.final = String(args.final).trim();
+      r.text += '\nPetición terminada: el usuario ya ha recibido tu frase final. No añadas nada.';
+      this.emit({ type: 'text', delta: r.final });
+      setTimeout(() => { if (this.closing && this.running) provider.finish?.(); }, 60); // cuando el resultado ya le ha llegado
+    }
     return r;
   }
 
@@ -187,10 +198,22 @@ export class Session {
     }
   }
 
+  /** Deja listo el modelo mientras el usuario aún está escribiendo o hablando. Si falla, ya lo contará la petición. */
+  async warm() {
+    if (this.running || !this.settings().provider) return;
+    try { await (await this.getProvider()).warm?.(); } catch { /* se verá al pedir algo */ }
+  }
+
   async getProvider() {
+    while (this.building) await this.building.catch(() => {});
+    this.building = this.build();
+    try { return await this.building; } finally { this.building = null; }
+  }
+
+  async build() {
     const s = this.settings();
-    const cfg = s.providers[s.provider] || {};
-    const key = JSON.stringify([s.provider, cfg.model, cfg.effort, cfg.fast, cfg.baseUrl, s.custom, s.memory]);
+    const cfg = { ...s.providers[s.provider], quick: s.tempo === 'fast' };
+    const key = JSON.stringify([s.provider, cfg.model, cfg.quick || cfg.effort, cfg.fast, cfg.baseUrl, s.custom, s.memory]);
     if (!this.provider || this.key !== key || this.provider.dead) {
       await this.reset();
       const p = await this.createProvider(s.provider, { tools: TOOLS, cfg });

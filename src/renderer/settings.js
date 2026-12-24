@@ -11,6 +11,8 @@ const PROVIDERS = [
   { id: 'openai', name: 'Otro servidor', key: true, url: true, about: 'Cualquier servidor compatible con OpenAI: Ollama o LM Studio en este PC, u OpenRouter.' },
 ];
 
+const QUICKEST = { codex: 'gpt-6.1-terra', claude: 'claude-haiku-5-5', gemini: 'gemini-3.5-flash-lite' };
+
 const say = (t) => { $('#msg').textContent = t || ''; };
 async function save(patch) {
   const r = await sky.invoke('update', patch);
@@ -41,16 +43,19 @@ function body(p) {
   if (!models.some((m) => m.id === c.model)) sel.append(el('option', { value: c.model, textContent: c.model || 'Elige un modelo' }));
   for (const m of models) sel.append(el('option', { value: m.id, textContent: `${m.name}${m.free ? ' · gratis' : ''}${m.vision ? '' : ' · sin imágenes'}` }));
   sel.value = c.model;
-  sel.onchange = async () => {
-    const m = models.find((x) => x.id === sel.value);
+  const choose = async (id) => {
+    const m = models.find((x) => x.id === id);
     const keep = m?.efforts?.includes(c.effort);
-    await saveProvider(p.id, { model: sel.value, vision: m?.vision, effort: keep ? c.effort : m?.efforts?.includes('low') && p.id !== 'opencode' ? 'low' : '' });
+    await saveProvider(p.id, { model: id, vision: m?.vision, effort: keep ? c.effort : m?.efforts?.includes('low') && p.id !== 'opencode' ? 'low' : '' });
     draw();
   };
+  sel.onchange = () => choose(sel.value);
   b.append(el('label', { className: 'field' }, el('span', { textContent: 'Modelo' }), sel));
   const m = models.find((x) => x.id === c.model);
-  if (m?.efforts?.length) {
-    const e = el('select', {}, el('option', { value: '', textContent: 'Predeterminado' }), ...m.efforts.map((x) => el('option', { value: x, textContent: { low: 'Bajo (más rápido)', medium: 'Medio', high: 'Alto', xhigh: 'Muy alto', max: 'Máximo', ultra: 'Ultra' }[x] || x })));
+  const quick = models.find((x) => x.id === QUICKEST[p.id]);
+  if (quick && quick !== m) b.append(el('p', { className: 'quick' }, 'Este modelo es más lento. ', el('button', { className: 'btn', textContent: `Usar ${quick.name.replace(/ \(.*/, '')}`, onclick: () => choose(quick.id) })));
+  if (m?.efforts?.length && s.tempo !== 'fast') {
+    const e = el('select', {}, el('option', { value: '', textContent: 'Predeterminado' }), ...m.efforts.map((x) => el('option', { value: x, textContent: { none: 'Ninguno', minimal: 'Mínimo', low: 'Bajo (más rápido)', medium: 'Medio', high: 'Alto', xhigh: 'Muy alto', max: 'Máximo', ultra: 'Ultra' }[x] || x })));
     e.value = c.effort || '';
     e.onchange = () => saveProvider(p.id, { effort: e.value });
     b.append(el('label', { className: 'field' }, el('span', { textContent: 'Razonamiento' }), e));
@@ -73,6 +78,7 @@ function draw() {
     const d = el('div', { className: 'prov' }, el('label', {}, r, el('span', { className: 'name', textContent: p.name }), st));
     if (on) {
       const b = body(p);
+      if (i?.login) b.prepend(el('button', { className: 'btn login', textContent: 'Iniciar sesión', onclick: () => login(p.id) }));
       if (i && !i.ok) b.prepend(el('p', { textContent: i.detail, style: 'color:var(--bad)' }));
       d.append(b);
     }
@@ -80,10 +86,21 @@ function draw() {
   }));
 }
 
-async function check(id) {
-  delete info[id];
-  draw();
-  const r = await sky.invoke('status', id);
+/** El programa oficial abre su ventana o el navegador; al cerrarse se vuelve a mirar si ya hay sesión. */
+async function login(id) {
+  const b = $('.login');
+  b.disabled = true;
+  b.textContent = 'Termina en la ventana que se ha abierto…';
+  try {
+    const r = await sky.invoke('login', id);
+    await check(id, r);
+    say(r.ok ? 'Sesión iniciada' : 'No se ha iniciado la sesión. Vuelve a intentarlo.');
+  } catch (e) { draw(); say(e.message); }
+}
+
+async function check(id, known) {
+  if (!known) { delete info[id]; draw(); }
+  const r = known || await sky.invoke('status', id);
   info[id] = r;
   const c = s.providers[id];
   const m = r.models?.find((x) => x.id === c.model);
@@ -100,6 +117,7 @@ for (const n of document.querySelectorAll('[data-key]')) {
   if (n.type === 'checkbox') n.checked = s[k]; else n.value = 'list' in n.dataset ? s[k].join('\n') : s[k];
   n.onchange = async () => {
     await save({ [k]: n.type === 'checkbox' ? n.checked : 'list' in n.dataset ? n.value.split('\n') : n.value });
+    if (k === 'tempo') draw();
     if (k === 'voiceMode' && n.value === 'live' && !s.hasKey.gemini) say('Falta la clave: elige Google AI Studio arriba, pégala y vuelve a elegir tu IA si usas otra.');
   };
 }

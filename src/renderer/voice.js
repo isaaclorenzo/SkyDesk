@@ -143,7 +143,7 @@ export class Voice {
     }
     this.clip.push(f);
     if (loud) { this.voiced++; this.silent = 0; } else this.silent++;
-    if (this.silent > 22 || this.clip.length > 30 * RATE / FRAME) {
+    if (this.silent > 15 || this.clip.length > 30 * RATE / FRAME) {
       const { clip, voiced } = this;
       this.clip = null;
       if (voiced >= 7) this.recognize(clip);

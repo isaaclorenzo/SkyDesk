@@ -1,18 +1,20 @@
 // Plan de Claude mediante el programa oficial «claude» del propio usuario, sin modificar.
-// SkyDesk no ofrece inicio de sesión de Claude ni toca sus credenciales.
+// El inicio de sesión lo hace ese mismo programa en su propia ventana: SkyDesk no ve ni toca sus credenciales.
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
-import { findBin, launch, killTree, childEnv, safeModel } from './proc.js';
+import { findBin, launch, killTree, childEnv, safeModel, openConsole } from './proc.js';
 
-const HINT = 'Instala Claude Code y ejecuta «claude» una vez para iniciar sesión.';
-const explain = (t) => (/authenticat|log ?in|OAuth|401/i.test(t) ? `La sesión de Claude Code ha caducado. Abre una terminal, ejecuta «claude auth login» y vuelve a intentarlo. (${t.slice(0, 160)})` : t);
+const HINT = 'Instálalo desde claude.com/claude-code.';
+const explain = (t) => (/authenticat|log(ged)? ?in|OAuth|401/i.test(t) ? `La sesión de Claude Code ha caducado. Abre Ajustes y pulsa «Iniciar sesión». (${t.slice(0, 160)})` : t);
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const MODELS = [
-  { id: 'claude-haiku-5-5', name: 'Haiku 5.5 (el más rápido)', vision: true, efforts: [] },
-  { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', vision: true, efforts: ['low', 'medium', 'high'] },
-  { id: 'claude-opus-5-6', name: 'Opus 5.6', vision: true, efforts: ['low', 'medium', 'high'] },
+  { id: 'claude-haiku-5-5', name: 'Haiku 5.5 (el más rápido)', vision: true, efforts: EFFORTS },
+  { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', vision: true, efforts: EFFORTS },
+  { id: 'claude-opus-5-6', name: 'Opus 5.6', vision: true, efforts: EFFORTS },
 ];
+const DAY = 864e5;
 
 export async function status({ cfg = {} }) {
   const bin = await findBin('claude', cfg.bin);
@@ -22,8 +24,16 @@ export async function status({ cfg = {} }) {
   });
   let j = {};
   try { j = JSON.parse(out); } catch { /* formato desconocido */ }
-  if (!j.loggedIn) return { ok: false, detail: `Sin sesión iniciada. ${HINT}`, models: MODELS };
-  return { ok: true, detail: j.subscriptionType ? `Plan ${j.subscriptionType}` : 'Sesión iniciada', models: MODELS };
+  if (!j.loggedIn) return { ok: false, login: true, detail: 'Claude Code está instalado, pero su sesión ha caducado o no se ha iniciado. La app de Claude lleva una sesión aparte, que aquí no sirve. Pulsa «Iniciar sesión»: se abre Claude Code y te lleva al navegador.', models: MODELS };
+  const left = j.loginExpiresAt ? Math.ceil((new Date(j.loginExpiresAt) - Date.now()) / DAY) : null;
+  return { ok: true, detail: `${j.subscriptionType ? `Plan ${j.subscriptionType}` : 'Sesión iniciada'}${left !== null && left <= 5 ? ` · la sesión caduca en ${Math.max(0, left)} días` : ''}`, login: left !== null && left <= 5, models: MODELS };
+}
+
+/** Abre el Claude Code del usuario, a la vista, para que inicie sesión en él. */
+export async function login({ cfg = {} }) {
+  const bin = await findBin('claude', cfg.bin);
+  if (!bin) throw new Error(`No encuentro Claude Code. ${HINT}`);
+  await openConsole(bin, ['auth', 'login'], 'Claude Code');
 }
 
 export async function create({ cfg, tools, dir, mcp }) {
@@ -34,6 +44,11 @@ export async function create({ cfg, tools, dir, mcp }) {
   let turn;
   let n = 0;
   const files = [];
+  const interrupt = () => {
+    p.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: `skydesk-${++n}`, request: { subtype: 'interrupt' } })}\n`);
+    const mine = turn;
+    setTimeout(() => mine?.resolve(), 4000).unref?.();
+  };
   const api = {
     coords: 'px',
     vision: true,
@@ -48,8 +63,9 @@ export async function create({ cfg, tools, dir, mcp }) {
         '--model', safeModel(cfg.model), '--system-prompt-file', sys, '--tools', '', '--mcp-config', conf, '--strict-mcp-config',
         '--permission-mode', 'dontAsk', '--allowedTools', tools.map((t) => `mcp__skydesk__${t.name}`).join(','),
         '--setting-sources', '', '--no-session-persistence'];
-      if (cfg.effort) args.push('--effort', cfg.effort);
-      p = launch(bin, args, { cwd: dir, env: childEnv({ MCP_TOOL_TIMEOUT: '600000', MAX_THINKING_TOKENS: cfg.effort && cfg.effort !== 'low' ? undefined : '0', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' }) });
+      // Sin decirlo, estos modelos piensan con esfuerzo medio.
+      args.push('--effort', (!cfg.quick && cfg.effort) || 'low');
+      p = launch(bin, args, { cwd: dir, env: childEnv({ MCP_TOOL_TIMEOUT: '600000', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' }) });
       const gone = () => { api.dead = true; turn?.reject(new Error(`Claude Code se cerró. ${p.log.slice(-400)}`)); };
       p.on('error', gone);
       p.on('exit', gone);
@@ -62,24 +78,24 @@ export async function create({ cfg, tools, dir, mcp }) {
           if (e.type === 'content_block_start' && e.content_block?.type === 'text' && turn.wrote) turn.onText('\n');
           if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') { turn.wrote = true; turn.onText(e.delta.text); }
         } else if (m.type === 'result') {
-          if (m.is_error && !turn.signal.aborted) turn.reject(new Error(explain(String(m.result || (m.errors || []).join(' ') || m.subtype))));
+          if (m.is_error && !turn.signal.aborted && !turn.over) turn.reject(new Error(explain(String(m.result || (m.errors || []).join(' ') || m.subtype))));
           else turn.resolve();
         }
       });
     },
+    /** Arranca el programa antes de la primera petición, para no pagar el arranque entonces. */
+    warm() { if (!p) this.start(); },
+    /** La petición ya está resuelta: no hace falta que el modelo añada nada. */
+    finish() { if (turn) { turn.over = true; interrupt(); } },
     async run({ text, image }, h) {
       if (!p) this.start();
       const done = new Promise((resolve, reject) => { turn = { ...h, resolve, reject }; });
       done.catch(() => {});
       const content = [{ type: 'text', text }];
       if (image) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image.toString('base64') } });
-      const stop = () => {
-        p.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: `skydesk-${++n}`, request: { subtype: 'interrupt' } })}\n`);
-        setTimeout(() => turn?.resolve(), 4000).unref?.();
-      };
-      h.signal.addEventListener('abort', stop, { once: true });
+      h.signal.addEventListener('abort', interrupt, { once: true });
       p.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null })}\n`);
-      try { await done; } finally { turn = null; h.signal.removeEventListener('abort', stop); }
+      try { await done; } finally { turn = null; h.signal.removeEventListener('abort', interrupt); }
     },
     dispose() {
       killTree(p);

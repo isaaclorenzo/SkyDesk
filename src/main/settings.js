@@ -13,6 +13,7 @@ export const DEFAULTS = {
     openai: { baseUrl: 'http://localhost:11434/v1', model: '' },
   },
   shortcut: 'Control+Alt+Space',
+  tempo: 'fast', // fast: el modelo piensa lo mínimo. custom: lo que diga cada proveedor
   speed: 'balanced',
   confirmAll: false,
   autoScreenshot: true,

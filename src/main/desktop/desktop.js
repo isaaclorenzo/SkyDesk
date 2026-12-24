@@ -14,7 +14,7 @@ class Takeover extends Error { constructor() { super('El usuario tomó el contro
 class Steered extends Error { constructor() { super('El usuario ha dicho algo nuevo'); this.code = 'STEERED'; } }
 
 const IMG_MAX = 1280;
-const SPEED = { deliberate: 420, balanced: 180, fast: 0 };
+const SPEED = { deliberate: 420, balanced: 70, fast: 0 };
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ue000-\uf8ff]/g;
 /** Resumen de lo que se ve, para saber si la pantalla ha cambiado. */
 const print = ({ info, rows }) => JSON.stringify([info?.hwnd, info?.title, rows.map((r) => [r.type, r.name, r.value, r.x, r.y, r.state])]);
@@ -95,20 +95,23 @@ export class Desktop {
     return { info, rows, error };
   }
 
-  /** Lee hasta que la pantalla deja de cambiar (o pasan ~1,6 s). */
-  async settledRows(signal) {
-    let last;
+  /**
+   * Lee hasta que la pantalla deja de cambiar (o pasan ~1,6 s).
+   * Si ya se ve el efecto de lo que se hizo, basta una pausa mínima; si no, se le da tiempo a aparecer.
+   */
+  async settledRows(signal, { before, fresh } = {}) {
+    const t0 = performance.now();
     let hash = null;
-    const until = performance.now() + 1600;
-    do {
+    let since = t0;
+    for (;;) {
       if (signal?.aborted) throw new Stopped();
-      last = await this.readRows();
+      const last = await this.readRows();
+      const now = performance.now();
       const h = print(last);
-      if (h === hash) break;
-      hash = h;
-      await sleep(90);
-    } while (performance.now() < until);
-    return last;
+      if (h !== hash) { hash = h; since = now; } else if (now - since >= (fresh ? 200 : before === undefined ? 80 : h === before ? 180 : 40)) return last;
+      if (now - t0 > 1600) return last;
+      await sleep(25);
+    }
   }
 
   screenshot() {
@@ -126,7 +129,8 @@ export class Desktop {
   }
 
   async observe({ screenshot = false, settle = false, delta = false, signal } = {}) {
-    const { info, rows, error, hidden } = settle ? await this.settledRows(signal) : await this.readRows();
+    const { info, rows, error, hidden } = settle ? await this.settledRows(signal, settle) : await this.readRows();
+    this.printed = print({ info, rows });
     if (!info) return { text: 'No hay ninguna ventana abierta. Usa open_app u open_url.' };
     const others = win.listWindows().filter((w) => w.hwnd !== info.hwnd && !this.ownPids().includes(w.pid)).slice(0, 8)
       .map((w) => `"${w.title.slice(0, 50)}" (${w.process})`).join(', ');
@@ -205,7 +209,7 @@ export class Desktop {
       const seen = norm([info.title, ...rows.map((r) => `${r.name} ${r.value}`)].join('\n')).includes(q);
       if (!error && seen !== !!a.gone) break;
       if (performance.now() > end) throw new Error(`«${a.text}» ${a.gone ? 'sigue ahí' : 'no ha aparecido'} después de ${Math.round(ms / 1000)} s`);
-      await sleep(300);
+      await sleep(80);
     }
     if (this.userAt) await this.waitForUser(this.signal);
     if (win.isWindow(h) && win.rootOf(win.foreground()) !== h) await win.focusWindow(h);
@@ -283,8 +287,13 @@ export class Desktop {
       let r = await read();
       if (r.offscreen || !this.inside(r)) {
         await this.uia.call('act', { id, action: 'show' });
-        await sleep(120);
-        r = await read();
+        // Algunas apps se desplazan con animación: se espera a que el elemento se quede quieto.
+        const end = performance.now() + 500;
+        for (let y = null; performance.now() < end; await sleep(25)) {
+          r = await read();
+          if (y === r.y && !r.offscreen) break;
+          y = r.y;
+        }
       }
       if (r.enabled === false) throw new Error(`«${r.name}» está desactivado`);
       return { x: r.x + r.w / 2, y: r.y + r.h / 2, el: { name: r.name, names: [r.name, this.rows.get(id)?.name], type: r.type, password: r.password }, id };
@@ -377,7 +386,7 @@ export class Desktop {
     this.guard();
     this.emit({ type: 'cursor', x: p.x, y: p.y, action: a.do });
     await win.moveTo(p.x, p.y, SPEED[this.settings().speed] ?? SPEED.balanced, this.guard);
-    if (a.do === 'hover') { await sleep(250); return 'ok'; }
+    if (a.do === 'hover') { await sleep(150); return 'ok'; }
     if (a.do === 'right_click') win.click('right');
     else win.click('left', a.do === 'double_click' ? 2 : 1);
     return 'ok';
@@ -412,6 +421,7 @@ export class Desktop {
         if (a.do === 'set_text' && a.id == null) throw new Error('set_text necesita id. Para escribir donde está el foco usa type');
         const h = await this.ensureFocus();
         let el;
+        let asked = true;
         if (a.id != null) {
           el = (await this.point(a)).el;
           await this.authorize(a, { el, win: this.winCtx(h) });
@@ -422,14 +432,15 @@ export class Desktop {
           }
           // Algunos campos web ignoran SetValue: se enfoca con un clic y se teclea.
           await this.mouseAction({ do: 'click', id: a.id });
-          await sleep(60);
+          await sleep(30);
         } else {
           el = await this.focused();
-          await this.authorize(a, { el, win: this.winCtx(h) });
+          asked = await this.authorize(a, { el, win: this.winCtx(h) });
         }
         await this.ensureFocus();
-        if ((await this.focused()).password) throw Object.assign(new Error('Es un campo de contraseña. Escríbela tú.'), { code: 'BLOCKED' });
-        if (a.do === 'set_text') { this.guard(); win.pressKeys('ctrl+a'); await sleep(30); }
+        // Tras un clic o un permiso, el foco puede haber cambiado: se vuelve a mirar dónde se va a escribir.
+        if ((asked ? await this.focused() : el).password) throw Object.assign(new Error('Es un campo de contraseña. Escríbela tú.'), { code: 'BLOCKED' });
+        if (a.do === 'set_text') { this.guard(); win.pressKeys('ctrl+a'); await sleep(10); }
         await win.typeText(a.text, this.guard);
         return 'ok';
       }
@@ -515,21 +526,32 @@ export class Desktop {
     const end = performance.now() + 8000;
     while (performance.now() < end) {
       this.guard();
-      await sleep(100);
+      await sleep(40);
       const now = win.foreground();
       if (now && !this.own(now) && (now !== fg || win.title(now) !== before.get(now))) { this.target = win.rootOf(now); break; }
       const fresh = win.listWindows().find((w) => !before.has(w.hwnd) && !this.ownPids().includes(w.pid));
       if (fresh && (await win.focusWindow(fresh.hwnd))) { this.target = fresh.hwnd; break; }
     }
-    await sleep(250);
+    // Recién abierta puede estar vacía: se espera a que tenga algo dentro, no un tiempo fijo.
+    const ready = performance.now() + 800;
+    do {
+      this.guard();
+      await sleep(40);
+      const { rows, hidden, error } = await this.readRows();
+      if (hidden || error || rows.length > 4) break;
+    } while (performance.now() < ready);
+    this.fresh = true;
   }
 
   /** Ejecuta un lote. Devuelve { text, image } con el resultado de cada paso y la pantalla final. */
-  async act({ actions, screenshot }, signal) {
+  async act({ actions, screenshot, final }, signal) {
     if (!Array.isArray(actions) || !actions.length) throw new Error('Falta la lista actions');
     this.signal = signal;
     this.userAt = 0;
     win.markInjected();
+    const before = this.printed;
+    let ok = true;
+    this.fresh = false;
     const log = [];
     for (const [i, a] of actions.slice(0, 40).entries()) {
       this.emit({ type: 'step', action: a, name: a.id != null ? this.rows.get(a.id)?.name : '' });
@@ -537,8 +559,9 @@ export class Desktop {
         this.guard();
         log.push(`${i + 1}. ${a.do}: ${await this.run(a)}`);
         this.emit({ type: 'step-done', ok: true });
-        await sleep(this.settings().speed === 'deliberate' ? 250 : 45);
+        if (i < actions.length - 1) await sleep(this.settings().speed === 'deliberate' ? 250 : 15);
       } catch (e) {
+        ok = false;
         this.emit({ type: 'step-done', ok: false, error: e.message });
         win.releaseAll();
         if (e.code === 'STOPPED') throw e;
@@ -552,7 +575,9 @@ export class Desktop {
         break;
       }
     }
-    const o = await this.observe({ screenshot, settle: true, delta: true, signal });
+    // Si el modelo no necesita ver el resultado, no se pierde tiempo en leerlo.
+    if (ok && String(final || '').trim() && actions.length <= 40) return { text: log.join('\n'), done: true };
+    const o = await this.observe({ screenshot, settle: { before, fresh: this.fresh }, delta: true, signal });
     return { text: `${log.join('\n')}\n${o.text}`, image: o.image };
   }
 

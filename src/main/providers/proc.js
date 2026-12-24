@@ -43,6 +43,15 @@ export function launch(bin, args, opts = {}) {
   return p;
 }
 
+/** Abre una consola a la vista con el programa oficial y espera a que se cierre. SkyDesk no lee nada de ella. */
+export function openConsole(bin, args, title) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(`start "${title}" /wait cmd /d /c ""${bin}" ${args.join(' ')}"`, { shell: true, windowsHide: true, stdio: 'ignore', env: childEnv() });
+    p.on('error', reject);
+    p.on('exit', resolve);
+  });
+}
+
 export function killTree(p) {
   if (!p || p.exitCode !== null || !p.pid) return;
   execFile('taskkill.exe', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {});

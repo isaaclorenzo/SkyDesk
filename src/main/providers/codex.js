@@ -46,7 +46,7 @@ class AppServer {
   kill() { killTree(this.p); }
 }
 
-const HINT = 'Instala la app de ChatGPT o Codex (npm install -g @openai/codex) e inicia sesión con «codex login».';
+const HINT = 'Instala la app de ChatGPT o Codex (npm install -g @openai/codex).';
 
 async function connect({ cfg = {}, dir }) {
   const bin = await findBin('codex', cfg.bin);
@@ -59,26 +59,45 @@ async function connect({ cfg = {}, dir }) {
 export async function status(o) {
   const s = await connect(o);
   try {
-    const { account } = await s.request('account/read', {});
-    if (!account) return { ok: false, detail: `Sin sesión iniciada. ${HINT}` };
+    const { account, requiresOpenaiAuth } = await s.request('account/read', {});
+    if (!account && requiresOpenaiAuth !== false) return { ok: false, login: true, detail: 'Codex está instalado, pero sin sesión. Pulsa «Iniciar sesión»: se abre la página de ChatGPT en tu navegador.' };
     const r = await s.request('model/list', { limit: 100, includeHidden: false });
     return {
       ok: true,
-      detail: account.type === 'chatgpt' ? `Plan ${account.planType}` : 'Clave de API de OpenAI',
+      detail: account?.type === 'chatgpt' ? `Plan ${account.planType}` : 'Clave de API de OpenAI',
       models: r.data.map((m) => ({ id: m.id, name: m.displayName, vision: (m.inputModalities || []).includes('image'), efforts: (m.supportedReasoningEfforts || []).map((e) => e.reasoningEffort), fast: (m.serviceTiers || []).some((t) => t.id === 'priority') })),
     };
   } finally { s.kill(); }
 }
 
+/** El propio Codex abre la página de ChatGPT y guarda la sesión. */
+export async function login({ cfg, dir, open }) {
+  const s = await connect({ cfg, dir });
+  let t;
+  try {
+    const done = new Promise((resolve, reject) => {
+      s.onNote = (method, p) => { if (method === 'account/login/completed') { if (p.success) resolve(); else reject(new Error(p.error || 'No se completó el inicio de sesión')); } };
+      s.onExit = reject;
+      t = setTimeout(() => reject(new Error('Se agotó el tiempo para iniciar sesión')), 300000);
+    });
+    done.catch(() => {});
+    const r = await s.request('account/login/start', { type: 'chatgpt' });
+    await open(r.authUrl);
+    await done;
+  } finally { clearTimeout(t); s.kill(); }
+}
+
 export async function create({ cfg, tools, dir }) {
   const s = await connect({ cfg, dir });
-  const off = { web_search: 'disabled' };
+  const off = { web_search: 'disabled', model_verbosity: 'low' };
   try {
     const c = await s.request('config/read', { includeLayers: false });
     for (const name of Object.keys(c.config?.mcp_servers || {})) if (/^[\w-]+$/.test(name)) off[`mcp_servers.${name}.enabled`] = false;
   } catch { /* versión sin config/read */ }
   let thread;
+  let opening;
   let turn;
+  const interrupt = () => s.request('turn/interrupt', { threadId: thread, turnId: turn?.id }).catch(() => {});
   s.onNote = (method, p) => {
     if (!turn || (p.threadId && p.threadId !== thread)) return;
     if (method === 'item/agentMessage/delta') turn.onText(p.delta);
@@ -101,28 +120,30 @@ export async function create({ cfg, tools, dir }) {
     coords: 'px',
     vision: cfg.vision !== false,
     get dead() { return s.dead; },
+    /** Deja la conversación abierta antes de la primera petición, para no pagar el arranque entonces. */
+    warm() {
+      return (opening ??= s.request('thread/start', {
+        model: safeModel(cfg.model), cwd: dir, approvalPolicy: 'never', sandbox: 'read-only', baseInstructions: this.system, ephemeral: true,
+        environments: [], config: off, serviceTier: cfg.fast ? 'priority' : null,
+        dynamicTools: tools.map((t) => ({ type: 'function', name: t.name, description: t.description, inputSchema: t.parameters })),
+      }).then((r) => { thread = r.thread.id; }, (e) => { opening = null; throw e; }));
+    },
     async run({ text, image }, h) {
-      if (!thread) {
-        const r = await s.request('thread/start', {
-          model: safeModel(cfg.model), cwd: dir, approvalPolicy: 'never', sandbox: 'read-only', baseInstructions: this.system, ephemeral: true,
-          environments: [], config: off, serviceTier: cfg.fast ? 'priority' : null,
-          dynamicTools: tools.map((t) => ({ type: 'function', name: t.name, description: t.description, inputSchema: t.parameters })),
-        });
-        thread = r.thread.id;
-      }
+      await this.warm();
       const done = new Promise((resolve, reject) => { turn = { ...h, resolve, reject }; });
       done.catch(() => {});
       const input = [{ type: 'text', text, text_elements: [] }];
       if (image) input.push({ type: 'image', url: `data:image/jpeg;base64,${image.toString('base64')}` });
       try {
-        const r = await s.request('turn/start', { threadId: thread, input, effort: cfg.effort || 'low' });
+        const r = await s.request('turn/start', { threadId: thread, input, effort: (!cfg.quick && cfg.effort) || 'low', summary: 'none' });
         if (turn) turn.id = r.turn.id;
-        const stop = () => s.request('turn/interrupt', { threadId: thread, turnId: r.turn.id }).catch(() => {});
-        if (h.signal.aborted) stop();
-        h.signal.addEventListener('abort', stop, { once: true });
+        if (h.signal.aborted) interrupt();
+        h.signal.addEventListener('abort', interrupt, { once: true });
         await done;
-      } finally { turn = null; }
+      } finally { turn = null; h.signal.removeEventListener('abort', interrupt); }
     },
+    /** La petición ya está resuelta: no hace falta que el modelo añada nada. */
+    finish: () => { if (turn?.id) interrupt(); },
     /** Corrige al modelo mientras piensa, sin esperar a que acabe. */
     async steer(text) {
       if (!turn?.id) return false;

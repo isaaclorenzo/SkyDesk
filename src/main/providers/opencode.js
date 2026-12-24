@@ -69,8 +69,10 @@ export async function create({ cfg, dir, mcp }) {
   const home = path.join(dir, 'opencode');
   fs.mkdirSync(path.join(home, '.opencode'), { recursive: true });
   let s;
+  let opening;
   let session;
   let turn;
+  const interrupt = () => { const mine = turn; s.api('POST', `/api/session/${session}/interrupt`).catch(() => {}); setTimeout(() => mine?.resolve(), 4000).unref?.(); };
   const abort = new AbortController();
   const [full, variant] = safeModel(cfg.model).split('#');
   const cut = full.indexOf('/');
@@ -116,6 +118,11 @@ export async function create({ cfg, dir, mcp }) {
       }, null, 2));
       s = await serve({ cfg, dir: home, env: { SKYDESK_MCP_TOKEN: mcp.token } });
       await listen();
+      if (cfg.quick) {
+        const { efforts = [] } = listModels(await s.api('GET', `/api/model?${s.loc}`)).find((m) => m.id === full) || {};
+        const v = ['low', 'minimal', 'none'].find((x) => efforts.includes(x));
+        if (v) model.variant = v;
+      }
       const r = await s.api('POST', '/api/session', { title: 'SkyDesk', agent: 'skydesk', model, location: { directory: home }, permissions: deny });
       session = (r.data || r).id;
       // Sin esta espera el primer mensaje podría salir sin las herramientas.
@@ -125,16 +132,17 @@ export async function create({ cfg, dir, mcp }) {
         await new Promise((k) => setTimeout(k, 150));
       }
     },
+    warm() { return (opening ??= this.start().catch((e) => { opening = null; s?.kill(); throw e; })); },
+    finish: () => { if (turn) interrupt(); },
     async run({ text, image }, h) {
-      if (!s) await this.start();
+      await this.warm();
       const done = new Promise((resolve, reject) => { turn = { ...h, resolve, reject }; });
       done.catch(() => {});
-      const stop = () => { s.api('POST', `/api/session/${session}/interrupt`).catch(() => {}); setTimeout(() => turn?.resolve(), 4000).unref?.(); };
-      h.signal.addEventListener('abort', stop, { once: true });
+      h.signal.addEventListener('abort', interrupt, { once: true });
       try {
         await s.api('POST', `/api/session/${session}/prompt`, { text, ...(image ? { files: [{ uri: `data:image/jpeg;base64,${image.toString('base64')}`, name: 'pantalla.jpg' }] } : {}) });
         await done;
-      } finally { turn = null; h.signal.removeEventListener('abort', stop); }
+      } finally { turn = null; h.signal.removeEventListener('abort', interrupt); }
     },
     dispose() { abort.abort(); s?.kill(); fs.rmSync(path.join(home, '.opencode', 'opencode.json'), { force: true }); },
   };

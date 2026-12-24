@@ -285,7 +285,7 @@ export function pressKeys(combo) {
 export async function typeText(text, check = () => {}) {
   const units = String(text).replace(/\r\n?/g, '\n');
   let batch = [];
-  const flush = async () => { if (batch.length) { check(); send(batch); batch = []; await sleep(6); } };
+  const flush = async () => { if (batch.length) { check(); send(batch); batch = []; await sleep(1); } };
   for (let i = 0; i < units.length; i++) {
     const c = units.charCodeAt(i);
     if (c === 10 || c === 9) {
@@ -293,7 +293,7 @@ export async function typeText(text, check = () => {}) {
       batch.push(key(c === 10 ? 0x0d : 0x09, false), key(c === 10 ? 0x0d : 0x09, true));
       await flush();
     } else batch.push(key(0, false, c, 4), key(0, true, c, 4));
-    if (batch.length >= 60) await flush();
+    if (batch.length >= 120) await flush();
   }
   await flush();
 }

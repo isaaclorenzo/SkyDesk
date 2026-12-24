@@ -36,6 +36,7 @@ export const TOOLS = [
           },
         },
         screenshot: { type: 'boolean', description: 'true si además necesitas ver la imagen (juegos, lienzos, gráficos, vídeo)' },
+        final: str('Tu frase final para el usuario, si con este lote la petición queda hecha y no necesitas ver el resultado. Solo se dice si todo sale bien, y ahorra una vuelta entera.'),
       },
       required: ['actions'],
     },
