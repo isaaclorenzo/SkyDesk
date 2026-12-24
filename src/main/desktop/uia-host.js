@@ -12,6 +12,7 @@ const SysAllocStringLen = oleaut32.func('intptr __stdcall SysAllocStringLen(void
 const SysStringLen = oleaut32.func('uint32 __stdcall SysStringLen(intptr s)');
 const SysFreeString = oleaut32.func('void __stdcall SysFreeString(intptr s)');
 const VariantClear = oleaut32.func('int __stdcall VariantClear(void* v)');
+const SendMessageTimeoutW = koffi.load('user32.dll').func('intptr __stdcall SendMessageTimeoutW(intptr h, uint32 msg, intptr w, intptr l, uint32 flags, uint32 ms, void* out)');
 const copy = kernel32.func('void __stdcall RtlMoveMemory(void* dst, intptr src, size_t n)');
 
 // ---------- COM ----------
@@ -101,7 +102,7 @@ function takeVariant(max) {
 
 // ---------- UI Automation ----------
 const P = {
-  runtimeId: 30000, rect: 30001, type: 30003, name: 30005, focus: 30008, enabled: 30010, automationId: 30011, help: 30013, password: 30019, offscreen: 30022,
+  runtimeId: 30000, rect: 30001, type: 30003, name: 30005, focus: 30008, enabled: 30010, automationId: 30011, help: 30013, password: 30019, hwnd: 30020, offscreen: 30022,
   hasExpand: 30028, hasInvoke: 30031, hasRange: 30033, hasScroll: 30034, hasSelect: 30036, hasText: 30040, hasToggle: 30041, hasValue: 30043,
   value: 30045, readOnly: 30046, range: 30047, expand: 30070, selected: 30079, toggle: 30086,
 };
@@ -256,7 +257,13 @@ function selection(el) {
       return parts.join('\n');
     } finally { release(list); }
   });
-  return typeof s === 'string' ? s : '';
+  if (typeof s === 'string' && s) return s;
+  // Los campos clásicos de Windows no la publican: se les pregunta a la antigua (EM_GETSEL).
+  const h = prop(el, P.hwnd);
+  const out = Buffer.alloc(8);
+  if (!h || typeOf(el) !== 'Edit' || !SendMessageTimeoutW(h, 0xb0, 0, 0, 2, 500, out)) return '';
+  const [a, b] = [out.readUInt16LE(0), out.readUInt16LE(2)];
+  return b > a ? textOf(el, 65535).slice(a, b) : '';
 }
 
 const actions = {

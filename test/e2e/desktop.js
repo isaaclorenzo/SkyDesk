@@ -69,6 +69,29 @@ await test('lee textos completos y la selección, nunca la contraseña', async (
   assert.equal(await value('Clave'), '');
   await act({ do: 'click', id: id('Nombre') }, { do: 'key', keys: 'ctrl+a' });
   assert.equal((await d.uia.call('selection')).text, 'Otro');
+  await d.noteContext();
+  await d.observe();
+  const c = d.takeContext();
+  console.log(c);
+  assert.match(c, /texto seleccionado: «Otro»\nbajo el ratón: \[\d+\] "Nombre"/);
+  assert.equal(d.takeContext(), '');
+  assert.match(await d.read({ id: id('Notas') }), /Segunda línea/);
+  assert.ok((await d.read()).length > 3);
+});
+await test('espera a que aparezca o desaparezca un texto', async () => {
+  const t = performance.now();
+  const r = await act({ do: 'click', id: id('Cargar') }, { do: 'wait_for', text: 'DESCARGA terminada', amount: 6000 }, { do: 'wait_for', text: 'en espera', gone: true });
+  assert.ok(!r.text.includes('ERROR'), r.text);
+  assert.ok(performance.now() - t > 1100);
+  assert.match((await act({ do: 'wait_for', text: 'esto no existe', amount: 600 })).text, /ERROR «esto no existe» no ha aparecido/);
+});
+await test('se entera de que el usuario ha hecho el paso', async () => {
+  const w = d.waitChange(signal(), undefined, 6000);
+  await sleep(500);
+  const p = outsider("[System.Windows.Forms.SendKeys]::SendWait('%{F1}'); [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 428, 203; $s='[DllImport(\"user32.dll\")] public static extern void mouse_event(int f,int x,int y,int d,int e);'; Add-Type -MemberDefinition $s -Name M -Namespace W; [W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)");
+  assert.equal(await w, true);
+  p.kill();
+  assert.equal(await d.waitChange(signal(), undefined, 1200), false);
 });
 await test('clic por coordenadas de la vista', async (s) => {
   const r = d.rows.get(id('Guardar'));

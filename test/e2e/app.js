@@ -55,7 +55,7 @@ await test('petición completa: rellena, guarda y contesta', async () => {
   assert.match(await log(), /He rellenado el nombre/);
   assert.match(await log(), /2 acciones/);
   assert.match(seen[0].messages[1].content, /<<usuario:[0-9a-f]{12}>> Pon Lucía/);
-  assert.equal(seen[0].tools.length, 4);
+  assert.equal(seen[0].tools.length, 5);
   await shot(panel, 'panel-hecho');
 });
 await test('permiso: aparece la tarjeta, «No permitir» frena', async () => {
@@ -101,6 +101,19 @@ await test('anotaciones sobre la pantalla', async () => {
   const o = find('overlay.html');
   assert.equal(await js("document.querySelectorAll('.box, svg.mark').length", o), 2);
   await shot(o, 'superposicion');
+});
+await test('guía paso a paso y lectura de textos', async () => {
+  script = [{ name: 'annotate', args: (id) => ({ wait: true, items: [{ kind: 'box', id: id('Guardar'), text: 'Pulsa Guardar' }] }) }, { name: 'read', args: (id) => ({ id: id('Nombre') }) }, 'Muy bien.'];
+  await ask('Enséñame a guardar');
+  await until(async () => (await state()) === 'waiting', 'esperar al usuario');
+  await shot(panel, 'panel-guia');
+  await js("sky.invoke('submit','ya está')");
+  await idle();
+  const said = seen.at(-1).messages.map((m) => m.content || '').join('\n');
+  assert.match(said, /El usuario ha respondido/);
+  assert.match(said, /<<usuario:[0-9a-f]{12}>> ya está/);
+  assert.match(said, /<texto>\nLucía\n<\/texto>/);
+  assert.equal(await js("document.querySelectorAll('.box').length", find('overlay.html')), 0);
 });
 await test('error del servidor: se explica y se puede seguir', async () => {
   script = [];

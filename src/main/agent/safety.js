@@ -44,7 +44,7 @@ export function assess(a, ctx = {}) {
   const label = names[0] || '';
   const process = strip(win.process);
   const title = strip(win.title);
-  const input = !['wait', 'open_app', 'open_url', 'focus_window'].includes(a.do);
+  const input = !['wait', 'wait_for', 'open_app', 'open_url', 'focus_window'].includes(a.do);
 
   if (input) {
     if (win.own) return { block: 'SkyDesk no puede manejar sus propias ventanas.' };

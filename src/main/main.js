@@ -156,6 +156,7 @@ function onShortcut() {
   holding = true;
   const t0 = Date.now();
   const wasVisible = panel.isVisible();
+  const noted = panel.isFocused() ? null : desktop.noteContext(); // antes de que el panel se quede con el foco
   let talking = false;
   const timer = setInterval(() => {
     const held = win.keyDown(vk);
@@ -165,7 +166,7 @@ function onShortcut() {
     holding = false;
     if (talking) send({ type: 'talk', on: false });
     else if (wasVisible && panel.isFocused()) hidePanel();
-    else showPanel();
+    else Promise.race([noted, win.sleep(150)]).then(() => showPanel());
   }, 20);
 }
 
@@ -189,6 +190,7 @@ const handlers = {
   update: (patch) => {
     const before = settings.data.shortcut;
     settings.update(patch);
+    if ('autostart' in patch) autostart();
     let warn;
     if (patch.shortcut && patch.shortcut !== before && !registerShortcut(settings.data.shortcut)) {
       settings.update({ shortcut: before });
@@ -201,7 +203,11 @@ const handlers = {
   },
   key: async (id, value) => { await settings.setSecret(id, value); await session.reset(); return publicSettings(); },
   status: (id) => providerStatus(id),
-  submit: (text) => { if (typeof text === 'string') session.submit(text.slice(0, 20000)); },
+  submit: async (text) => {
+    if (typeof text !== 'string') return;
+    if (!session.running && !panel.isFocused()) await Promise.race([desktop.noteContext(), win.sleep(200)]); // orden hablada desde otra app
+    session.submit(text.slice(0, 20000));
+  },
   stop: () => session.stop(),
   newChat: async () => { if (session.running) return false; await session.reset(); allOverlays({ type: 'annotate-clear' }); return true; },
   confirm: (id, ok) => { if (pendingConfirm?.id === id) pendingConfirm.end(ok === true); },
@@ -248,6 +254,9 @@ function serveUi() {
     } catch { return new Response('', { status: 404 }); }
   });
 }
+
+const HIDDEN = '--oculto';
+function autostart() { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: settings.data.autostart, args: [HIDDEN] }); }
 
 async function pickProvider() {
   if (settings.data.provider) return;
@@ -311,7 +320,7 @@ async function start() {
   setInterval(() => { if (panel.isVisible() && !session.running) desktop.currentWindow(); }, 400);
   screen.on('display-removed', (_e, d) => { overlays.get(d.id)?.destroy(); overlays.delete(d.id); });
   screen.on('display-metrics-changed', (_e, d) => { const w = overlays.get(d.id); if (w && !w.isDestroyed()) w.setBounds(d.bounds); });
-  showPanel();
+  if (!process.argv.includes(HIDDEN)) showPanel();
   await pickProvider();
 }
 

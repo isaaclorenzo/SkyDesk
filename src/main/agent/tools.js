@@ -1,5 +1,5 @@
 // Herramientas que ve el modelo. El mismo esquema sirve para todos los proveedores.
-export const ACTIONS = ['click', 'double_click', 'right_click', 'hover', 'drag', 'type', 'set_text', 'key', 'scroll', 'wait', 'open_app', 'open_url', 'focus_window'];
+export const ACTIONS = ['click', 'double_click', 'right_click', 'hover', 'drag', 'type', 'set_text', 'key', 'scroll', 'wait', 'wait_for', 'open_app', 'open_url', 'focus_window'];
 
 const num = (description) => ({ type: 'number', description });
 const str = (description) => ({ type: 'string', description });
@@ -17,17 +17,18 @@ export const TOOLS = [
           items: {
             type: 'object',
             properties: {
-              do: { type: 'string', enum: ACTIONS, description: 'type escribe donde está el foco (o en id); set_text sustituye todo el contenido del campo id' },
+              do: { type: 'string', enum: ACTIONS, description: 'type escribe donde está el foco (o en id); set_text sustituye todo el contenido del campo id; wait_for espera a que text aparezca en la ventana' },
               id: num('Número del elemento, tal como aparece entre corchetes. Es lo preferible.'),
               x: num('Coordenada x, solo si el elemento no tiene número'),
               y: num('Coordenada y, solo si el elemento no tiene número'),
               to_id: num('drag: elemento de destino'),
               to_x: num('drag: x de destino'),
               to_y: num('drag: y de destino'),
-              text: str('type, set_text: texto'),
+              text: str('type, set_text: texto. wait_for: texto que se espera'),
+              gone: { type: 'boolean', description: 'wait_for: true para esperar a que text desaparezca' },
               keys: str('key: combinación, por ejemplo ctrl+s, enter, alt+tab'),
               direction: { type: 'string', enum: ['up', 'down', 'left', 'right'], description: 'scroll: dirección' },
-              amount: num('scroll: muescas (3 por defecto). wait: milisegundos (máximo 5000)'),
+              amount: num('scroll: muescas (3 por defecto). wait: milisegundos (máximo 5000). wait_for: milisegundos como mucho (30000 por defecto, máximo 240000)'),
               target: str('open_app: nombre de la app. open_url: dirección completa. focus_window: parte del título o del proceso'),
               risk: str('Rellénalo solo si la acción envía, publica, borra, compra, instala o no se puede deshacer: di qué hace, en pocas palabras'),
             },
@@ -45,12 +46,18 @@ export const TOOLS = [
     parameters: { type: 'object', properties: { screenshot: { type: 'boolean', description: 'true para recibir también la imagen' } } },
   },
   {
+    name: 'read',
+    description: 'Lee el texto completo de un documento, correo, página o campo, también lo que no cabe en pantalla. Mejor que desplazarse para leer.',
+    parameters: { type: 'object', properties: { id: num('Elemento que se lee. Sin él, el documento principal de la ventana.') } },
+  },
+  {
     name: 'annotate',
     description: 'Dibuja sobre la pantalla para señalar o explicar algo al usuario, sin tocar nada. Úsalo cuando pida que le enseñes o le guíes.',
     parameters: {
       type: 'object',
       properties: {
         clear: { type: 'boolean', description: 'true para borrar antes lo dibujado' },
+        wait: { type: 'boolean', description: 'true para esperar a que el usuario haga ese paso y recibir la pantalla nueva: sirve para guiarle paso a paso' },
         items: {
           type: 'array',
           items: {

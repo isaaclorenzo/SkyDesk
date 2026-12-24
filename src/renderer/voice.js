@@ -160,6 +160,9 @@ export class Voice {
   quiet() { speechSynthesis.cancel(); }
 }
 
+/** Una orden de parar se cumple aquí mismo, sin esperar al modelo. */
+export const isStop = (t) => /^[¡\s]*((para|p[aá]rate|det[eé]n(te)?|stop|cancela|alto|basta|quieto)[\s,.!]*)+$/i.test(t);
+
 /** Whisper inventa frases típicas de subtítulos cuando solo oye ruido. */
 export function clean(t) {
   const s = String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|♪/g, '').trim();

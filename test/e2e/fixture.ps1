@@ -31,5 +31,11 @@ $list = Add 'ListBox' 'Lista' 20 210 220 180
 $list.Add_SelectedIndexChanged({ $s.tail = $list.SelectedIndex + 1; Save })
 $modal = Add 'Button' 'Aviso' 280 210 120 30 'Aviso'
 $modal.Add_Click({ [void][System.Windows.Forms.MessageBox]::Show('Hola', 'Aviso modal') })
+$st = Add 'Label' '' 280 290 200 20 'En espera'
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 1200
+$timer.Add_Tick({ $timer.Stop(); $st.Text = 'Descarga terminada' })
+$load = Add 'Button' 'Cargar' 280 250 120 30 'Cargar'
+$load.Add_Click({ $timer.Start() })
 $f.Add_Shown({ $f.Activate(); Save })
 [void]$f.ShowDialog()

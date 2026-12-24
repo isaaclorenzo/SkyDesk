@@ -1,4 +1,4 @@
-import { Voice } from './voice.js';
+import { Voice, isStop } from './voice.js';
 
 const $ = (id) => document.getElementById(id);
 const card = $('card');
@@ -29,11 +29,12 @@ function status(text = '') {
   $('status').hidden = !text && $('clear-notes').hidden;
 }
 
-const VERBS = { click: 'Clic', double_click: 'Doble clic', right_click: 'Clic derecho', hover: 'Señalar', drag: 'Arrastrar', type: 'Escribir', set_text: 'Rellenar', key: 'Teclas', scroll: 'Desplazar', wait: 'Esperar', open_app: 'Abrir', open_url: 'Abrir', focus_window: 'Ir a', remember: 'Recordar' };
+const VERBS = { read: 'Leer el texto', wait_for: 'Esperar a', click: 'Clic', double_click: 'Doble clic', right_click: 'Clic derecho', hover: 'Señalar', drag: 'Arrastrar', type: 'Escribir', set_text: 'Rellenar', key: 'Teclas', scroll: 'Desplazar', wait: 'Esperar', open_app: 'Abrir', open_url: 'Abrir', focus_window: 'Ir a', remember: 'Recordar' };
 function describe(a, name) {
   const what = a.text ?? a.keys ?? a.target ?? '';
   const where = name ? ` en «${name.slice(0, 80)}»` : '';
-  if (['type', 'set_text', 'remember'].includes(a.do)) return `${VERBS[a.do]} «${what}»${where}`;
+  if (a.do === 'wait_for' && a.gone) return `Esperar a que desaparezca «${what}»`;
+  if (['type', 'set_text', 'remember', 'wait_for'].includes(a.do)) return `${VERBS[a.do]} «${what}»${where}`;
   if (what) return `${VERBS[a.do]} ${what}${where}`;
   return `${VERBS[a.do] || a.do}${where}`;
 }
@@ -91,6 +92,7 @@ sky.on((m) => {
       $('go').ariaLabel = $('go').title = state === 'idle' ? 'Enviar' : 'Detener (o pulsa Esc dos veces)';
       input.placeholder = state === 'idle' ? 'Pídeme algo en tu PC' : 'Corrige o añade algo mientras trabajo';
       if (state === 'thinking') status('Pensando…');
+      if (state === 'waiting') status('Haz ese paso. Sigo cuando cambie la pantalla.');
       if (state === 'stopping') status('Deteniendo…');
       if (state === 'idle') status();
       break;
@@ -151,7 +153,10 @@ $('grip').onpointerdown = (e) => {
 // ---------- Voz ----------
 const voice = new Voice({
   settings,
-  onText: (t) => { voice.quiet(); sky.invoke('submit', t); },
+  onText: (t) => {
+    voice.quiet();
+    if (state !== 'idle' && isStop(t)) sky.invoke('stop'); else sky.invoke('submit', t);
+  },
   onStatus: (t) => status(t || (state === 'idle' ? '' : 'Pensando…')),
   onError: (t) => { add('error', t); },
   onLevel: (v) => { $('level').style.transform = `scaleX(${v})`; },

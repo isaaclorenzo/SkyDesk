@@ -37,7 +37,7 @@ export class Session {
       while (next) {
         const first = await this.desktop.observe({ signal });
         const image = provider.vision ? first.image : undefined;
-        await provider.run({ text: `<<usuario:${this.nonce}>> ${next}\n\n${first.text}`, image }, {
+        await provider.run({ text: `<<usuario:${this.nonce}>> ${next}\n\n${this.desktop.takeContext()}${first.text}`, image }, {
           signal,
           onText: (delta) => { if (!signal.aborted) this.emit({ type: 'text', delta }); },
           callTool: (name, args) => this.callTool(name, args, signal, provider),
@@ -84,7 +84,20 @@ export class Session {
     switch (name) {
       case 'act': return this.desktop.act(args, signal);
       case 'look': return this.desktop.observe({ screenshot: !!args.screenshot, settle: true, signal });
-      case 'annotate': return { text: this.annotate(args) };
+      case 'read': {
+        this.emit({ type: 'step', action: { do: 'read' }, name: this.desktop.rows.get(args.id)?.name || '' });
+        return { text: `<texto>\n${await this.desktop.read(args)}\n</texto>` };
+      }
+      case 'annotate': {
+        const text = this.annotate(args);
+        if (!args.wait || text.startsWith('No se dibujó')) return { text };
+        this.emit({ type: 'state', state: 'waiting' });
+        const early = () => this.steer.length > 0;
+        const moved = await this.desktop.waitChange(signal, early);
+        this.annotate({ clear: true });
+        const o = await this.desktop.observe({ settle: true, signal });
+        return { ...o, text: `${moved ? 'La pantalla ha cambiado; comprueba si ha hecho el paso' : early() ? 'El usuario ha respondido' : 'El usuario no ha hecho nada en 3 minutos'}.\n${o.text}` };
+      }
       case 'remember': {
         const note = String(args.note || '').replace(/\s+/g, ' ').trim().slice(0, 300);
         if (!note) throw new Error('Falta note');

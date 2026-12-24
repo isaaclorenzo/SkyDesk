@@ -20,6 +20,7 @@ export const DEFAULTS = {
   custom: '',
   memory: [],
   speak: true,
+  autostart: false,
   stt: 'local',
   sttModel: 'onnx-community/whisper-small',
   language: 'es',

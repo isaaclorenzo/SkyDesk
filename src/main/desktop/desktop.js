@@ -5,6 +5,7 @@ import * as win from './win32.js';
 import { grab } from './capture.js';
 import { Uia } from './uia.js';
 import { toRow, renderTree } from './tree.js';
+import { FLAG } from './uia.js';
 import { assess } from '../agent/safety.js';
 
 const { sleep } = win;
@@ -13,6 +14,9 @@ class Takeover extends Error { constructor() { super('El usuario tomó el contro
 
 const IMG_MAX = 1280;
 const SPEED = { deliberate: 420, balanced: 180, fast: 0 };
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ue000-\uf8ff]/g;
+/** Resumen de lo que se ve, para saber si la pantalla ha cambiado. */
+const print = ({ info, rows }) => JSON.stringify([info?.hwnd, info?.title, rows.map((r) => [r.type, r.name, r.value, r.x, r.y, r.state])]);
 
 /**
  * @param {object} o
@@ -74,8 +78,7 @@ export class Desktop {
   // ---------- Observar ----------
   excluded(name) { return (this.settings().excluded || []).includes(String(name).toLowerCase()); }
 
-  async readRows() {
-    const h = this.currentWindow();
+  async readRows(h = this.currentWindow()) {
     if (!h) return { info: null, rows: [] };
     const info = win.windowInfo(h);
     this.setView(info.rect);
@@ -98,7 +101,7 @@ export class Desktop {
     do {
       if (signal?.aborted) throw new Stopped();
       last = await this.readRows();
-      const h = JSON.stringify([last.info?.hwnd, last.info?.title, last.rows.map((r) => [r.type, r.name, r.value, r.x, r.y, r.state])]);
+      const h = print(last);
       if (h === hash) break;
       hash = h;
       await sleep(90);
@@ -132,6 +135,86 @@ export class Desktop {
       out.text += `\ncaptura adjunta: ${this.norm ? 'escala 0-1000' : `${this.view.iw}x${this.view.ih}`}`;
     }
     return out;
+  }
+
+  /** Texto completo de un elemento o, sin id, del documento principal de la ventana. */
+  async read({ id } = {}) {
+    if (id == null) {
+      const { info, rows, hidden, error } = await this.readRows();
+      if (!info) throw new Error('No hay ninguna ventana abierta');
+      if (hidden) throw new Error('El usuario ha excluido esa app: no puedes leerla');
+      if (error) throw new Error(error);
+      const size = (r) => r.w * r.h;
+      const texts = rows.filter((r) => r.flags & FLAG.text && !r.password).sort((a, b) => size(b) - size(a));
+      const main = texts.find((r) => r.type === 'Document') || texts[0];
+      if (!main) return rows.filter((r) => r.type === 'Text').map((r) => r.name).join('\n').replace(INVISIBLE, '') || '(sin texto legible)';
+      id = main.id;
+    }
+    if (!this.rows.has(id)) throw new Error('Ese elemento ya no está en pantalla');
+    const max = 40000;
+    const { text } = await this.uia.call('act', { id, action: 'text', max }, 10000);
+    return (text.replace(INVISIBLE, '').replace(/\r\n?/g, '\n') || '(vacío)') + (text.length >= max ? '\n… (cortado)' : '');
+  }
+
+  /** Anota qué tenía seleccionado el usuario y dónde estaba su ratón al llamar a SkyDesk. */
+  async noteContext() {
+    this.context = null;
+    const h = this.currentWindow();
+    if (!h || this.own(win.foreground()) || this.excluded(win.windowInfo(h).process)) return;
+    const p = win.cursor();
+    let selection = '';
+    try { selection = (await this.uia.call('selection', {}, 1500)).text; } catch { /* esa app no lo publica */ }
+    this.context = { h, p, selection: selection.replace(INVISIBLE, '').trim().slice(0, 6000) };
+  }
+
+  /** Lo anotado, en texto y una sola vez. Se llama después de leer la pantalla. */
+  takeContext() {
+    const c = this.context;
+    this.context = null;
+    if (!c || c.h !== this.target) return '';
+    const lines = [];
+    if (c.selection) lines.push(`texto seleccionado: «${c.selection}»`);
+    const under = [...this.rows.values()].filter((r) => c.p.x >= r.x && c.p.x < r.x + r.w && c.p.y >= r.y && c.p.y < r.y + r.h).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+    if (under) lines.push(`bajo el ratón: [${under.id}] "${under.name.slice(0, 100)}"`);
+    return lines.length ? `<contexto>\n${lines.join('\n')}\n</contexto>\n` : '';
+  }
+
+  /** Espera a que un texto aparezca (o desaparezca, con gone), aunque el usuario siga a lo suyo en otra ventana. */
+  async waitFor(a) {
+    const q = norm(a.text);
+    if (!q) throw new Error('Falta text');
+    const h = this.currentWindow();
+    const ms = Math.max(500, Math.min(240000, a.amount || 30000));
+    const end = performance.now() + ms;
+    for (;;) {
+      if (this.signal?.aborted) throw new Stopped();
+      if (!win.isWindow(h)) { if (a.gone) break; throw new Error('La ventana se cerró'); }
+      const { info, rows, hidden, error } = await this.readRows(h);
+      if (hidden) throw new Error('El usuario ha excluido esa app');
+      const seen = norm([info.title, ...rows.map((r) => `${r.name} ${r.value}`)].join('\n')).includes(q);
+      if (!error && seen !== !!a.gone) break;
+      if (performance.now() > end) throw new Error(`«${a.text}» ${a.gone ? 'sigue ahí' : 'no ha aparecido'} después de ${Math.round(ms / 1000)} s`);
+      await sleep(300);
+    }
+    if (this.userAt) await this.waitForUser(this.signal);
+    if (win.isWindow(h) && win.rootOf(win.foreground()) !== h) await win.focusWindow(h);
+    return 'ok';
+  }
+
+  /** Espera a que el usuario cambie algo en pantalla y a que se quede quieta. early() permite salir antes. */
+  async waitChange(signal, early = () => false, ms = 180000) {
+    const first = print(await this.readRows());
+    const end = performance.now() + ms;
+    let last = first;
+    let at = 0;
+    while (performance.now() < end && !early()) {
+      if (signal?.aborted) throw new Stopped();
+      await sleep(200);
+      const now = print(await this.readRows());
+      if (now !== last) { last = now; at = performance.now(); }
+      if (last !== first && performance.now() - at > 800) return true;
+    }
+    return false;
   }
 
   // ---------- Vigilancia del usuario ----------
@@ -344,6 +427,7 @@ export class Desktop {
         while (performance.now() < end) { this.guard(); await sleep(50); }
         return 'ok';
       }
+      case 'wait_for': return this.waitFor(a);
       case 'open_app': return this.openApp(a);
       case 'open_url': {
         await this.authorize(a, {});

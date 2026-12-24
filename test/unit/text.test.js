@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { renderTree, toRow } from '../../src/main/desktop/tree.js';
 import { findApp } from '../../src/main/desktop/desktop.js';
 import { parseKeys } from '../../src/main/desktop/win32.js';
-import { clean, wav } from '../../src/renderer/voice.js';
+import { clean, isStop, wav } from '../../src/renderer/voice.js';
 
 const id = (x, y) => ({ x, y });
 test('el árbol oculta contraseñas y quita caracteres invisibles', () => {
@@ -28,6 +28,10 @@ test('combinaciones de teclas', () => {
   assert.deepEqual(parseKeys('ctrl++'), ['ctrl', 'plus']);
   assert.deepEqual(parseKeys('Intro'), ['enter']);
   assert.throws(() => parseKeys('ctrl+inventada'));
+});
+test('órdenes de parar', () => {
+  for (const t of ['Para', '¡Para!', 'Detente.', 'para, para', 'Stop']) assert.ok(isStop(t), t);
+  for (const t of ['para mañana', 'cancela la reunión', 'alto contraste']) assert.ok(!isStop(t), t);
 });
 test('limpieza de la transcripción', () => {
   assert.equal(clean(' [Música] '), '');
