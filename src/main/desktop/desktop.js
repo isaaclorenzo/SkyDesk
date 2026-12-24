@@ -16,7 +16,7 @@ const SPEED = { deliberate: 420, balanced: 180, fast: 0 };
 
 /**
  * @param {object} o
- * @param {string} o.script ruta de uia-host.ps1
+ * @param {string} o.script ruta de uia-host.js
  * @param {number[]} o.ownPids procesos de SkyDesk
  * @param {() => {x,y,w,h}[]} o.displays pantallas en píxeles físicos
  * @param {(bgra:Buffer,w:number,h:number)=>Buffer} o.encode a JPEG

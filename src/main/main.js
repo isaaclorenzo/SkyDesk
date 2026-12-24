@@ -13,7 +13,6 @@ import { request } from './providers/http.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
-const unpacked = (p) => p.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
 
 if (process.env.SKYDESK_DATA) app.setPath('userData', process.env.SKYDESK_DATA);
 app.setAppUserModelId('com.isaaclorenzo.skydesk');
@@ -271,7 +270,7 @@ async function start() {
   eSession.defaultSession.setPermissionRequestHandler((wc, perm, cb, d) => cb(perm === 'media' && wc === panel?.webContents && !(d.mediaTypes || []).includes('video')));
   eSession.defaultSession.setPermissionCheckHandler((wc, perm, origin) => perm === 'media' && origin.startsWith('app://ui'));
   desktop = new Desktop({
-    script: unpacked(path.join(HERE, 'desktop', 'uia-host.ps1')),
+    script: path.join(HERE, 'desktop', 'uia-host.js'),
     ownPids: () => [process.pid],
     displays: () => screen.getAllDisplays().map((d) => { const r = screen.dipToScreenRect(null, d.bounds); return { x: r.x, y: r.y, w: r.width, h: r.height }; }),
     encode: (px, width, height) => nativeImage.createFromBitmap(px, { width, height }).toJPEG(72),

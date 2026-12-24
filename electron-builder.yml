@@ -7,7 +7,6 @@ files:
   - build/icon.png
   - package.json
 asarUnpack:
-  - src/main/desktop/uia-host.ps1
   - '**/*.node'
 electronLanguages: [es, en-US]
 npmRebuild: false

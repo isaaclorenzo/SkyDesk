@@ -21,7 +21,7 @@ const settings = { ...DEFAULTS, excluded: [...DEFAULTS.excluded] };
 let answer = false;
 const asked = [];
 const d = new Desktop({
-  script: path.join(import.meta.dirname, '../../src/main/desktop/uia-host.ps1'),
+  script: path.join(import.meta.dirname, '../../src/main/desktop/uia-host.js'),
   ownPids: () => [process.pid],
   displays: () => screen.getAllDisplays().map((x) => { const r = screen.dipToScreenRect(null, x.bounds); return { x: r.x, y: r.y, w: r.width, h: r.height }; }),
   encode: (px, width, height) => nativeImage.createFromBitmap(px, { width, height }).toJPEG(80),
@@ -59,6 +59,13 @@ await test('teclas: seleccionar todo y sustituir', async () => {
 await test('doble clic y clic derecho', async () => {
   await act({ do: 'double_click', id: id('Zona') }, { do: 'wait', amount: 600 }, { do: 'right_click', id: id('Zona') });
   await fx.is('double', 1); await fx.is('context', 1);
+});
+await test('lee textos completos y la selección, nunca la contraseña', async () => {
+  const value = async (n) => (await d.uia.call('act', { id: id(n), action: 'text' })).text;
+  assert.match(await value('Notas'), /Íñigo\? 🚀\r?\n?\r?Segunda línea/);
+  assert.equal(await value('Clave'), '');
+  await act({ do: 'click', id: id('Nombre') }, { do: 'key', keys: 'ctrl+a' });
+  assert.equal((await d.uia.call('selection')).text, 'Otro');
 });
 await test('clic por coordenadas de la vista', async (s) => {
   const r = d.rows.get(id('Guardar'));
