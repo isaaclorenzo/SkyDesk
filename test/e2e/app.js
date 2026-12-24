@@ -139,8 +139,13 @@ await test('ajustes: carga, muestra el proveedor y guarda', async () => {
   await js("sky.invoke('key','gemini','clave-de-prueba')", w);
   assert.ok(!fs.readFileSync(path.join(data, 'secrets.json'), 'utf8').includes('clave-de-prueba'));
 });
-await test('sin errores en la consola', () => { assert.deepEqual(errors, []); });
+const errorLog = () => { try { return fs.readFileSync(path.join(data, 'errores.log'), 'utf8'); } catch { return ''; } };
+await test('sin errores en la consola', () => { assert.deepEqual(errors, []); assert.equal(errorLog(), ''); });
 fx.close();
 model.close();
-app.exit(finish());
+const code = finish();
+// Sale por la misma vía que «Salir» en el menú: no debe colgarse ni dejar errores.
+setTimeout(() => { console.log('FALLO no se cierra'); process.exit(1); }, 10000);
+app.once('quit', () => { const e = errorLog(); if (e) console.log(`FALLO errores al salir\n${e}`); process.exit(e ? 1 : code); });
+setTimeout(() => app.quit(), 900);
 })().catch((e) => { console.log(e.stack); app.exit(1); });
