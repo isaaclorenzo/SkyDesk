@@ -12,13 +12,13 @@ Cuando le pides algo, SkyDesk envía **a la IA que tú hayas elegido en Ajustes*
 |---|---|
 | ChatGPT | OpenAI, a través de su programa oficial y con tu cuenta |
 | Claude | Anthropic, a través de su programa oficial y con tu cuenta |
-| Google AI Studio | Google, con tu clave. En el nivel gratuito Google puede revisar lo que envías |
+| Gemini | Google, con tu clave de Google AI Studio. En el nivel gratuito Google puede revisar lo que envías |
 | OpenCode | El proveedor del modelo que uses en OpenCode. Algunos modelos gratuitos guardan datos |
 | Otro servidor | La dirección que tú escribas |
 
 Cada uno aplica su propia política de privacidad y puede guardar su propio historial.
 
-**Voz.** El micrófono solo se usa cuando lo activas. La transcripción se hace en tu PC, salvo que elijas Google AI Studio; en ese caso el audio va a Google. Si eliges hablar **en directo**, mientras la conversación está abierta Google recibe todo lo que oye el micrófono y una imagen de la pantalla por segundo como mucho, aunque no le pidas nada; se corta en cuanto pulsas detener. La primera vez se descarga el modelo de voz de huggingface.co.
+**Voz.** El micrófono solo se usa cuando lo activas. La transcripción se hace en tu PC, salvo que elijas Google AI Studio; en ese caso el audio va a Google. Si tu IA es Gemini, o si lo eliges en Ajustes, al pulsar el micrófono hablas **en directo**: mientras la conversación está abierta Google recibe todo lo que oye el micrófono y una imagen de la pantalla por segundo como mucho, aunque no le pidas nada; se corta en cuanto pulsas detener. Para evitarlo, elige «Frase a frase» en Ajustes > Voz. La primera vez se descarga el modelo de voz de huggingface.co.
 
 ## Qué se guarda en tu PC
 

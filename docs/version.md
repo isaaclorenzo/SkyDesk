@@ -1,5 +1,15 @@
 **SkyDesk** para Windows 10 y 11 de 64 bits.
 
+Novedades de la 0.4.0:
+
+- Aspecto nuevo y mucho más limpio: una sola línea arriba en el centro, y un orbe con una pastilla que dice qué está haciendo.
+- Encuentra Claude Code lo instales como lo instales, y ya no lo confunde con la app de escritorio de Claude. Si falta algo, Ajustes lo dice y lo resuelve con un botón.
+- Empieza a actuar mientras el modelo aún está escribiendo.
+- «Abre Spotify», «busca X en YouTube» o «sube el volumen» se cumplen al instante, sin preguntar a ningún modelo.
+- Gemini contesta por una conexión permanente, mucho más rápida. Si se queda sin cuota, sigue otro modelo.
+- Si tu IA es Gemini, al pulsar el micrófono la conversación es en directo. Mientras dura, Google recibe el sonido y la pantalla; se cambia en Ajustes > Voz.
+- Ajustes ocupa la mitad: lo poco habitual está en «Más opciones».
+
 Novedades de la 0.3.0, dedicada a la rapidez:
 
 - La IA piensa lo mínimo antes de cada paso. Se cambia en Ajustes > Rapidez.

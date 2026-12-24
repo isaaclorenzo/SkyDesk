@@ -7,14 +7,15 @@ import { wsServer } from '../ws.js';
 const start = async (onText) => {
   const s = await wsServer((m, c, n) => {
     if (m.setup) { c.send({ setupComplete: {} }); c.send({ sessionResumptionUpdate: { newHandle: `h${n}`, resumable: true } }); s.setups.push(m.setup); }
-    if (m.realtimeInput?.text) onText(m.realtimeInput.text, c);
+    if (m.realtimeInput?.text) { onText(m.realtimeInput.text, c); s.asked.push(m.realtimeInput.text); }
     if (m.toolResponse) s.results.push(m.toolResponse.functionResponses[0]);
   });
-  Object.assign(s, { setups: [], results: [] });
+  Object.assign(s, { setups: [], results: [], asked: [] });
   const t = createTurbo({ cfg: { model: 'gemini-3.8-live' }, key: 'k', tools: TOOLS, url: s.url });
   t.system = 's';
   return { s, t };
 };
+const arrived = async (s, x) => { while (!s.asked.includes(x)) await new Promise((r) => setTimeout(r, 5)); await new Promise((r) => setTimeout(r, 20)); };
 const say = (c, text) => c.send({ serverContent: { outputTranscription: { text } } });
 const over = (c) => c.send({ serverContent: { turnComplete: true } });
 const ask = async (t, text, h = {}) => { let out = ''; await t.run({ text }, { signal: new AbortController().signal, onText: (x) => { out += x; }, callTool: async () => ({ text: 'ok' }), ...h }); return out; };
@@ -44,7 +45,7 @@ test('Gemini directo: con la frase final no se espera al modelo, y sus restos no
 test('Gemini directo: una corrección a mitad cambia la respuesta', async () => {
   const { s, t } = await start((x, c) => { if (x === 'dos') { over(c); say(c, 'vale, dos'); over(c); } });
   const p = ask(t, 'uno');
-  await new Promise((r) => setTimeout(r, 40));
+  await arrived(s, 'uno');
   assert.equal(await t.steer('dos'), true);
   assert.equal(await p, 'vale, dos');
   assert.equal(await t.steer('tarde'), false);
@@ -55,7 +56,7 @@ test('Gemini directo: al detener se cuelga, y la siguiente petición retoma la c
   const { s, t } = await start((x, c) => { if (x === 'dos') { say(c, 'sigo'); over(c); } });
   const stop = new AbortController();
   const p = ask(t, 'uno', { signal: stop.signal });
-  await new Promise((r) => setTimeout(r, 40));
+  await arrived(s, 'uno');
   stop.abort();
   assert.equal(await p, '');
   assert.equal(await ask(t, 'dos'), 'sigo');

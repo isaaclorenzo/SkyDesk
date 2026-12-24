@@ -65,7 +65,7 @@ const TASKS = [
   ['Abre el bloc de notas y escribe hola mundo', (p) => /hola mundo/i.test(p.note)],
   ['Rellena la ficha: Ana de nombre, Ruiz de apellido y ana@ejemplo.com de correo. Marca que quiere novedades y guarda', (p) => p.form.Nombre === 'Ana' && p.form.Apellido === 'Ruiz' && p.form.Correo === 'ana@ejemplo.com' && p.news && p.saved === 1, { win: 'Ficha de cliente' }],
   ['Cámbiale el apellido a Gómez y guarda otra vez', (p) => p.form.Apellido === 'Gómez' && p.form.Nombre === 'Ana' && p.saved === 2],
-  ['¿Qué correo tiene puesto este cliente?', (p, said) => /ana@ejemplo\.com/i.test(said) && p.saved === 2],
+  ['¿Qué correo tiene puesto este cliente?', (p, said) => /ana(@| arroba )ejemplo( punto |\.)com/i.test(said) && p.saved === 2],
   ['Activa el modo oscuro', (p) => p.dark, { win: 'Configuración', view: 'inicio' }],
   ['¿Cuántas opciones ves en esta ventana? Dímelo en una frase', (_p, said) => said.length > 3],
 ];

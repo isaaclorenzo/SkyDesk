@@ -2,11 +2,7 @@
 
 Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la que estás y maneja el PC por ti. Es un proyecto personal e independiente, inspirado en Skydive; no tiene relación con OpenAI, Anthropic ni Google.
 
-| En reposo | Trabajando | En directo |
-|---|---|---|
-| ![Barra de SkyDesk](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/panel-vacio.png) | ![Insignia mientras actúa](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/insignia.png) | ![Insignia mientras escucha](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/directo.png) |
-
-![SkyDesk pide permiso antes de enviar](https://raw.githubusercontent.com/isaaclorenzo/SkyDesk/capturas/panel-permiso.png)
+![La caja para escribir, el orbe mientras escucha, el orbe al contestar y una petición de permiso](docs/img/skydesk.png)
 
 ## Qué hace
 
@@ -15,14 +11,15 @@ Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la 
 - **Lee** documentos, correos y páginas enteras sin desplazarse.
 - **Enseña**: escribe y dibuja sobre la pantalla, con los colores que le pidas, y te guía paso a paso; avanza cuando has hecho cada uno.
 - **Escucha y habla**: transcribe en tu propio PC y lee las respuestas en voz alta.
-- **Conversa en directo** con Gemini Live: te oye y ve la pantalla sin parar, y puedes interrumpirlo. Se activa en Ajustes > Voz.
+- **Conversa en directo** con Gemini Live: te oye y ve la pantalla sin parar, y puedes interrumpirlo. Se activa solo si tu IA es Gemini; se cambia en Ajustes > Voz.
 - **Recuerda** tus preferencias, que puedes ver y borrar en Ajustes.
 
 ## Manejo
 
-- **Ctrl+Alt+Espacio**: púlsalo para abrir la barra, mantenlo para hablar. Si está trabajando, lo detiene. Si otra app ya lo usa, SkyDesk elige uno libre y te lo dice.
+- **Ctrl+Alt+Espacio**: púlsalo para abrir la caja, mantenlo para hablar. Si está trabajando, lo detiene. Si otra app ya lo usa, SkyDesk elige uno libre y te lo dice.
 - **Esc dos veces**, el botón cuadrado o decir «para»: detener.
-- Mientras trabaja, la barra se pliega en una insignia. Púlsala para verlo todo y arrástrala a donde quieras.
+- Aparece arriba, en el centro. Mientras trabaja o cuando no la usas, se recoge en un orbe: púlsalo para escribir y arrástralo a donde quieras.
+- Los tres puntos o el clic derecho abren el menú: conversación, conversación nueva y Ajustes.
 - **Mueve el ratón o teclea**: SkyDesk se aparta y sigue cuando paras.
 - Escríbele o háblale mientras trabaja: deja lo que estaba haciendo y sigue con lo último que has dicho.
 
@@ -32,9 +29,11 @@ Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la 
 |---|---|---|
 | ChatGPT | `codex app-server`, el programa oficial de OpenAI | App de ChatGPT o Codex con la sesión iniciada |
 | Claude | Tu propio `claude`, sin modificar | Claude Code con la sesión iniciada; la de la app de Claude es aparte y no sirve |
-| Google AI Studio | API de Gemini, también en directo | Clave gratuita de aistudio.google.com/apikey |
+| Gemini | API de Google AI Studio, también en directo | Clave gratuita de aistudio.google.com/apikey |
 | OpenCode | Servidor local de `opencode` | OpenCode 2; sirve cualquier modelo que tengas en él |
 | Otro servidor | API compatible con OpenAI | Ollama, LM Studio, OpenRouter… |
+
+**SkyDesk no encuentra Claude:** en Ajustes elige Claude. Ahí ves qué falta y puedes instalar Claude Code con el instalador oficial, iniciar sesión o elegir tú el archivo `claude.exe`. La app de escritorio de Claude es otro programa, aunque se llame igual.
 
 Si falta la sesión de ChatGPT o de Claude, en Ajustes hay un botón que abre su programa oficial para iniciarla. SkyDesk no lee ni guarda las credenciales de ChatGPT, Claude u OpenCode. Las claves de API se cifran con tu usuario de Windows.
 
@@ -44,7 +43,21 @@ Si falta la sesión de ChatGPT o de Claude, en Ajustes hay un botón que abre su
 
 ## Rapidez
 
-Casi todo el tiempo se va en esperar al modelo. En Ajustes, **Rapidez: Máxima** le pide que piense lo mínimo; los modelos que antes contestan son GPT-6.1 Terra, Haiku 5.5 y Gemini 3.5 Flash-Lite. El «Modo rápido» de ChatGPT responde antes, pero gasta más cuota del plan. `npm run test:velocidad` mide lo que tarda SkyDesk por su cuenta.
+- **Órdenes inequívocas** («abre Spotify», «busca X en YouTube», «sube el volumen»): se cumplen sin preguntar a ningún modelo.
+- **Actúa mientras el modelo escribe**: con Claude y con servidores compatibles con OpenAI, cada acción empieza en cuanto está completa, sin esperar al resto.
+- **Gemini por conexión permanente**: `gemini-3.8-live` no reabre la conexión ni reenvía la conversación en cada paso. Si se queda sin cuota o está saturado, sigue otro modelo.
+
+Medido el 24 de diciembre de 2026:
+
+| | Tiempo |
+|---|---|
+| Gemini 3.8 Live, de la petición escrita a la primera acción (6 tareas, clave gratuita real) | 0,3–0,7 s |
+| Gemini en directo, desde que acabas de hablar hasta la primera acción | 1 s |
+| Claude Code ya preparado, sin contar el modelo | 34 ms |
+| Mirar la ventana activa | 55 ms |
+| Un clic, incluida la comprobación de lo que ha cambiado | 228 ms |
+
+Las dos primeras filas se midieron desde un servidor en la nube; las demás, en Windows en GitHub Actions. En tu PC dependerán de tu conexión y de las apps que uses. En **Ajustes > Más opciones** puedes cambiar cuánto piensa el modelo y la velocidad del ratón. `npm run test:velocidad` mide lo que tarda SkyDesk por su cuenta.
 
 ## Seguridad
 
@@ -61,7 +74,7 @@ Las reglas están en [safety.js](src/main/agent/safety.js) y se aplican antes de
 ## Límites conocidos
 
 - Skydive usa un modelo propio con vídeo continuo. SkyDesk lee la interfaz y, si hace falta, capturas; en directo, Gemini recibe un fotograma por segundo como mucho. No alcanza su velocidad en juegos o vídeo.
-- El modo en directo está probado con un servidor simulado que sigue la documentación de Google, no con una clave real.
+- El modo en directo está probado con una clave real y voz grabada, pero no en una conversación larga con micrófono.
 - No puede manejar ventanas abiertas como administrador.
 - Los botones sin nombre accesible no se reconocen como peligrosos salvo que el modelo lo avise. Activa «Pedir permiso antes de cada acción» si te preocupa.
 
@@ -96,7 +109,9 @@ npm run test:app         # app completa con un modelo simulado (mueve el ratón)
 npm run test:voice       # transcripción local
 npm run test:velocidad   # cuánto tarda en mirar y actuar, sin contar el modelo
 npm run test:claude      # conector de Claude con el programa oficial y un servidor simulado
-npm run test:codex       # lo mismo con ChatGPT
+npm run test:deteccion   # encuentra Claude Code recién instalado (hace falta tenerlo)
+npm run test:codex       # lo mismo que test:claude, con ChatGPT
+node test/live/tareas.js gemini   # tareas con Gemini de verdad; necesita GEMINI_API_KEY
 ```
 
 | Flujo | Qué hace |
