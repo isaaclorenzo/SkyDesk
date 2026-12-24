@@ -143,6 +143,22 @@ await test('un diálogo modal se ve y se cierra', async () => {
   const r2 = await act({ do: 'key', keys: 'enter' });
   assert.match(r2.text, /ventana activa: "SkyDesk Fixture"/);
 });
+await test('si la ventana se atasca al leerla, vuelve a mirar', async () => {
+  const real = d.uia.call;
+  let limit;
+  d.uia.call = function call(cmd, args, ms) {
+    if (cmd !== 'tree' || limit) return real.call(this, cmd, args, ms);
+    limit = ms;
+    this.stop(); // como al agotarse el tiempo
+    return Promise.reject(new Error('La ventana no responde a la lectura de interfaz'));
+  };
+  try {
+    const o = await d.observe({ settle: true, signal: signal() });
+    assert.match(o.text, /"Guardar"/);
+    assert.doesNotMatch(o.text, /no responde/);
+    assert.ok(limit < 4000, `esperaría ${limit} ms`);
+  } finally { d.uia.call = real; }
+});
 await test('id inexistente falla sin tocar nada', async () => { assert.match((await act({ do: 'click', id: 99999 })).text, /ya no está en pantalla/); });
 await test('no sustituye texto sin saber en qué campo', async () => {
   const before = fx.state().name;

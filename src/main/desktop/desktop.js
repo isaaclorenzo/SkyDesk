@@ -91,9 +91,13 @@ export class Desktop {
     let rows = [];
     let error;
     try {
-      const r = await this.uia.call('tree', { hwnds: [...win.popupsOf(h), h], max: 700 });
+      // Una ventana que suele contestar enseguida y ahora no lo hace está atascada (a menudo, abriendo un diálogo): no se le esperan 4 s.
+      const t = performance.now();
+      const usual = this.pace?.h === h ? Math.max(1200, Math.min(4000, this.pace.ms * 10)) : 4000;
+      const r = await this.uia.call('tree', { hwnds: [...win.popupsOf(h), h], max: 700 }, usual);
       rows = r.rows.map(toRow);
-    } catch (e) { error = e.message; }
+      this.pace = { h, ms: performance.now() - t };
+    } catch (e) { error = e.message; this.pace = null; }
     this.rows = new Map(rows.map((r) => [r.id, r]));
     return { info, rows, error };
   }
@@ -103,12 +107,20 @@ export class Desktop {
    * Si ya se ve el efecto de lo que se hizo, basta una pausa mínima; si no, se le da tiempo a aparecer.
    */
   async settledRows(signal, { before, fresh } = {}) {
-    const t0 = performance.now();
+    let t0 = performance.now();
     let hash = null;
     let since = t0;
+    let stuck = 0;
     for (;;) {
       if (signal?.aborted) throw new Stopped();
       const last = await this.readRows();
+      // El lector se ha reiniciado y eso suele desatascar la ventana: se vuelve a mirar antes de dejar al modelo a ciegas.
+      if (last.error && !stuck++) {
+        await sleep(150);
+        t0 = performance.now();
+        hash = null;
+        continue;
+      }
       const now = performance.now();
       const h = print(last);
       if (h !== hash) { hash = h; since = now; } else if (now - since >= (fresh ? 200 : before === undefined ? 80 : h === before ? 180 : 40)) return last;
