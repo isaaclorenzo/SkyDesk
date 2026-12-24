@@ -17,6 +17,10 @@ const server = http.createServer(async (q, r) => {
   const answered = since.some((x) => x.type === 'function_call_output');
   console.log(`  [servidor] ${m.model}, esfuerzo ${m.reasoning?.effort}, resumen ${m.reasoning?.summary}, texto ${m.text?.verbosity}, ${m.input.length} mensajes, herramientas: ${tools.join(', ')}`);
   if (m.reasoning?.effort !== 'low' || !tools.includes('act')) { bad = 1; console.log('FALLO esfuerzo o herramientas'); }
+  if (n === 0) {
+    const cut = (k, v) => (typeof v === 'string' && v.length > 700 ? `${v.slice(0, 700)}… (${v.length})` : v);
+    console.log(`PETICIÓN ${b.length} caracteres\n${JSON.stringify({ ...m, instructions: `${m.instructions?.length} caracteres` }, cut, 1)}\nFIN PETICIÓN`);
+  }
   if (answered) await new Promise((ok) => setTimeout(ok, 1500));
   const close = JSON.stringify(since).includes('y cierra');
   const id = `resp_${++n}`;

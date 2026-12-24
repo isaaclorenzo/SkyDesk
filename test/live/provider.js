@@ -41,10 +41,11 @@ try {
   if (process.env.SKYDESK_SIM) {
     // Cuánto tarda en llegar la primera acción si el programa ya estaba en marcha, y si no.
     for (const ready of [false, true]) {
+      let t = performance.now();
       const q = await PROVIDERS[id].create({ cfg, tools: TOOLS, dir, mcp, key: '' });
       q.system = 'x';
       if (ready) { await q.warm(); await new Promise((r) => setTimeout(r, 5000)); }
-      const t = performance.now();
+      if (ready) t = performance.now();
       const c = new AbortController();
       cur = { onCall: () => { console.log(`PRIMERA ACCIÓN ${ready ? 'con el programa preparado' : 'arrancando en frío'}: ${Math.round(performance.now() - t)} ms`); c.abort(); } };
       await q.run({ text: 'Pon Lucía y guarda' }, { signal: c.signal, onText() {}, callTool });
