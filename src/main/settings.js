@@ -24,6 +24,10 @@ export const DEFAULTS = {
   stt: 'local',
   sttModel: 'onnx-community/whisper-small',
   language: 'es',
+  liveModel: 'gemini-live-1',
+  captionText: '#ffffff',
+  captionBack: '#101a2c',
+  captionSize: 'normal',
 };
 const SECRETS = ['gemini', 'openai'];
 

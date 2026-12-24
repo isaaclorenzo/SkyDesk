@@ -52,7 +52,7 @@ export const TOOLS = [
   },
   {
     name: 'annotate',
-    description: 'Dibuja sobre la pantalla para señalar o explicar algo al usuario, sin tocar nada. Úsalo cuando pida que le enseñes o le guíes.',
+    description: 'Dibuja o escribe sobre la pantalla para señalar o explicar algo al usuario, sin tocar nada. Úsalo cuando pida que le enseñes, le guíes o le dibujes algo.',
     parameters: {
       type: 'object',
       properties: {
@@ -63,14 +63,24 @@ export const TOOLS = [
           items: {
             type: 'object',
             properties: {
-              kind: { type: 'string', enum: ['box', 'circle', 'arrow', 'note'] },
+              kind: { type: 'string', enum: ['box', 'circle', 'arrow', 'note', 'text', 'line'], description: 'text: texto grande. line: trazo libre que pasa por points' },
               id: num('Elemento que se señala'),
               x: num('x si no hay elemento'),
               y: num('y si no hay elemento'),
+              w: num('box, circle sin elemento: ancho desde x'),
+              h: num('box, circle sin elemento: alto desde y'),
+              points: str('line: puntos «x,y» separados por espacios'),
+              fill: { type: 'boolean', description: 'line, box, circle: true para rellenar la figura' },
+              color: str('Color #rrggbb'),
               text: str('Texto breve que acompaña'),
             },
             required: ['kind'],
           },
+        },
+        style: {
+          type: 'object',
+          description: 'Aspecto de tus textos en pantalla, si el usuario pide cambiarlo',
+          properties: { text: str('Color del texto, #rrggbb'), background: str('Color del fondo, #rrggbb'), size: { type: 'string', enum: ['small', 'normal', 'large'] } },
         },
       },
     },

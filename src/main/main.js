@@ -9,6 +9,7 @@ import { Session } from './agent/session.js';
 import { TOOLS } from './agent/tools.js';
 import { McpServer } from './mcp-server.js';
 import { PROVIDERS } from './providers/index.js';
+import { GeminiLive } from './providers/gemini-live.js';
 import { request } from './providers/http.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -45,9 +46,9 @@ function lock(w) {
   w.webContents.on('will-navigate', (e) => e.preventDefault());
 }
 
-const PANEL_W = 520;
+let panelW = 492;
 function createPanel() {
-  panel = new BrowserWindow({ width: PANEL_W, height: 76, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false, title: 'SkyDesk', webPreferences: { ...web, backgroundThrottling: false } });
+  panel = new BrowserWindow({ width: panelW, height: 76, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false, title: 'SkyDesk', webPreferences: { ...web, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
   panel.setAlwaysOnTop(true, 'screen-saver');
   panel.setContentProtection(true);
   panel.on('close', (e) => { if (!quitting) { e.preventDefault(); hidePanel(); } });
@@ -56,11 +57,32 @@ function createPanel() {
   return panel.loadURL('app://ui/panel.html');
 }
 let panelMoved = false;
+let aside = null; // dónde estaba la barra antes de apartarse
 function placePanel(height, jump = false) {
   const b = panel.getBounds();
-  if (panelMoved) { panel.setBounds({ x: b.x, y: b.y + b.height - height, width: PANEL_W, height }); return; }
+  const x = Math.round(b.x + (b.width - panelW) / 2);
+  if (aside) { panel.setBounds({ x, y: aside.top ? b.y : b.y + b.height - height, width: panelW, height }); return; }
+  if (panelMoved) { panel.setBounds({ x, y: b.y + b.height - height, width: panelW, height }); return; }
   const a = (jump ? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()) : screen.getDisplayMatching(b)).workArea;
-  panel.setBounds({ x: Math.round(a.x + (a.width - PANEL_W) / 2), y: a.y + a.height - height - 16, width: PANEL_W, height });
+  panel.setBounds({ x: Math.round(a.x + (a.width - panelW) / 2), y: a.y + a.height - height - 16, width: panelW, height });
+}
+/** Si la barra tapa el punto donde hay que actuar, se va al otro extremo de la pantalla hasta terminar. */
+async function dodge(p) {
+  if (!panel.isVisible()) return;
+  const b = panel.getBounds();
+  const r = screen.dipToScreenRect(panel, b);
+  if (p.x < r.x || p.x >= r.x + r.width || p.y < r.y || p.y >= r.y + r.height) return;
+  const a = screen.getDisplayMatching(b).workArea;
+  const top = b.y + b.height / 2 > a.y + a.height / 2;
+  aside = { top, bottom: aside?.bottom ?? b.y + b.height };
+  panel.setBounds({ ...b, y: top ? a.y + 16 : a.y + a.height - b.height - 16 });
+  await win.sleep(60);
+}
+function comeBack() {
+  if (!aside || panel.isDestroyed()) return;
+  const b = panel.getBounds();
+  panel.setBounds({ ...b, y: aside.bottom - b.height });
+  aside = null;
 }
 function showPanel({ focus = true } = {}) {
   if (!panel.isVisible()) placePanel(panel.getBounds().height, true);
@@ -90,7 +112,14 @@ function toOverlay(p, msg) {
   const d = screen.getDisplayNearestPoint(dip);
   const w = overlayFor(d);
   for (const [id, o] of overlays) if (id !== d.id && msg.type === 'cursor' && !o.isDestroyed()) o.webContents.send('sky:event', { type: 'cursor-hide' });
-  w.ready.then(() => w.webContents.send('sky:event', { ...msg, x: dip.x - d.bounds.x, y: dip.y - d.bounds.y, k: d.scaleFactor })).catch(() => {});
+  const points = msg.points?.map((q) => { const c = screen.screenToDipPoint({ x: Math.round(q.x), y: Math.round(q.y) }); return [c.x - d.bounds.x, c.y - d.bounds.y]; });
+  w.ready.then(() => w.webContents.send('sky:event', { ...msg, points, x: dip.x - d.bounds.x, y: dip.y - d.bounds.y, k: d.scaleFactor })).catch(() => {});
+}
+/** Borde luminoso en la pantalla donde se trabaja: se ve de un vistazo quién lleva el ratón. */
+function glow(on) {
+  if (!on) { allOverlays({ type: 'work', on }); return; }
+  const w = overlayFor(screen.getDisplayMatching(panel.getBounds()));
+  w.ready.then(() => { if (session.running) w.webContents.send('sky:event', { type: 'work', on: true }); }).catch(() => {});
 }
 function allOverlays(msg) { for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('sky:event', msg); }
 
@@ -103,19 +132,25 @@ function openSettings() {
 }
 
 // ---------- Eventos ----------
+let working = false;
 let pendingConfirm = null;
 function send(m) { if (panel && !panel.isDestroyed()) panel.webContents.send('sky:event', m); }
 function emit(e) {
   if (e.type === 'cursor') { toOverlay(e, { type: 'cursor', action: e.action }); return; }
   if (e.type === 'done' || e.type === 'error') allOverlays({ type: 'cursor-hide' });
   if (e.type === 'takeover') allOverlays({ type: 'takeover', on: e.on });
-  if (e.type === 'state') tray?.setToolTip(e.state === 'idle' ? 'SkyDesk' : 'SkyDesk está trabajando');
+  if (e.type === 'state') {
+    const idle = e.state === 'idle';
+    tray?.setToolTip(idle ? 'SkyDesk' : 'SkyDesk está trabajando');
+    if (idle !== !working) { working = !idle; glow(working); }
+    if (idle) comeBack();
+  }
   send(e);
 }
 function confirm(q) {
   return new Promise((resolve) => {
     const id = Math.random().toString(36).slice(2);
-    const { signal } = session.abort;
+    const signal = AbortSignal.any([session.abort.signal, session.callSignal].filter(Boolean));
     const end = (ok) => {
       if (pendingConfirm?.id !== id) return;
       clearTimeout(t);
@@ -133,20 +168,45 @@ function confirm(q) {
   });
 }
 
-function annotate({ clear, items = [] }) {
+const COLOR = /^#[0-9a-f]{6}$/i;
+const caption = () => { const { captionText: text, captionBack: back, captionSize: size } = settings.data; return { text, back, size }; };
+const place = (x, y) => { try { return desktop.toScreen(Number(x), Number(y)); } catch { return null; } };
+function annotate({ clear, items = [], style }) {
   if (clear) allOverlays({ type: 'annotate-clear' });
+  if (style) {
+    const patch = {};
+    if (COLOR.test(style.text)) patch.captionText = style.text;
+    if (COLOR.test(style.background)) patch.captionBack = style.background;
+    if (['small', 'normal', 'large'].includes(style.size)) patch.captionSize = style.size;
+    handlers.update(patch);
+    allOverlays({ type: 'style', cap: caption() });
+    if (!items.length) return 'Aspecto de los textos cambiado.';
+  }
   let n = 0;
   for (const it of items.slice(0, 30)) {
-    const r = it.id != null ? desktop.rows.get(it.id) : null;
-    if (it.id != null && !r) continue;
-    if (!r && (it.x == null || it.y == null)) continue;
-    const p = r ? { x: r.x, y: r.y } : desktop.toScreen(Number(it.x), Number(it.y));
-    toOverlay(r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : p, { type: 'annotate', kind: it.kind, text: String(it.text || '').slice(0, 200), w: r?.w || 0, h: r?.h || 0 });
+    const m = { type: 'annotate', kind: it.kind, text: String(it.text || '').slice(0, 300), color: COLOR.test(it.color) ? it.color : '', fill: !!it.fill, cap: caption(), w: 0, h: 0 };
+    let p;
+    if (it.kind === 'line') {
+      m.points = (String(it.points || '').match(/-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?/g) || []).slice(0, 300).map((q) => place(...q.split(','))).filter(Boolean);
+      if (m.points.length < 2) continue;
+      [p] = m.points;
+    } else if (it.id != null) {
+      const r = desktop.rows.get(it.id);
+      if (!r) continue;
+      p = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+      Object.assign(m, { w: r.w, h: r.h });
+    } else if (it.x != null && it.y != null) {
+      p = place(it.x, it.y);
+      const q = p && it.w > 0 && it.h > 0 && place(Number(it.x) + Number(it.w), Number(it.y) + Number(it.h));
+      if (q) { Object.assign(m, { w: q.x - p.x, h: q.y - p.y }); p = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; }
+    } else if (it.kind === 'text' && desktop.view) p = { x: desktop.view.x + desktop.view.w / 2, y: desktop.view.y + desktop.view.h * 0.3 };
+    if (!p) continue;
+    toOverlay(p, m);
     n++;
   }
   if (n) send({ type: 'annotated', on: true });
   else if (clear) send({ type: 'annotated', on: false });
-  return n || clear ? `Dibujado: ${n} anotaciones.` : 'No se dibujó nada: esos elementos no están en pantalla.';
+  return n || clear ? `Dibujado: ${n} anotaciones.` : 'No se dibujó nada: esos elementos o coordenadas no están en pantalla.';
 }
 
 // ---------- Atajo: pulsar abre, mantener escucha ----------
@@ -174,6 +234,7 @@ function onShortcut() {
     clearInterval(timer);
     holding = false;
     if (talking) send({ type: 'talk', on: false });
+    else if (session.running) session.stop(); // el mismo atajo que lo abre lo detiene
     else if (wasVisible && panel.isFocused()) hidePanel();
     else Promise.race([noted, win.sleep(150)]).then(() => showPanel());
   }, 20);
@@ -218,11 +279,17 @@ const handlers = {
     session.submit(text.slice(0, 20000));
   },
   stop: () => session.stop(),
+  live: (on) => {
+    if (!on) session.stop();
+    else if (!settings.hasSecret('gemini')) send({ type: 'error', message: 'Para hablar en directo hace falta una clave gratuita de Google AI Studio. Elige Google AI Studio en Ajustes y pégala ahí.' });
+    else session.live().catch((e) => send({ type: 'notice', text: e.message }));
+  },
+  liveAudio: (pcm) => { if (pcm?.byteLength <= 65536) session.liveAudio(pcm); },
   newChat: async () => { if (session.running) return false; await session.reset(); allOverlays({ type: 'annotate-clear' }); return true; },
   confirm: (id, ok) => { if (pendingConfirm?.id === id) pendingConfirm.end(ok === true); },
   typing: () => { typingAt = performance.now(); },
-  resize: (h) => { placePanel(Math.max(60, Math.min(640, Math.ceil(h)))); },
-  move: (dx, dy) => { const [x, y] = panel.getPosition(); panelMoved = true; panel.setBounds({ x: Math.round(x + dx), y: Math.round(y + dy), width: PANEL_W, height: panel.getBounds().height }); },
+  resize: (h, w) => { panelW = Math.max(90, Math.min(560, Math.ceil(w))); placePanel(Math.max(60, Math.min(660, Math.ceil(h)))); },
+  move: (dx, dy) => { const b = panel.getBounds(); panelMoved = true; aside = null; panel.setBounds({ ...b, x: Math.round(b.x + dx), y: Math.round(b.y + dy) }); },
   hide: () => hidePanel(),
   openSettings: () => openSettings(),
   clearAnnotations: () => { allOverlays({ type: 'annotate-clear' }); send({ type: 'annotated', on: false }); },
@@ -297,6 +364,7 @@ async function start() {
     confirm,
     settings: () => settings.data,
     userTyping: () => !panel.isDestroyed() && panel.isFocused() && performance.now() - typingAt < 1500,
+    avoid: dodge,
   });
   mcp = new McpServer({ tools: TOOLS, call: (name, args) => session.callTool(name, args, session.abort?.signal) });
   session = new Session({
@@ -311,6 +379,7 @@ async function start() {
       const key = settings.secrets[id] ? await settings.secret(id) : '';
       return PROVIDERS[id].create({ ...o, key, dir: providerDir(), mcp });
     },
+    createLive: async (o) => new GeminiLive({ ...o, key: await settings.secret('gemini'), model: settings.data.liveModel, ...(!app.isPackaged && process.env.SKYDESK_LIVE_URL ? { url: process.env.SKYDESK_LIVE_URL } : {}) }).open(),
   });
   desktop.uia.start().catch(() => {});
   await createPanel();

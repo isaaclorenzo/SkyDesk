@@ -19,6 +19,21 @@ const clean = (s, n) => {
   return t.length > n ? `${t.slice(0, n)}…` : t;
 };
 
+/** Lo que cambia entre dos listas largas de la misma ventana, o null si compensa mandarla entera. */
+export function diffTree(before, after) {
+  const key = (l) => /^\[(\d+)\]/.exec(l)?.[1];
+  const a = before.split('\n');
+  const b = after.split('\n');
+  if (b.length < 30) return null;
+  const old = new Set(a);
+  const now = new Set(b.map(key));
+  const fresh = b.filter((l) => !old.has(l));
+  const gone = a.map(key).filter((k) => k && !now.has(k));
+  if (fresh.length + gone.length > b.length * 0.4) return null;
+  if (gone.length) fresh.push(`ya no están: ${gone.map((k) => `[${k}]`).join(' ')}`);
+  return fresh.join('\n') || '(ningún elemento ha cambiado)';
+}
+
 /** @param {(x:number,y:number)=>{x:number,y:number}} toView */
 export function renderTree(rows, toView, max = 260) {
   const out = [];

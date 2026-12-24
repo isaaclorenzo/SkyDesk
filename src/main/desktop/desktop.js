@@ -4,13 +4,14 @@ import path from 'node:path';
 import * as win from './win32.js';
 import { grab } from './capture.js';
 import { Uia } from './uia.js';
-import { toRow, renderTree } from './tree.js';
+import { toRow, renderTree, diffTree } from './tree.js';
 import { FLAG } from './uia.js';
 import { assess } from '../agent/safety.js';
 
 const { sleep } = win;
 export class Stopped extends Error { constructor() { super('Detenido por el usuario'); this.code = 'STOPPED'; } }
 class Takeover extends Error { constructor() { super('El usuario tomó el control'); this.code = 'TAKEOVER'; } }
+class Steered extends Error { constructor() { super('El usuario ha dicho algo nuevo'); this.code = 'STEERED'; } }
 
 const IMG_MAX = 1280;
 const SPEED = { deliberate: 420, balanced: 180, fast: 0 };
@@ -28,6 +29,7 @@ const print = ({ info, rows }) => JSON.stringify([info?.hwnd, info?.title, rows.
  * @param {(e:object)=>void} o.emit eventos para la superposición
  * @param {(q:object)=>Promise<boolean>} o.confirm
  * @param {() => object} o.settings
+ * @param {(p:{x,y})=>Promise<void>} [o.avoid] aparta la barra de SkyDesk si tapa ese punto
  */
 export class Desktop {
   constructor(o) {
@@ -117,7 +119,13 @@ export class Desktop {
     return this.encode(grab(v, v.iw, v.ih, masks), v.iw, v.ih);
   }
 
-  async observe({ screenshot = false, settle = false, signal } = {}) {
+  /** Fotograma para el modo en directo, con lo privado tapado. */
+  async frame() {
+    const { info, error } = await this.readRows();
+    return info && !error ? this.screenshot() : null;
+  }
+
+  async observe({ screenshot = false, settle = false, delta = false, signal } = {}) {
     const { info, rows, error, hidden } = settle ? await this.settledRows(signal) : await this.readRows();
     if (!info) return { text: 'No hay ninguna ventana abierta. Usa open_app u open_url.' };
     const others = win.listWindows().filter((w) => w.hwnd !== info.hwnd && !this.ownPids().includes(w.pid)).slice(0, 8)
@@ -129,7 +137,9 @@ export class Desktop {
     if (error) head.push(`(${error})`);
     const poor = actionable < 4;
     const want = screenshot || (poor && this.settings().autoScreenshot !== false);
-    const out = { text: `<pantalla>\n${head.join('\n')}\n${text || '(sin elementos legibles)'}\n</pantalla>` };
+    const diff = delta && !error && this.sent?.hwnd === info.hwnd ? diffTree(this.sent.text, text) : null;
+    this.sent = { hwnd: info.hwnd, text };
+    const out = { text: diff ? `<cambios>\n${head.join('\n')}\n${diff}\n</cambios>` : `<pantalla>\n${head.join('\n')}\n${text || '(sin elementos legibles)'}\n</pantalla>` };
     if (want) {
       out.image = this.screenshot();
       out.text += `\ncaptura adjunta: ${this.norm ? 'escala 0-1000' : `${this.view.iw}x${this.view.ih}`}`;
@@ -188,6 +198,7 @@ export class Desktop {
     const end = performance.now() + ms;
     for (;;) {
       if (this.signal?.aborted) throw new Stopped();
+      if (this.interrupted?.()) throw new Steered();
       if (!win.isWindow(h)) { if (a.gone) break; throw new Error('La ventana se cerró'); }
       const { info, rows, hidden, error } = await this.readRows(h);
       if (hidden) throw new Error('El usuario ha excluido esa app');
@@ -250,6 +261,7 @@ export class Desktop {
 
   guard = () => {
     if (this.signal?.aborted) throw new Stopped();
+    if (this.interrupted?.()) throw new Steered();
     if (this.userAt) throw new Takeover();
   };
 
@@ -330,6 +342,7 @@ export class Desktop {
     let p = await this.point(a);
     if (!p) throw new Error('Falta id o x,y');
     await this.ensureFocus();
+    await this.avoid?.(p);
     let h = win.rootAt(p.x, p.y);
     const asked = await this.authorize(a, { el: p.el, win: this.winCtx(h) });
     if (asked) {
@@ -338,6 +351,7 @@ export class Desktop {
       if (again.el.name !== p.el.name) throw new Error('El elemento cambió mientras se pedía permiso');
       p = again;
       await this.ensureFocus();
+      await this.avoid?.(p);
       h = win.rootAt(p.x, p.y);
     }
     const base = this.currentWindow();
@@ -371,6 +385,8 @@ export class Desktop {
         const to = await this.point(a, 'to_');
         if (!from || !to) throw new Error('drag necesita origen y destino');
         await this.ensureFocus();
+        await this.avoid?.(from);
+        await this.avoid?.(to);
         await this.authorize(a, { el: from.el, to: to.el, win: this.winCtx(win.rootAt(from.x, from.y)) });
         await this.authorize({ do: 'hover' }, { el: to.el, win: this.winCtx(win.rootAt(to.x, to.y)) });
         this.guard();
@@ -418,6 +434,7 @@ export class Desktop {
         const h = await this.ensureFocus();
         const r = win.rect(h);
         const at = p || { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+        await this.avoid?.(at);
         await this.authorize(a, { win: this.winCtx(win.rootAt(at.x, at.y)) });
         this.guard();
         await win.moveTo(at.x, at.y, 0, this.guard);
@@ -514,12 +531,13 @@ export class Desktop {
         if (e.code === 'TAKEOVER') {
           await this.waitForUser(signal);
           log.push(`${i + 1}. ${a.do}: interrumpido, el usuario movió el ratón o tecleó. Mira cómo ha quedado la pantalla y continúa si aún procede.`);
-        } else log.push(`${i + 1}. ${a.do}: ERROR ${e.message}`);
+        } else if (e.code === 'STEERED') log.push(`${i + 1}. ${a.do}: interrumpido, el usuario acaba de decir algo. Haz caso a lo último que ha dicho.`);
+        else log.push(`${i + 1}. ${a.do}: ERROR ${e.message}`);
         if (rest) log.push(`(${rest} acciones siguientes sin ejecutar)`);
         break;
       }
     }
-    const o = await this.observe({ screenshot, settle: true, signal });
+    const o = await this.observe({ screenshot, settle: true, delta: true, signal });
     return { text: `${log.join('\n')}\n${o.text}`, image: o.image };
   }
 

@@ -116,11 +116,18 @@ export async function create({ cfg, tools, dir }) {
       if (image) input.push({ type: 'image', url: `data:image/jpeg;base64,${image.toString('base64')}` });
       try {
         const r = await s.request('turn/start', { threadId: thread, input, effort: cfg.effort || 'low' });
+        if (turn) turn.id = r.turn.id;
         const stop = () => s.request('turn/interrupt', { threadId: thread, turnId: r.turn.id }).catch(() => {});
         if (h.signal.aborted) stop();
         h.signal.addEventListener('abort', stop, { once: true });
         await done;
       } finally { turn = null; }
+    },
+    /** Corrige al modelo mientras piensa, sin esperar a que acabe. */
+    async steer(text) {
+      if (!turn?.id) return false;
+      await s.request('turn/steer', { threadId: thread, expectedTurnId: turn.id, input: [{ type: 'text', text, text_elements: [] }] }, 4000);
+      return true;
     },
     dispose: () => s.kill(),
   };

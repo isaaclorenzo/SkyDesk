@@ -1,43 +1,68 @@
 // Une al usuario, el modelo y el escritorio. Un turno = una petición del usuario hasta que el modelo termina.
-import { randomBytes } from 'node:crypto';
+// En directo no hay turnos: el modelo oye y ve sin parar hasta que el usuario lo detiene.
+import { createHash, randomBytes } from 'node:crypto';
 import { TOOLS } from './tools.js';
 import { systemPrompt } from './prompt.js';
+import { isStop } from '../../renderer/voice.js';
 
 const MAX_CALLS = 80;
+const LIVE = { vision: true };
 
 export class Session {
-  /** @param {{desktop, settings:()=>object, createProvider:(id:string, opts:object)=>Promise<object>, emit:(e)=>void, annotate:(a)=>void, saveMemory:(n:string)=>Promise<void>, confirm:(q)=>Promise<boolean>}} o */
+  /** @param {{desktop, settings:()=>object, createProvider:(id:string, opts:object)=>Promise<object>, createLive:(opts:object)=>Promise<object>, emit:(e)=>void, annotate:(a)=>string, saveMemory:(n:string)=>Promise<void>, confirm:(q)=>Promise<boolean>}} o */
   constructor(o) {
     Object.assign(this, o);
     this.steer = [];
     this.running = false;
+    this.inTool = 0;
     this.nonce = randomBytes(6).toString('hex');
+    this.desktop.interrupted = () => this.steer.length > 0;
   }
+
+  mine(t) { return `<<usuario:${this.nonce}>> ${t}`; }
 
   async submit(text) {
     const t = String(text || '').trim();
     if (!t) return;
+    this.emit({ type: 'user', text: t, steer: this.running });
     if (this.running) {
-      this.steer.push(t);
-      this.emit({ type: 'user', text: t, steer: true });
-      return;
+      if (this.conn && !this.inTool) { this.calls = 0; this.conn.text(this.mine(t)); return; }
+      // Mientras el modelo piensa, algunos aceptan la corrección en el acto. Si está actuando, se corta el lote.
+      if (!this.conn && !this.inTool && await this.provider?.steer?.(this.mine(t)).catch(() => false)) return;
+      if (this.running) { this.steer.push(t); return; }
     }
-    this.emit({ type: 'user', text: t });
+    await this.turn(t);
+  }
+
+  begin() {
     this.running = true;
     this.abort = new AbortController();
-    const { signal } = this.abort;
     this.calls = 0;
-    const t0 = performance.now();
-    this.emit({ type: 'state', state: 'thinking' });
+    this.steer = [];
     this.desktop.onDoubleEsc = () => this.stop();
     this.desktop.watch(true);
+    this.emit({ type: 'state', state: 'thinking' });
+    return this.abort.signal;
+  }
+
+  end() {
+    this.desktop.watch(false);
+    this.running = false;
+    this.steer = [];
+    this.emit({ type: 'state', state: 'idle' });
+  }
+
+  async turn(t) {
+    const signal = this.begin();
+    const t0 = performance.now();
+    const done = (stopped) => this.emit({ type: 'done', stopped, ms: Math.round(performance.now() - t0), calls: this.calls });
     try {
       const provider = await this.getProvider();
       let next = t;
       while (next) {
         const first = await this.desktop.observe({ signal });
         const image = provider.vision ? first.image : undefined;
-        await provider.run({ text: `<<usuario:${this.nonce}>> ${next}\n\n${this.desktop.takeContext()}${first.text}`, image }, {
+        await provider.run({ text: `${this.mine(next)}\n\n${this.desktop.takeContext()}${first.text}`, image }, {
           signal,
           onText: (delta) => { if (!signal.aborted) this.emit({ type: 'text', delta }); },
           callTool: (name, args) => this.callTool(name, args, signal, provider),
@@ -46,37 +71,89 @@ export class Session {
         next = this.steer.splice(0).join('\n'); // lo que llegó cuando el modelo ya cerraba
         if (next) this.emit({ type: 'text-break' });
       }
-      this.emit({ type: 'done', stopped: signal.aborted, ms: Math.round(performance.now() - t0), calls: this.calls });
+      done(signal.aborted);
     } catch (e) {
-      if (signal.aborted) this.emit({ type: 'done', stopped: true, ms: Math.round(performance.now() - t0), calls: this.calls });
+      if (signal.aborted) done(true);
       else {
         this.emit({ type: 'error', message: e.message || String(e) });
         await this.reset();
       }
+    } finally { this.end(); }
+  }
+
+  /** En directo: el micrófono llega por liveAudio() y la pantalla se envía aquí, un fotograma por segundo como mucho. */
+  async live() {
+    if (this.running) throw new Error('SkyDesk está trabajando. Detenlo antes de hablar en directo.');
+    const signal = this.begin();
+    const t0 = performance.now();
+    const s = this.settings();
+    let tool = null;
+    let heard = '';
+    let conn;
+    try {
+      this.desktop.norm = true;
+      conn = await this.createLive({
+        tools: TOOLS,
+        system: systemPrompt({ nonce: this.nonce, coords: 'norm', custom: s.custom, memory: s.memory, live: true }),
+        on: {
+          tool: (name, args, stop) => { tool = stop; return this.callTool(name, args, AbortSignal.any([signal, stop.signal]), LIVE); },
+          text: (delta) => this.emit({ type: 'text', delta }),
+          user: (delta) => {
+            if (!heard) this.calls = 0;
+            heard += delta;
+            this.emit({ type: 'heard', delta });
+            if (isStop(heard)) tool?.abort();
+          },
+          audio: (data, rate) => this.emit({ type: 'live-audio', data, rate }),
+          interrupted: () => { heard = ''; this.emit({ type: 'live-quiet' }); },
+          turn: () => { heard = ''; this.emit({ type: 'text-break' }); if (!signal.aborted) this.emit({ type: 'state', state: 'listening' }); },
+        },
+      });
+      if (signal.aborted) return;
+      this.conn = conn;
+      this.emit({ type: 'live', on: true });
+      this.emit({ type: 'state', state: 'listening' });
+      let last = '';
+      let sentAt = 0;
+      while (!signal.aborted && !conn.closed) {
+        const t = performance.now();
+        const jpeg = await this.desktop.frame().catch(() => null); // un fallo suelto no corta la conversación
+        const hash = jpeg && createHash('md5').update(jpeg).digest('hex');
+        if (jpeg && (hash !== last || t - sentAt > 8000)) { conn.video(jpeg); last = hash; sentAt = t; }
+        await pause(Math.max(50, 1000 - (performance.now() - t)), signal);
+      }
+      if (conn.error && !signal.aborted) throw conn.error;
+    } catch (e) {
+      if (!signal.aborted) this.emit({ type: 'error', message: e.message || String(e) });
     } finally {
-      this.desktop.watch(false);
-      this.running = false;
-      this.steer = [];
-      this.emit({ type: 'state', state: 'idle' });
+      conn?.close();
+      this.conn = null;
+      this.emit({ type: 'live', on: false });
+      this.emit({ type: 'done', live: true, ms: Math.round(performance.now() - t0), calls: this.calls });
+      this.end();
     }
   }
+
+  liveAudio(pcm) { this.conn?.audio(pcm); }
 
   async callTool(name, args, signal, provider = this.provider) {
     if (!this.running || signal?.aborted) return { text: 'Detenido por el usuario.', isError: true };
     if (++this.calls > MAX_CALLS) return { text: `Se alcanzó el límite de ${MAX_CALLS} llamadas en esta petición. No uses más herramientas: resume lo hecho y lo que falta.`, isError: true };
     this.emit({ type: 'state', state: 'acting' });
+    this.callSignal = signal;
+    this.inTool++;
     let r;
     try {
       r = await this.dispatch(name, args || {}, signal);
     } catch (e) {
       r = { text: e.code === 'STOPPED' ? 'Detenido por el usuario.' : `ERROR: ${e.message}`, isError: true };
-    }
-    if (!signal?.aborted) this.emit({ type: 'state', state: 'thinking' });
+    } finally { this.inTool--; }
+    if (!this.abort.signal.aborted) this.emit({ type: 'state', state: 'thinking' });
     if (r.image && !provider?.vision) {
       delete r.image;
       r.text += '\n(Este modelo no acepta imágenes: trabaja solo con la lista de elementos.)';
     }
-    if (this.steer.length) r.text += `\n\n<<usuario:${this.nonce}>> ${this.steer.splice(0).join('\n')}`;
+    if (this.steer.length) r.text += `\n\n${this.mine(this.steer.splice(0).join('\n'))}`;
     return r;
   }
 
@@ -113,14 +190,15 @@ export class Session {
     const s = this.settings();
     const cfg = s.providers[s.provider] || {};
     const key = JSON.stringify([s.provider, cfg.model, cfg.effort, cfg.fast, cfg.baseUrl, s.custom, s.memory]);
-    if (this.provider && this.key === key && !this.provider.dead) return this.provider;
-    await this.reset();
-    const p = await this.createProvider(s.provider, { tools: TOOLS, cfg });
-    this.desktop.norm = p.coords === 'norm';
-    p.system = systemPrompt({ nonce: this.nonce, coords: p.coords, custom: s.custom, memory: s.memory });
-    this.provider = p;
-    this.key = key;
-    return p;
+    if (!this.provider || this.key !== key || this.provider.dead) {
+      await this.reset();
+      const p = await this.createProvider(s.provider, { tools: TOOLS, cfg });
+      p.system = systemPrompt({ nonce: this.nonce, coords: p.coords, custom: s.custom, memory: s.memory });
+      this.provider = p;
+      this.key = key;
+    }
+    this.desktop.norm = this.provider.coords === 'norm';
+    return this.provider;
   }
 
   stop() {
@@ -136,3 +214,9 @@ export class Session {
     await p?.dispose?.();
   }
 }
+
+const pause = (ms, signal) => new Promise((ok) => {
+  const end = () => { clearTimeout(t); signal.removeEventListener('abort', end); ok(); };
+  const t = setTimeout(end, ms);
+  signal.addEventListener('abort', end, { once: true });
+});
