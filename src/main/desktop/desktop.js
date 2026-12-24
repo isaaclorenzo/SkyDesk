@@ -7,7 +7,7 @@ import { Uia } from './uia.js';
 import { toRow, renderTree, diffTree } from './tree.js';
 import { FLAG } from './uia.js';
 import { matchName } from './match.js';
-import { assess } from '../agent/safety.js';
+import { assess, isMedia } from '../agent/safety.js';
 import { Feed } from '../agent/early.js';
 import { findApp, isBrowser, norm } from '../agent/apps.js';
 
@@ -540,6 +540,12 @@ export class Desktop {
       }
       case 'key': {
         const parts = win.parseKeys(a.keys);
+        if (isMedia(a.keys)) {
+          await this.authorize(a, {});
+          this.guard();
+          win.pressKeys(a.keys);
+          return 'ok';
+        }
         const h = await this.ensureFocus();
         await this.authorize({ ...a, keys: parts.join('+') }, { el: await this.focused(), win: this.winCtx(h) });
         await this.ensureFocus();

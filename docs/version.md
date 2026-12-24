@@ -9,6 +9,7 @@ Novedades de la 0.6.0, dedicada a cómo se ve y se maneja:
 - Los errores traen su salida: «Abrir Ajustes» o «Reintentar».
 - Los permisos se contestan también hablando, con «permitir» o «no», o con Esc.
 - Hasta tu primera petición, la caja propone ejemplos.
+- Subir el volumen o pausar la música ya no pide permiso si tienes una consola delante, ni quita el foco a lo que estés haciendo.
 
 Novedades de la 0.5.0:
 

@@ -35,6 +35,11 @@ test('terminales y cuadro Ejecutar', () => {
   assert.equal(kind(assess({ do: 'key', keys: 'win+r' }, { win: web })), 'confirm');
   assert.equal(kind(assess({ do: 'open_app', target: 'Símbolo del sistema' }, {})), 'confirm');
 });
+test('el volumen y la música no dependen de la ventana que haya delante', () => {
+  for (const win of [{ process: 'powershell.exe' }, { process: 'x.exe', elevated: true }, { process: 'electron.exe', own: true }]) assert.equal(assess({ do: 'key', keys: 'volumeup' }, { win }), null);
+  assert.equal(kind(assess({ do: 'key', keys: 'ctrl+volumeup' }, { win: { process: 'powershell.exe' } })), 'confirm');
+  assert.equal(kind(assess({ do: 'key', keys: 'playpause' }, { confirmAll: true })), 'confirm');
+});
 test('enviar con Intro en mensajería', () => {
   const chat = { win: { process: 'WhatsApp.exe', title: 'WhatsApp' } };
   assert.equal(kind(assess({ do: 'key', keys: 'enter' }, chat)), 'confirm');

@@ -24,6 +24,9 @@ const APPS_CONFIRM = /(terminal|powershell|simbolo del sistema|command prompt|re
 
 export const DEFAULT_EXCLUDED = ['keepass.exe', 'keepassxc.exe', '1password.exe', 'bitwarden.exe', 'dashlane.exe', 'lastpass.exe', 'nordpass.exe', 'protonpass.exe'];
 
+/** Teclas del propio Windows: volumen y reproducción. No llegan a ninguna ventana, así que da igual cuál esté delante. */
+export const isMedia = (keys) => /^(volume(up|down|mute)|playpause|nexttrack|prevtrack)$/.test(strip(keys).trim());
+
 export function riskyName(names) {
   for (const n of [].concat(names || [])) {
     const s = strip(n).trim();
@@ -38,6 +41,7 @@ export function riskyName(names) {
  * @param {object} ctx { el:{names,type,password}, win:{title,process,elevated,own}, excluded:[], confirmAll }
  */
 export function assess(a, ctx = {}) {
+  if (a.do === 'key' && isMedia(a.keys) && !a.risk) return ctx.confirmAll ? { confirm: 'cada acción (modo prudente)' } : null;
   const win = ctx.win || {};
   const el = ctx.el || {};
   const names = [el.name, ...(el.names || [])].filter(Boolean);
