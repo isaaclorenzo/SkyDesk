@@ -1,5 +1,13 @@
 **SkyDesk** para Windows 10 y 11 de 64 bits.
 
+Correcciones de la 0.2.1:
+
+- Lo que tecleas dentro de SkyDesk va siempre al campo, aunque vengas de Ajustes o hayas pulsado un botón.
+- Mientras trabaja ya no te quita el teclado a mitad de una frase: espera a que termines.
+- Si otra app usa el atajo, elige uno libre y te dice cuál.
+- Si Google está saturado al transcribir, prueba con otro modelo y, si tampoco puede, transcribe en tu PC.
+- Con la barra de tareas oculta automáticamente, la barra queda un poco más arriba.
+
 Novedades de la 0.2.0:
 
 - Aspecto nuevo: una barra de cristal que se pliega en una insignia mientras te escucha o trabaja.

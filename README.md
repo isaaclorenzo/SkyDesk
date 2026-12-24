@@ -20,7 +20,7 @@ Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la 
 
 ## Manejo
 
-- **Ctrl+Alt+Espacio**: púlsalo para abrir la barra, mantenlo para hablar. Si está trabajando, lo detiene.
+- **Ctrl+Alt+Espacio**: púlsalo para abrir la barra, mantenlo para hablar. Si está trabajando, lo detiene. Si otra app ya lo usa, SkyDesk elige uno libre y te lo dice.
 - **Esc dos veces**, el botón cuadrado o decir «para»: detener.
 - Mientras trabaja, la barra se pliega en una insignia. Púlsala para verlo todo y arrástrala a donde quieras.
 - **Mueve el ratón o teclea**: SkyDesk se aparta y sigue cuando paras.

@@ -34,6 +34,9 @@ const live = await wsServer((m, c) => { google.seen.push(m); google.onMessage(m,
 process.env.SKYDESK_LIVE_URL = live.url;
 
 const fx = await openFixture();
+// Otra app ocupa el atajo de SkyDesk antes de que arranque.
+const busyKey = outsider("$s='[DllImport(\"user32.dll\")] public static extern bool RegisterHotKey(System.IntPtr h,int i,uint m,uint v);'; Add-Type -MemberDefinition $s -Name H -Namespace W; [void][W.H]::RegisterHotKey([IntPtr]::Zero,1,7,0x78); Start-Sleep 110");
+await sleep(4000);
 await import('../../src/main/main.js');
 (async () => {
 const find = (part) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes(part));
@@ -76,6 +79,13 @@ const allow = async (why) => {
 await sleep(600);
 await shot(panel, 'panel-vacio');
 
+await test('si otra app usa el atajo, elige uno libre y lo dice', async () => {
+  const f = path.join(data, 'settings.json');
+  await until(() => JSON.parse(fs.readFileSync(f, 'utf8')).shortcut !== 'Control+Alt+Shift+F9', 'cambiar el atajo');
+  assert.match(await log(), /Otra app ya usa .*Para abrir SkyDesk pulsa Ctrl/);
+  busyKey.kill();
+  await js("document.getElementById('new').click()");
+});
 await test('se escribe nada más abrir, sin pulsar en el campo', async () => {
   panel.focus();
   await hand(null, 'hola');
@@ -278,6 +288,21 @@ await test('ajustes: carga, muestra el proveedor y guarda', async () => {
   await until(() => JSON.parse(fs.readFileSync(path.join(data, 'settings.json'))).confirmAll === true, 'guardar');
   await js("sky.invoke('key','gemini','clave-de-prueba')", w);
   assert.ok(!fs.readFileSync(path.join(data, 'secrets.json'), 'utf8').includes('clave-de-prueba'));
+});
+await test('si Google está saturado al transcribir, prueba con otro modelo', async () => {
+  const real = globalThis.fetch;
+  const used = [];
+  const model = (name) => ({ name: `models/${name}`, displayName: name, supportedGenerationMethods: ['generateContent'] });
+  globalThis.fetch = async (u, o) => {
+    if (!String(u).includes('generativelanguage')) return real(u, o);
+    if (String(u).includes('/models?')) return Response.json({ models: [model('gemini-3.8-flash'), model('gemini-otro-flash')] });
+    used.push(/models\/([^:]+)/.exec(u)[1]);
+    return used.at(-1) === 'gemini-otro-flash' ? Response.json({ candidates: [{ content: { parts: [{ text: 'hola' }] } }] }) : Response.json({ error: { message: 'high demand' } }, { status: 503 });
+  };
+  try {
+    assert.equal(await js("sky.invoke('transcribe', new Uint8Array([1, 2, 3]))"), 'hola');
+    assert.deepEqual(used, ['gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-otro-flash']);
+  } finally { globalThis.fetch = real; }
 });
 await test('en directo: oye, ve, actúa, contesta y se detiene', async () => {
   const before = fx.state().saved;
