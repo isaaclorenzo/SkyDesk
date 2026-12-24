@@ -39,12 +39,13 @@ function Read-Tree($req) {
   $rows = [System.Collections.ArrayList]::new()
   $seen = @{}
   $truncated = $false
+  $failure = $null
   foreach ($hwnd in $req.hwnds) {
     $scope = $cr.Activate()
     try {
       $root = $AE::FromHandle([IntPtr][long]$hwnd)
       $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $visible)
-    } catch { continue } finally { $scope.Dispose() }
+    } catch { $failure = $_; continue } finally { $scope.Dispose() }
     foreach ($el in $all) {
       if ($rows.Count -ge $req.max) { $truncated = $true; break }
       $c = $el.Cached
@@ -81,6 +82,7 @@ function Read-Tree($req) {
       [void]$rows.Add(@([int]$id, $type, $name, $value, [int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height, $flags, $state))
     }
   }
+  if ($failure -and $rows.Count -eq 0) { throw $failure }
   # Forget elements that are no longer on screen so a stale id fails instead of hitting something else.
   $keep = @{}
   foreach ($id in $seen.Values) { $keep[[int]$id] = $script:byId[[int]$id] }

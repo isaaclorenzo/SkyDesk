@@ -30,7 +30,7 @@ const d = new Desktop({
 const signal = () => new AbortController().signal;
 const id = (name, type) => { const r = [...d.rows.values()].find((x) => x.name === name && (!type || x.type === type)); assert.ok(r, `no veo ${name}`); return r.id; };
 const act = async (...actions) => { d.watch(true); try { const r = await d.act({ actions }, signal()); console.log(r.text.split('<pantalla>')[0].trim().replace(/^/gm, '     ')); return r; } finally { d.watch(false); } };
-const focus = async () => { assert.ok((await d.act({ actions: [{ do: 'focus_window', target: 'SkyDesk Fixture' }] }, signal())).text.includes('ok')); };
+const focus = async () => { const { text } = await d.act({ actions: [{ do: 'focus_window', target: 'SkyDesk Fixture' }] }, signal()); assert.ok(text.includes(': ok'), text); };
 
 await test('ve la ventana y sus controles', async () => {
   await focus();

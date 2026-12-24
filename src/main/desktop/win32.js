@@ -96,9 +96,14 @@ export function processInfo(pid) {
   return v;
 }
 
+// Windows solo impide controlar ventanas con más privilegios que los nuestros.
+let selfElevated;
+const outranks = (elevated) => elevated && !(selfElevated ??= processInfo(process.pid).elevated);
+
 export function windowInfo(h) {
   const pid = pidOf(h);
-  return { hwnd: h, pid, title: title(h), cls: className(h), rect: rect(h), ...processInfo(pid), process: processInfo(pid).name };
+  const p = processInfo(pid);
+  return { hwnd: h, pid, title: title(h), cls: className(h), rect: rect(h), process: p.name, elevated: outranks(p.elevated) };
 }
 
 export function listWindows({ all = false } = {}) {
