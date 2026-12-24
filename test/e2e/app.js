@@ -1,5 +1,5 @@
 // Arranca SkyDesk completo con un modelo simulado y maneja la ventana de prueba de principio a fin.
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, screen } from 'electron';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +9,12 @@ import { wsServer } from '../ws.js';
 
 setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 120000);
 let diagnose;
-const { test, finish } = runner('App completa', () => diagnose());
+const run = runner('App completa', () => diagnose());
+const { finish } = run;
+// Con --escala solo se prueba la barra: el resto usa posiciones pensadas para el 100 %.
+const scale = /--escala=([\d.]+)/.exec(process.argv.join(' '))?.[1];
+if (scale) app.commandLine.appendSwitch('force-device-scale-factor', scale);
+const test = (title, fn) => (scale && !/escrib|consola/.test(title) ? null : run.test(title, fn));
 const report = async (log, sky, idle) => {
   console.log(`--- panel\n${await log()}\n--- último mensaje al modelo\n${JSON.stringify(seen.at(-1)?.messages.at(-1), (k, v) => (typeof v === 'string' ? v.slice(0, 3000) : v), 1).replaceAll('\\n', '\n')}`);
   await sky('stop');
@@ -55,7 +60,7 @@ diagnose = () => report(log, (c) => js(`sky.invoke('${c}')`), idle);
 const hand = async (el, text, pause = 300) => {
   const c = await js(`(()=>{const r=document.getElementById('${el}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
   const b = panel.getBounds();
-  const [x, y] = [Math.round(b.x + c[0]), Math.round(b.y + c[1])];
+  const { x, y } = screen.dipToScreenPoint({ x: Math.round(b.x + c[0]), y: Math.round(b.y + c[1]) });
   const p = outsider(`$s='[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);'; Add-Type -MemberDefinition $s -Name M -Namespace W; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ${x}, ${y}; [W.M]::mouse_event(1,1,0,0,0); [W.M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 40; [W.M]::mouse_event(4,0,0,0,0); Start-Sleep -Milliseconds ${pause}; [System.Windows.Forms.SendKeys]::SendWait('${text}')`);
   await new Promise((ok) => p.once('exit', ok));
   await sleep(200);
@@ -157,14 +162,17 @@ await test('al actuar se pliega en la insignia; al pulsarla se abre y se corrige
   assert.equal(fx.state().saved, before);
 });
 await test('mientras trabaja se puede abrir la insignia y escribir sin prisa', async () => {
-  script = [{ name: 'act', args: (id) => ({ actions: Array.from({ length: 24 }, (_, i) => (i % 2 ? { do: 'wait', amount: 300 } : { do: 'click', id: id('Activar') })) }) }, 'Vale.'];
+  // Como un modelo real: muchas tandas cortas, y cada una vuelve a poner delante la ventana en la que trabaja.
+  script = [...Array.from({ length: 14 }, () => ({ name: 'act', args: (id) => ({ actions: [{ do: 'click', id: id('Activar') }, { do: 'wait', amount: 400 }] }) })), 'Vale.'];
   await ask('Trabaja un rato');
   await until(async () => (await mode()) === 'mini', 'plegarse');
   await sleep(400);
   const name = fx.state().name;
   await hand('orb', 'mejor otra cosa', 2600);
+  console.log(`     estado ${await state()}, escrito «${await typed()}», foco en la barra: ${panel.isFocused()}`);
   assert.equal(await typed(), 'mejor otra cosa');
   assert.equal(fx.state().name, name);
+  script = ['Vale.'];
   await js("document.getElementById('bar').requestSubmit()");
   await idle();
   assert.match(seen.at(-1).messages.at(-1).content, />> mejor otra cosa/);
