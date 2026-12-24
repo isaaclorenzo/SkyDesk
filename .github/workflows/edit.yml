@@ -1,10 +1,13 @@
 name: Editar
-# Aplica una lista de cambios { path, old, new } y lanza las pruebas. Solo pueden usarlo quienes tienen permiso de escritura.
+# Aplica cambios de texto dentro de GitHub y lanza las pruebas. Solo lo pueden usar quienes tienen permiso de escritura.
+# Formato:  @@@ ruta           seguido de uno o más bloques <<<<<<< viejo ======= nuevo >>>>>>>
+#           @@@ ruta nuevo     seguido del contenido completo del archivo
+#           @@@ ruta borrar
 on:
   workflow_dispatch:
     inputs:
       message: { description: Mensaje del commit, required: true }
-      edits: { description: JSON con los cambios, required: true }
+      edits: { description: Cambios, required: true }
       then: { description: Flujo que se lanza después, default: ci.yml }
 permissions:
   contents: write
@@ -23,17 +26,31 @@ jobs:
           cat > "$RUNNER_TEMP/a.cjs" <<'E'
           const fs = require('fs');
           const path = require('path');
-          for (const [i, e] of JSON.parse(process.env.EDITS).entries()) {
-            if (path.isAbsolute(e.path) || e.path.split('/').includes('..')) throw new Error('ruta no válida');
-            if (e.old === undefined) { fs.mkdirSync(path.dirname(e.path), { recursive: true }); fs.writeFileSync(e.path, e.new); continue; }
-            const s = fs.readFileSync(e.path, 'utf8');
-            const n = s.split(e.old).length - 1;
-            if (n !== 1) throw new Error(`cambio ${i} en ${e.path}: aparece ${n} veces: ${e.old.slice(0, 80)}`);
-            fs.writeFileSync(e.path, s.replace(e.old, () => e.new));
+          const bad = [];
+          for (const part of ('\n' + process.env.EDITS.replace(/\r/g, '')).split('\n@@@ ').slice(1)) {
+            const cut = part.indexOf('\n') < 0 ? part.length : part.indexOf('\n');
+            const [file, mode] = part.slice(0, cut).trim().split(/\s+/);
+            const body = part.slice(cut + 1);
+            if (path.isAbsolute(file) || file.split('/').includes('..')) throw new Error('ruta no válida');
+            if (mode === 'borrar') { fs.rmSync(file); continue; }
+            if (mode === 'nuevo') { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, body.replace(/\n*$/, '\n')); continue; }
+            let s = fs.readFileSync(file, 'utf8');
+            for (const b of ('\n' + body).split('\n<<<<<<<\n').slice(1)) {
+              const m = b.indexOf('\n=======\n');
+              const e = ('\n' + b.slice(m + 9)).indexOf('\n>>>>>>>');
+              const old = b.slice(0, m);
+              const neu = e <= 0 ? '' : b.slice(m + 9, m + 9 + e - 1);
+              const n = s.split(old).length - 1;
+              if (m < 0 || n !== 1) { bad.push(`${file}: ${n} coincidencias: ${old.slice(0, 100)}`); continue; }
+              s = s.replace(old, () => neu);
+            }
+            fs.writeFileSync(file, s);
           }
+          if (bad.length) { console.log(bad.join('\n')); process.exit(1); }
           E
           node "$RUNNER_TEMP/a.cjs"
-          git ls-files -mo --exclude-standard | grep -E '\.(js|cjs)$' | xargs -r -n1 node --check
+          git ls-files -mo --exclude-standard | grep -E '\.(js|cjs)$' | xargs -r -n1 sh -c 'test ! -f "$0" || node --check "$0"'
+          git diff --stat
       - name: Guardar
         env:
           MESSAGE: ${{ inputs.message }}
@@ -43,6 +60,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "$MESSAGE" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
-          git push
-          if [ -n "$THEN" ]; then gh workflow run "$THEN" --ref main; fi
+          git commit -q -m "$MESSAGE" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+          git push -q
+          for w in $THEN; do gh workflow run "$w" --ref main; done
