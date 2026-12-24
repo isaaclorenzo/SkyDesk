@@ -38,7 +38,7 @@ jobs:
         shell: powershell
         run: |
           $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject $env:PUBLISHER -CertStoreLocation Cert:\CurrentUser\My
-          Export-Certificate $c -FilePath "$env:RUNNER_TEMP\t.cer" | Out-Null
+          Export-Certificate -Cert $c -FilePath "$env:RUNNER_TEMP\t.cer" | Out-Null
           Import-Certificate "$env:RUNNER_TEMP\t.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
           Import-Certificate "$env:RUNNER_TEMP\t.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
           $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Select-Object -Last 1
