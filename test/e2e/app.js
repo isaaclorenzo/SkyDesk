@@ -31,7 +31,12 @@ const js = (code, w = panel) => w.webContents.executeJavaScript(code);
 const errors = [];
 panel.webContents.on('console-message', (e) => { if (e.level === 'error') errors.push(e.message); });
 const shot = async (w, name) => fs.writeFileSync(path.join(OUT, `${name}.png`), (await w.webContents.capturePage()).toPNG());
-const ask = (t) => js(`{const i=document.getElementById('input');i.value=${JSON.stringify(t)};i.dispatchEvent(new Event('input'));document.getElementById('bar').requestSubmit()}`);
+const asked = () => js("document.querySelectorAll('.msg.user').length");
+const ask = async (t) => {
+  const n = await asked();
+  await js(`{const i=document.getElementById('input');i.value=${JSON.stringify(t)};i.dispatchEvent(new Event('input'));document.getElementById('bar').requestSubmit()}`);
+  await until(async () => (await asked()) > n, 'recibir la petición');
+};
 const state = () => js("document.getElementById('card').dataset.state");
 const log = () => js("document.getElementById('log').innerText");
 const idle = () => until(async () => (await state()) === 'idle', 'terminar', 30000);
@@ -47,7 +52,6 @@ await shot(panel, 'panel-vacio');
 await test('petición completa: rellena, guarda y contesta', async () => {
   script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'set_text', id: id('Nombre'), text: 'Lucía' }, { do: 'click', id: id('Guardar') }] }) }, 'He rellenado el nombre y lo he guardado.'];
   await ask('Pon Lucía como nombre y guarda');
-  await until(async () => (await state()) !== 'idle', 'empezar');
   await allow('terminal'); // la ventana de prueba pertenece a powershell.exe
   await fx.is('name', 'Lucía');
   await fx.is('saved', 1);
@@ -99,7 +103,7 @@ await test('anotaciones sobre la pantalla', async () => {
   await ask('Enséñame dónde se guarda');
   await idle();
   const o = find('overlay.html');
-  assert.equal(await js("document.querySelectorAll('.box, svg.mark').length", o), 2);
+  await until(async () => (await js("document.querySelectorAll('.box, svg.mark').length", o)) === 2, 'ver las dos anotaciones');
   await shot(o, 'superposicion');
 });
 await test('guía paso a paso y lectura de textos', async () => {

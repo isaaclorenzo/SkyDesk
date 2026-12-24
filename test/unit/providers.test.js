@@ -19,7 +19,7 @@ test('MCP: rechaza sin token, con otro Host o desde una web', async () => {
   assert.equal((await go({ Authorization: 'Bearer mal' })).status, 401);
   assert.equal((await go({ Authorization: `Bearer ${m.token}`, Origin: 'https://malo.com' })).status, 401);
   const r = await (await go({ Authorization: `Bearer ${m.token}` })).json();
-  assert.deepEqual(r.result.tools.map((t) => t.name), ['act', 'look', 'annotate', 'remember']);
+  assert.deepEqual(r.result.tools.map((t) => t.name), ['act', 'look', 'read', 'annotate', 'remember']);
   m.stop();
 });
 test('MCP: ejecuta herramientas y devuelve imagen', async () => {

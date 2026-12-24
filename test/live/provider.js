@@ -11,7 +11,7 @@ import { McpServer } from '../../src/main/mcp-server.js';
 
 const [, , id, model] = process.argv;
 const defaults = { codex: 'gpt-6.1-terra', claude: 'claude-haiku-5-5', opencode: 'opencode/mimo-v2.6-flash-free' };
-const cfg = { model: model || defaults[id], effort: id === 'codex' ? 'low' : '' };
+const cfg = { bin: process.env.SKYDESK_BIN, model: model || defaults[id], effort: id === 'codex' ? 'low' : '' };
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skydesk-live-'));
 const t0 = performance.now();
 const at = () => `${((performance.now() - t0) / 1000).toFixed(1)}s`;

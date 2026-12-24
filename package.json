@@ -10,7 +10,8 @@
   "scripts": {
     "postinstall": "install-electron && node scripts/vendor.js",
     "start": "electron .",
-    "test": "node --test \"test/unit/*.test.js\"",
+    "test": "node --test --test-force-exit \"test/unit/*.test.js\"",
+    "test:claude": "node test/e2e/claude.js",
     "test:desktop": "electron test/e2e/desktop.js",
     "test:app": "electron test/e2e/app.js",
     "test:voice": "electron test/e2e/voice.js",

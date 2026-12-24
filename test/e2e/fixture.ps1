@@ -6,7 +6,7 @@ $f = New-Object System.Windows.Forms.Form
 $f.Text = 'SkyDesk Fixture'; $f.StartPosition = 'Manual'; $f.Location = '80,60'; $f.ClientSize = '520,420'
 $s = @{ name = ''; notes = ''; password = 'hunter2'; saved = 0; sent = 0; check = $false; double = 0; context = 0; tail = 0 }
 function Save { [IO.File]::WriteAllText("$State.tmp", ($s | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false)); Move-Item -Force "$State.tmp" $State }
-function Add($type, $name, $x, $y, $w, $h, $text) { $c = New-Object "System.Windows.Forms.$type"; $c.AccessibleName = $name; $c.SetBounds($x, $y, $w, $h); if ($text) { $c.Text = $text }; $f.Controls.Add($c); return $c }
+function Add($type, $name, $x, $y, $w, $h, $text) { $c = New-Object "System.Windows.Forms.$type"; if ($name) { $c.AccessibleName = $name }; $c.SetBounds($x, $y, $w, $h); if ($text) { $c.Text = $text }; $f.Controls.Add($c); return $c }
 $name = Add 'TextBox' 'Nombre' 20 20 220 24
 $name.Add_TextChanged({ $s.name = $name.Text; Save })
 $notes = Add 'TextBox' 'Notas' 20 60 0 0
