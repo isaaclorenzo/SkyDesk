@@ -14,19 +14,22 @@
     <label class="check"><input type="checkbox" data-key="confirmAll"><span>Pedir permiso antes de cada acción<small>Si está apagado, solo pregunta al enviar, borrar, comprar, instalar o similar.</small></span></label>
     <label class="check"><input type="checkbox" data-key="autoScreenshot"><span>Enviar una captura cuando la app no se deja leer<small>Las contraseñas y las apps excluidas salen tapadas en negro.</small></span></label>
     <label class="field"><span>Apps que no puede ver ni tocar<small>Un programa por línea, por ejemplo keepass.exe</small></span><textarea data-key="excluded" data-list rows="5" spellcheck="false"></textarea></label>
+    <label class="field"><span>Textos sobre la pantalla<small>También puedes pedírselo: «pon los textos en amarillo».</small></span><span class="caps"><label>Letra <input type="color" data-key="captionText"></label><label>Fondo <input type="color" data-key="captionBack"></label><select data-key="captionSize" aria-label="Tamaño"><option value="small">Pequeños</option><option value="normal">Normales</option><option value="large">Grandes</option></select></span></label>
     <label class="field"><span>Instrucciones propias</span><textarea data-key="custom" rows="4" placeholder="Por ejemplo: usa siempre Edge y guarda los documentos en Descargas"></textarea></label>
     <label class="field"><span>Lo que recuerda de ti<small>Una preferencia por línea. Borra lo que no quieras.</small></span><textarea data-key="memory" data-list rows="4"></textarea></label>
   </section>
   <section aria-labelledby="h-voz">
     <h2 id="h-voz">Voz</h2>
-    <label class="field"><span>Quién te transcribe</span><select data-key="stt"><option value="local">Este PC (privado y gratis)</option><option value="gemini">Google AI Studio (con tu clave)</option></select></label>
+    <label class="field"><span>Cómo hablas con SkyDesk</span><select data-key="voiceMode"><option value="turns">Por frases, con la IA que has elegido</option><option value="live">En directo, con Gemini</option></select></label>
+    <p class="hint">En directo te oye y ve la pantalla sin parar, empieza a actuar mientras hablas y puedes interrumpirlo. Usa tu clave gratuita de Google AI Studio, y en el nivel gratuito Google puede revisar lo que recibe. Las contraseñas y las apps excluidas salen tapadas.</p>
+    <label class="field"><span>Quién te transcribe<small>Solo al hablar por frases.</small></span><select data-key="stt"><option value="local">Este PC (privado y gratis)</option><option value="gemini">Google AI Studio (con tu clave)</option></select></label>
     <label class="field"><span>Modelo de voz local</span><select data-key="sttModel"><option value="onnx-community/whisper-base">Ligero, unos 150 MB</option><option value="onnx-community/whisper-small">Equilibrado, unos 300 MB</option><option value="onnx-community/whisper-large-v3-turbo">Preciso, unos 760 MB</option></select></label>
     <label class="field"><span>Idioma</span><select data-key="language"><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option><option value="fr">Francés</option><option value="it">Italiano</option><option value="de">Alemán</option></select></label>
     <label class="check"><input type="checkbox" data-key="speak"><span>Leer las respuestas en voz alta</span></label>
   </section>
   <section aria-labelledby="h-key">
     <h2 id="h-key">Atajo e inicio</h2>
-    <label class="field"><span>Abrir SkyDesk<small>Púlsalo para abrir. Mantenlo pulsado para hablar.</small></span><input id="shortcut" readonly aria-describedby="msg"></label>
+    <label class="field"><span>Abrir SkyDesk<small>Púlsalo para abrir, o para detenerlo si está trabajando. Mantenlo pulsado para hablar.</small></span><input id="shortcut" readonly aria-describedby="msg"></label>
     <label class="check"><input type="checkbox" data-key="autostart"><span>Abrir SkyDesk al iniciar sesión en Windows<small>Se queda junto al reloj, sin mostrar la barra.</small></span></label>
   </section>
   <p id="msg" role="status"></p>

@@ -117,7 +117,8 @@ export class Session {
       let sentAt = 0;
       while (!signal.aborted && !conn.closed) {
         const t = performance.now();
-        const jpeg = await this.desktop.frame().catch(() => null); // un fallo suelto no corta la conversación
+        // Mientras actúa no hace falta: el resultado de la acción ya lleva la pantalla. Un fallo suelto no corta la conversación.
+        const jpeg = this.inTool ? null : await this.desktop.frame().catch(() => null);
         const hash = jpeg && createHash('md5').update(jpeg).digest('hex');
         if (jpeg && (hash !== last || t - sentAt > 8000)) { conn.video(jpeg); last = hash; sentAt = t; }
         await pause(Math.max(50, 1000 - (performance.now() - t)), signal);

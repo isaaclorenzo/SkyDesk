@@ -24,6 +24,7 @@ export const DEFAULTS = {
   stt: 'local',
   sttModel: 'onnx-community/whisper-small',
   language: 'es',
+  voiceMode: 'turns',
   liveModel: 'gemini-live-1',
   captionText: '#ffffff',
   captionBack: '#101a2c',

@@ -1,5 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-<rect x="8" y="8" width="240" height="240" rx="56" fill="#14233a"/>
-<path d="M8 160h240v32a56 56 0 0 1-56 56H64a56 56 0 0 1-56-56z" fill="#ff8a4c"/>
-<path d="M92 52l84 80-37 4 21 43-20 10-21-44-27 26z" fill="#fff" stroke="#14233a" stroke-width="10" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6ebff"/><stop offset=".5" stop-color="#5ea3ff"/><stop offset="1" stop-color="#7f6dff"/></linearGradient>
+<radialGradient id="dawn" cx=".5" cy="1.02" r=".62"><stop offset="0" stop-color="#ffc48c"/><stop offset=".45" stop-color="#ff9a6b" stop-opacity=".6"/><stop offset="1" stop-color="#ff9a6b" stop-opacity="0"/></radialGradient>
+</defs>
+<path d="M32 2C54 2 62 10 62 32S54 62 32 62 2 54 2 32 10 2 32 2Z" fill="url(#sky)"/>
+<path d="M32 2C54 2 62 10 62 32S54 62 32 62 2 54 2 32 10 2 32 2Z" fill="url(#dawn)"/>
+<path d="M4.500 45Q32 36 59.500 45" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.500"/>
+<path d="M23 13l21 20-9.250 1 5.250 10.750-5 2.500-5.250-11-6.750 6.500z" fill="#fff" stroke="#14233a" stroke-width="3" stroke-linejoin="round"/>
 </svg>

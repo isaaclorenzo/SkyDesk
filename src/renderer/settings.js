@@ -98,7 +98,10 @@ if (s.store) $('[data-key=autostart]').closest('label').remove();
 for (const n of document.querySelectorAll('[data-key]')) {
   const k = n.dataset.key;
   if (n.type === 'checkbox') n.checked = s[k]; else n.value = 'list' in n.dataset ? s[k].join('\n') : s[k];
-  n.onchange = () => save({ [k]: n.type === 'checkbox' ? n.checked : 'list' in n.dataset ? n.value.split('\n') : n.value });
+  n.onchange = async () => {
+    await save({ [k]: n.type === 'checkbox' ? n.checked : 'list' in n.dataset ? n.value.split('\n') : n.value });
+    if (k === 'voiceMode' && n.value === 'live' && !s.hasKey.gemini) say('Falta la clave: elige Google AI Studio arriba, pégala y vuelve a elegir tu IA si usas otra.');
+  };
 }
 
 const sc = $('#shortcut');

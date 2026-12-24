@@ -1,4 +1,5 @@
 // Micrófono → detección de voz → transcripción, y lectura en voz alta con las voces de Windows.
+// En directo no se transcribe aquí: el sonido va y viene tal cual.
 const RATE = 16000;
 const FRAME = 512; // 32 ms
 
@@ -9,12 +10,51 @@ export class Voice {
     this.holding = false;
     this.floor = 0.004;
     this.queue = Promise.resolve();
+    this.playing = new Set();
   }
 
   configure(s) {
     if (s.sttModel !== this.settings.sttModel) { this.worker?.terminate(); this.worker = null; }
     this.settings = s;
-    if (!s.speak) this.quiet();
+    if (!s.speak) { this.quiet(); this.hush(); }
+  }
+
+  // ---------- En directo ----------
+  async live(on) {
+    this.streaming = on;
+    this.pending = null;
+    if (!on) { this.hush(); this.close(); return; }
+    this.quiet();
+    if (this.listening) { this.listening = false; this.onListening(false); }
+    try {
+      await this.open();
+      if (!this.streaming) this.close();
+    } catch (e) { this.fail(e); sky.invoke('stop'); }
+  }
+
+  /** Reproduce la voz que llega a trozos, uno detrás de otro. */
+  play(data, rate) {
+    if (!this.settings.speak) return;
+    const raw = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const pcm = new Int16Array(raw.buffer, 0, raw.length >> 1);
+    if (!pcm.length) return;
+    this.out ||= new AudioContext();
+    const b = this.out.createBuffer(1, pcm.length, rate);
+    b.getChannelData(0).set(Float32Array.from(pcm, (v) => v / 32768));
+    const s = this.out.createBufferSource();
+    s.buffer = b;
+    s.connect(this.out.destination);
+    this.at = Math.max(this.at || 0, this.out.currentTime + 0.05);
+    s.start(this.at);
+    this.at += b.duration;
+    this.playing.add(s);
+    s.onended = () => this.playing.delete(s);
+  }
+
+  hush() {
+    for (const s of this.playing) s.stop();
+    this.playing.clear();
+    this.at = 0;
   }
 
   // ---------- Escuchar ----------
@@ -70,7 +110,7 @@ export class Voice {
   }
 
   fail(e) {
-    this.listening = this.holding = false;
+    this.listening = this.holding = this.streaming = false;
     this.onListening(false);
     this.close();
     this.onStatus('');
@@ -82,6 +122,13 @@ export class Voice {
     for (const v of f) sum += v * v;
     const rms = Math.sqrt(sum / f.length);
     this.onLevel(Math.min(1, rms * 9));
+    if (this.streaming) {
+      if (!this.pending) { this.pending = f; return; }
+      const pcm = Int16Array.from([...this.pending, ...f], (v) => Math.max(-1, Math.min(1, v)) * 32767);
+      this.pending = null;
+      this.onFrame(new Uint8Array(pcm.buffer));
+      return;
+    }
     if (this.holding) { if (this.clip?.length < 60 * RATE / FRAME) this.clip.push(f); return; }
     if (!this.listening || speechSynthesis.speaking) { this.clip = null; this.pre = []; return; }
     // El umbral sigue al ruido de fondo de la habitación.
