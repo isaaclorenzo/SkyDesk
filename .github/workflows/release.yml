@@ -34,6 +34,11 @@ jobs:
             Export-PfxCertificate $c -FilePath "$env:RUNNER_TEMP\s.pfx" -Password (ConvertTo-SecureString $pass -AsPlainText -Force) | Out-Null
             "CSC_LINK=$env:RUNNER_TEMP\s.pfx" >> $env:GITHUB_ENV; "CSC_KEY_PASSWORD=$pass" >> $env:GITHUB_ENV
           }
+      # La herramienta de firma que trae electron-builder no sabe firmar MSIX: se usa la del SDK de Windows.
+      - shell: pwsh
+        run: |
+          $tool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          "SIGNTOOL_PATH=$($tool.FullName)" >> $env:GITHUB_ENV
       - run: scripts/tiles.ps1
         shell: pwsh
       - run: npx electron-builder --win nsis appx --publish never "-c.appx.identityName=isaaclorenzo.SkyDesk" "-c.appx.publisherDisplayName=isaaclorenzo"
