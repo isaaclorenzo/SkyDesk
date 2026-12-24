@@ -50,6 +50,10 @@ jobs:
           E
           node "$RUNNER_TEMP/a.cjs"
           git ls-files -mo --exclude-standard | grep -E '\.(js|cjs)$' | xargs -r -n1 sh -c 'test ! -f "$0" || node --check "$0"'
+          if ! git diff --quiet -- build/icon.svg; then
+            command -v rsvg-convert || { sudo apt-get update -qq; sudo apt-get install -y -qq librsvg2-bin; }
+            rsvg-convert -w 256 -h 256 build/icon.svg -o build/icon.png
+          fi
           git diff --stat
       - name: Guardar
         env:
