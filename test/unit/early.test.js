@@ -57,6 +57,26 @@ test('se actúa mientras el modelo escribe, y el lote no se repite al llegar ent
   assert.deepEqual([acts, did], [1, ['uno', 'dos']]);
   assert.equal(m.events.at(-1).state, 'idle');
 });
+test('una llamada mal escrita no se mezcla con la siguiente', async () => {
+  const did = [];
+  const act = async (args, _s, feed) => { for (const a of feed ? [] : args.actions) did.push(a.do); for (let a; feed && (a = await feed.next());) { did.push(a.do); await tick(); } return { text: 'ok' }; };
+  let m = make(async (h) => { // la segunda también se adelanta
+    h.onAct(1, '{"actions":[{"do":"uno"},{"do":');
+    await tick();
+    h.onAct(2, '{"actions":[{"do":"dos"},');
+    await h.callTool('act', { actions: [{ do: 'dos' }, { do: 'tres' }] });
+  }, act);
+  await m.s.submit('x');
+  assert.deepEqual(did.splice(0), ['uno', 'dos', 'tres']);
+  m = make(async (h) => { // la segunda llega entera, sin avisar antes
+    h.onAct(1, '{"actions":[{"do":"uno"},{"do":');
+    await tick();
+    await h.callTool('act', { actions: [{ do: 'dos' }, { do: 'tres' }] });
+  }, act);
+  await m.s.submit('x');
+  assert.deepEqual(did, ['uno', 'dos', 'tres']);
+  assert.equal(m.s.inTool, 0);
+});
 test('si el turno acaba sin la llamada entera, lo adelantado se cierra y no queda nada colgado', async () => {
   const did = [];
   const m = make(async (h) => { h.onAct(1, '{"actions":[{"do":"uno"},{"do":'); await tick(); }, async (_a, _s, feed) => { for (let a; (a = await feed.next());) did.push(a.do); return { text: '' }; });

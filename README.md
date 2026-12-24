@@ -51,7 +51,7 @@ Medido el 24 de diciembre de 2026:
 
 | | Tiempo |
 |---|---|
-| Gemini 3.8 Live, de la petición escrita a la primera acción (6 tareas, clave gratuita real) | 0,3–0,7 s |
+| Gemini 3.8 Live, de la petición escrita a la primera acción o palabra (6 tareas, clave gratuita real) | 0,3–0,7 s |
 | Gemini en directo, desde que acabas de hablar hasta la primera acción | 1 s |
 | Claude Code ya preparado, sin contar el modelo | 34 ms |
 | Mirar la ventana activa | 55 ms |

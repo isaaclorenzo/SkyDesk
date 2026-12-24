@@ -45,6 +45,9 @@ export class Feed {
     this.wake?.();
   }
 
+  /** Si esta llamada es la que se estaba adelantando. Se compara solo qué se hace: el programa intermedio puede retocar los datos. */
+  matches(args) { return this.items.slice(0, this.taken).every((a, i) => a.do === args?.actions?.[i]?.do); }
+
   /** Ha llegado la llamada entera (args), o el turno se ha cortado (sin args). */
   close(args) {
     if (this.closed) return;

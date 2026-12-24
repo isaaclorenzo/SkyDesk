@@ -179,9 +179,16 @@ export class Session {
    */
   early(n, delta, signal) {
     if (!this.running || signal.aborted || this.closing || this.steer.length || n <= this.acts) return;
+    // La llamada anterior no llegó a hacerse (salió mal escrita): lo suyo se cierra y esta espera a que acabe.
+    let before;
+    if (this.ahead && this.ahead.n !== n) {
+      before = this.ahead.result;
+      this.ahead.feed.close();
+      this.ahead = null;
+    }
     if (!this.ahead) {
       const feed = new Feed();
-      this.ahead = { feed };
+      this.ahead = { feed, n, before };
       signal.addEventListener('abort', () => feed.close(), { once: true });
     }
     const { feed } = this.ahead;
@@ -190,7 +197,7 @@ export class Session {
     this.emit({ type: 'state', state: 'acting' });
     this.callSignal = signal;
     this.inTool++;
-    this.ahead.result = this.desktop.act({}, signal, feed).finally(() => { this.inTool--; });
+    this.ahead.result = Promise.resolve(this.ahead.before).catch(() => {}).then(() => this.desktop.act({}, signal, feed)).finally(() => { this.inTool--; });
     this.ahead.result.catch(() => {});
   }
 
@@ -204,7 +211,12 @@ export class Session {
     let r;
     try {
       let ahead;
-      if (name === 'act') { this.acts++; ahead = this.ahead; this.ahead = null; }
+      if (name === 'act') {
+        this.acts++;
+        if (this.ahead && !this.ahead.feed.matches(args)) await this.drop();
+        ahead = this.ahead;
+        this.ahead = null;
+      }
       ahead?.feed.close(args || {});
       r = await (ahead?.result || this.dispatch(name, args || {}, signal));
     } catch (e) {
