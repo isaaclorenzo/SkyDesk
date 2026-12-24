@@ -33,6 +33,7 @@ process.env.SKYDESK_DATA = data;
 
 const fx = await openFixture();
 await import('../../src/main/main.js');
+(async () => {
 const find = (part) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes(part));
 const panel = await until(() => { const w = find('panel.html'); return w?.isVisible() && !w.webContents.isLoading() && w; }, 'panel visible', 25000);
 const js = (code, w = panel) => w.webContents.executeJavaScript(code);
@@ -128,3 +129,4 @@ await test('sin errores en la consola', () => { assert.deepEqual(errors, []); })
 fx.close();
 server.close();
 app.exit(finish());
+})().catch((e) => { console.log(e.stack); app.exit(1); });

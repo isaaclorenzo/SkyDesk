@@ -10,7 +10,8 @@ import { openFixture, outsider, runner, sleep, OUT } from './util.js';
 
 setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 150000);
 app.on('window-all-closed', () => {});
-await app.whenReady();
+// Electron no llega a «ready» mientras el módulo principal siga esperando: todo va en una función.
+app.whenReady().then(async () => {
 const { test, finish } = runner('Escritorio');
 const fx = await openFixture();
 const settings = { ...DEFAULTS, excluded: [...DEFAULTS.excluded] };
@@ -169,3 +170,4 @@ await test('velocidad de lectura', async () => {
 fx.close();
 d.dispose();
 app.exit(finish());
+}).catch((e) => { console.log(e.stack); app.exit(1); });
