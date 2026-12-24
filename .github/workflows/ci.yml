@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [test, 'test:desktop', 'test:app', 'test:escala', 'test:velocidad', 'test:voice', 'test:claude']
+        suite: [test, 'test:desktop', 'test:app', 'test:escala', 'test:velocidad', 'test:voice', 'test:claude', 'test:codex']
     env:
       npm_config_cache: ${{ github.workspace }}\.npm
     steps:
@@ -30,6 +30,8 @@ jobs:
       # Claude Code oficial, contra un servidor simulado: no usa ninguna cuenta.
       - if: matrix.suite == 'test:claude'
         run: npm install -g @anthropic-ai/claude-code --no-audit --no-fund
+      - if: matrix.suite == 'test:codex'
+        run: npm install -g @openai/codex --no-audit --no-fund
       - run: npm run ${{ matrix.suite }}
         timeout-minutes: 5
       - uses: actions/upload-artifact@v5
