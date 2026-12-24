@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+concurrency:
+  group: instalador-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -34,6 +37,25 @@ jobs:
       - run: npm run dist
       - uses: actions/upload-artifact@v5
         with: { name: SkyDesk-Instalador, path: dist/*.exe, retention-days: 30 }
+      - name: Instalar como un usuario
+        shell: pwsh
+        run: |
+          $setup = Get-Item dist/SkyDesk-Instalador-*.exe
+          "Instalador: $([math]::Round($setup.Length / 1MB)) MB"
+          Start-Process $setup /S -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter SkyDesk.exe | Select-Object -First 1
+          if (-not $exe) { throw 'No se instaló' }
+          "SKYDESK_EXE=$($exe.FullName)" >> $env:GITHUB_ENV; $exe.FullName
+      - name: Manejar el programa instalado
+        run: npm run test:packaged -- "$env:SKYDESK_EXE"
+        timeout-minutes: 4
+      - name: Desinstalar
+        shell: pwsh
+        run: |
+          $dir = Split-Path $env:SKYDESK_EXE
+          Start-Process (Get-Item "$dir\Uninstall*.exe") '/S' -Wait
+          foreach ($i in 1..20) { if (-not (Test-Path $env:SKYDESK_EXE)) { 'Desinstalado'; exit 0 }; Start-Sleep 1 }
+          throw 'El desinstalador dejó el programa'
       - name: Comprobar firma y Smart App Control
         shell: powershell
         run: scripts/check-signature.ps1 -App dist/win-unpacked
