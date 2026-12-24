@@ -36,7 +36,7 @@ export async function findBin(name, custom) {
 export function launch(bin, args, opts = {}) {
   const o = { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], ...opts };
   // Los .cmd de npm necesitan cmd.exe; los argumentos son fijos y se validan antes.
-  const p = /\.cmd$/i.test(bin) ? spawn(`"${bin}"`, args.map((a) => `"${a}"`), { ...o, shell: true }) : spawn(bin, args, o);
+  const p = /\.cmd$/i.test(bin) ? spawn([bin, ...args].map((a) => `"${a}"`).join(' '), { ...o, shell: true }) : spawn(bin, args, o);
   p.stdin?.on('error', () => {});
   p.log = '';
   p.stderr?.on('data', (d) => { p.log = (p.log + d).slice(-3000); });

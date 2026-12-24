@@ -36,7 +36,7 @@ $next = 1
 function Get-ShortType($el) { return $el.Cached.ControlType.ProgrammaticName.Substring(12) }
 
 function Read-Tree($req) {
-  $rows = New-Object System.Collections.ArrayList
+  $rows = [System.Collections.ArrayList]::new()
   $seen = @{}
   $truncated = $false
   foreach ($hwnd in $req.hwnds) {
@@ -127,7 +127,7 @@ function Invoke-Action($req) {
 
 function Get-Info($el, $rect) {
   # Names of the element and its closest ancestors: the click target may be an icon inside a button.
-  $names = New-Object System.Collections.ArrayList
+  $names = [System.Collections.ArrayList]::new()
   $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
   $first = $el.Current
   $n = $el
@@ -155,7 +155,8 @@ while ($null -ne ($line = $in.ReadLine())) {
       'focused' { $res = Get-Info ($AE::FocusedElement) }
       default { throw 'unknown command' }
     }
-    $out.WriteLine($json.Serialize(@{ rid = $id; ok = $true; res = $res }))
+    # Function and New-Object output arrives wrapped in PSObject, which the serializer cannot walk.
+    $out.WriteLine($json.Serialize(@{ rid = $id; ok = $true; res = $res.PSObject.BaseObject }))
   } catch {
     $e = $_.Exception
     while ($e.InnerException) { $e = $e.InnerException }

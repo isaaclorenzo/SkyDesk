@@ -1,0 +1,42 @@
+name: Instalador
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, package-manager-cache: false }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      # Con un certificado de una autoridad reconocida en los secretos CSC_LINK (.pfx en base64) y CSC_KEY_PASSWORD
+      # se firma con él. Sin ellos se crea uno propio: demuestra integridad, pero Windows no lo reconoce.
+      - name: Preparar certificado
+        shell: pwsh
+        env:
+          LINK: ${{ secrets.CSC_LINK }}
+          PASS: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          if ($env:LINK) {
+            "CSC_LINK=$env:LINK" >> $env:GITHUB_ENV; "CSC_KEY_PASSWORD=$env:PASS" >> $env:GITHUB_ENV
+          } else {
+            $pass = [guid]::NewGuid().ToString('N'); "::add-mask::$pass"
+            $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=SkyDesk (firma propia)' -KeyAlgorithm RSA -KeyLength 3072 -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(2)
+            Export-PfxCertificate $c -FilePath "$env:RUNNER_TEMP\s.pfx" -Password (ConvertTo-SecureString $pass -AsPlainText -Force) | Out-Null
+            "CSC_LINK=$env:RUNNER_TEMP\s.pfx" >> $env:GITHUB_ENV; "CSC_KEY_PASSWORD=$pass" >> $env:GITHUB_ENV
+          }
+      - run: npm run dist
+      - uses: actions/upload-artifact@v5
+        with: { name: SkyDesk-Instalador, path: dist/*.exe, retention-days: 30 }
+      - name: Comprobar firma y Smart App Control
+        shell: powershell
+        run: scripts/check-signature.ps1 -App dist/win-unpacked
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: firma, path: test-results, if-no-files-found: ignore }

@@ -1,0 +1,24 @@
+appId: com.isaaclorenzo.skydesk
+productName: SkyDesk
+directories: { output: dist, buildResources: build }
+files:
+  - src/**
+  - vendor/**
+  - build/icon.png
+  - package.json
+asarUnpack:
+  - src/main/desktop/uia-host.ps1
+  - '**/*.node'
+electronLanguages: [es, en-US]
+npmRebuild: false
+win:
+  icon: build/icon.png
+  target:
+    - { target: nsis, arch: x64 }
+  # Control inteligente de aplicaciones revisa cada binario, no solo el .exe principal.
+  signExts: ['.exe', '.dll', '.node']
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: SkyDesk-Instalador-${version}.exe
+  shortcutName: SkyDesk

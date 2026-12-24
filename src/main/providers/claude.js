@@ -7,6 +7,7 @@ import readline from 'node:readline';
 import { findBin, launch, killTree, childEnv, safeModel } from './proc.js';
 
 const HINT = 'Instala Claude Code y ejecuta «claude» una vez para iniciar sesión.';
+const explain = (t) => (/authenticat|log ?in|OAuth|401/i.test(t) ? `La sesión de Claude Code ha caducado. Abre una terminal, ejecuta «claude auth login» y vuelve a intentarlo. (${t.slice(0, 160)})` : t);
 const MODELS = [
   { id: 'claude-haiku-5-5', name: 'Haiku 5.5 (el más rápido)', vision: true, efforts: [] },
   { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', vision: true, efforts: ['low', 'medium', 'high'] },
@@ -61,7 +62,7 @@ export async function create({ cfg, tools, dir, mcp }) {
           if (e.type === 'content_block_start' && e.content_block?.type === 'text' && turn.wrote) turn.onText('\n');
           if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') { turn.wrote = true; turn.onText(e.delta.text); }
         } else if (m.type === 'result') {
-          if (m.is_error && !turn.signal.aborted) turn.reject(new Error(String(m.result || (m.errors || []).join(' ') || m.subtype)));
+          if (m.is_error && !turn.signal.aborted) turn.reject(new Error(explain(String(m.result || (m.errors || []).join(' ') || m.subtype))));
           else turn.resolve();
         }
       });
