@@ -24,8 +24,9 @@ const server = http.createServer(async (q, r) => {
   if (!q.url.startsWith('/v1/messages') || q.url.includes('count_tokens')) { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end('{"input_tokens":10}'); return; }
   const m = JSON.parse(b);
   const tools = (m.tools || []).map((t) => t.name);
-  const last = m.messages.at(-1);
-  const answered = Array.isArray(last.content) && last.content.some((c) => c.type === 'tool_result');
+  // Claude Code puede añadir mensajes propios detrás del resultado: se mira todo lo posterior a la última respuesta.
+  const since = m.messages.slice(m.messages.findLastIndex((x) => x.role === 'assistant') + 1);
+  const answered = since.some((x) => Array.isArray(x.content) && x.content.some((c) => c.type === 'tool_result'));
   const name = tools.find((t) => t.endsWith('__act'));
   console.log(`  [servidor] ${m.model}, ${m.messages.length} mensajes, herramientas: ${tools.join(', ') || 'ninguna'}`);
   const block = name && !answered
