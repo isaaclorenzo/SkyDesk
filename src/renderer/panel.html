@@ -9,7 +9,7 @@
   <div id="glass">
     <button type="button" id="close" aria-label="Ocultar" title="Ocultar (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg></button>
     <form id="bar">
-      <textarea id="input" rows="1" aria-label="Qué quieres hacer" placeholder="¿Qué hacemos?" autocomplete="off" spellcheck="false"></textarea>
+      <div id="field"><p id="ghost" aria-hidden="true"><i></i><span></span></p><textarea id="input" rows="1" aria-label="Qué quieres hacer" placeholder="¿Qué hacemos?" autocomplete="off" spellcheck="false"></textarea></div>
       <button type="button" id="more" class="icon quiet" aria-label="Más opciones" title="Más opciones" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h.01M10 10h.01M15 10h.01"/></svg></button>
       <button type="button" id="mic" class="icon" aria-pressed="false" aria-label="Hablar" title="Hablar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8.500v3M8 5.500v9M12 7.500v5M16 9v2"/></svg></button>
       <button type="submit" id="go" class="icon solid" aria-label="Enviar" title="Enviar"><svg class="send" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg><svg class="stop" viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1.500"/></svg></button>
@@ -18,11 +18,12 @@
     <section id="confirm" role="alertdialog" aria-labelledby="confirm-why" aria-describedby="confirm-what" hidden>
       <p id="confirm-why"></p>
       <p id="confirm-what"></p>
-      <div class="row"><button class="btn" id="deny">No</button><button class="btn main" id="allow">Permitir</button></div>
+      <p id="confirm-voice" hidden>Di «permitir» o «no».</p>
+      <div class="row"><button class="btn" id="deny" title="No (Esc)">No</button><button class="btn main" id="allow">Permitir</button></div>
     </section>
   </div>
   <div id="badge" hidden>
-    <button id="orb" aria-label="Abrir SkyDesk" title="Abrir SkyDesk"><i class="blob"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path id="tip" d="M7.200 5.900c-.4-1.100.7-2.100 1.700-1.600l10 5.200c1.100.6 1 2.200-.2 2.600l-3.900 1.300c-.4.100-.7.4-.8.800l-1.500 3.800c-.4 1.200-2.100 1.100-2.500 0z"/></svg></button>
+    <button id="orb" aria-label="Abrir SkyDesk" title="Abrir SkyDesk"><i class="blob"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path id="tip" d="M7.200 5.900c-.4-1.100.7-2.100 1.700-1.600l10 5.200c1.100.6 1 2.200-.2 2.600l-3.900 1.300c-.4.100-.7.4-.8.800l-1.500 3.800c-.4 1.200-2.100 1.100-2.500 0z"/><path id="tick" pathLength="1" d="M6.500 12.600l3.700 3.700 7.300-8.200"/></svg></button>
     <div id="pill"><span id="pill-text"></span><button id="halt" aria-label="Detener" title="Detener (o pulsa Esc dos veces)"><i></i></button></div>
     <p id="bubble" aria-live="polite" hidden></p>
   </div>

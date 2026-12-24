@@ -1,5 +1,15 @@
 **SkyDesk** para Windows 10 y 11 de 64 bits.
 
+Novedades de la 0.6.0, dedicada a cómo se ve y se maneja:
+
+- La caja termina la frase por ti: tus rutinas, lo que ya has pedido, las órdenes instantáneas y tus apps. Se acepta con Tab.
+- Flecha arriba: lo que pediste antes. «Repite» lo vuelve a hacer.
+- Mientras piensa ves lo que has pedido, y al terminar el orbe lo confirma con una marca.
+- Los pasos ya no pasan tan deprisa que no dé tiempo a leerlos.
+- Los errores traen su salida: «Abrir Ajustes» o «Reintentar».
+- Los permisos se contestan también hablando, con «permitir» o «no», o con Esc.
+- Hasta tu primera petición, la caja propone ejemplos.
+
 Novedades de la 0.5.0:
 
 - Los clics tardan la mitad: basta una lectura de la ventana para saber que la pantalla ya ha reaccionado.

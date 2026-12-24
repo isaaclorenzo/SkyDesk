@@ -56,7 +56,7 @@ async function single(raw, apps) {
   const base = find && Object.hasOwn(SEARCH, norm(find[2])) && SEARCH[norm(find[2])];
   if (base && !/\s(y|e)\s+(\p{L}+(a|e)|\p{L}+(lo|la|me))\b/iu.test(find[1])) return { actions: [{ do: 'open_url', target: base + encodeURIComponent(find[1].trim()) }], final: `Buscando ${find[1].trim()}.` };
 
-  const open = /^(?:abre(?:me)?|abrir|inicia|lanza|open)\s+(?:(?:el|la|los|las|mi|the)\s+)?(?:(?:app|aplicacion|programa|web|pagina)\s+(?:de\s+)?)?(.+)$/.exec(q)?.[1];
+  const open = /^(?:abre(?:me)?|abrir|inicia|lanza|open)\s+(?:(?:el|la|los|las|mis?|un|una|the)\s+)?(?:(?:app|aplicacion|programa|web|pagina)\s+(?:de\s+)?)?(.+)$/.exec(q)?.[1];
   // «Abre X y haz Y», o un archivo o carpeta concretos, son cosa del modelo.
   if (!open || open.length > 40 || /[,;:/\\]|\s(y|e|and|en|con|que|para)\s|\.\w{2,4}$/.test(open)) return null;
   const folder = FOLDER.exec(open)?.[1];

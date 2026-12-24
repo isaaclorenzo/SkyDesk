@@ -1,7 +1,7 @@
 {
   "name": "skydesk",
   "productName": "SkyDesk",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "Agente de escritorio para Windows por voz y texto",
   "author": "isaaclorenzo",

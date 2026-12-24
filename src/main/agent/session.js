@@ -37,8 +37,10 @@ export class Session {
       if (!this.conn && !this.inTool && !this.closing && await this.provider?.steer?.(this.mine(t)).catch(() => false)) return;
       if (this.running) { this.steer.push(t); return; }
     }
+    const again = this.lastAsk && /^(repite(lo)?|rep[ií]telo|otra vez|hazlo (otra vez|de nuevo)|de nuevo)[\s.!]*$/i.test(t);
+    if (!again) this.lastAsk = t;
     // Una rutina es lo que el usuario escribió al guardarla: vale como si lo dijera ahora.
-    await this.turn(routine(t, this.settings().routines) || t);
+    await this.turn(routine(this.lastAsk, this.settings().routines) || this.lastAsk);
   }
 
   begin() {
@@ -360,6 +362,7 @@ export class Session {
   async forget() {
     this.talk = [];
     this.past = [];
+    this.lastAsk = '';
     await this.reset();
   }
 

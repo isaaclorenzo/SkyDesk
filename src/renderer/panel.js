@@ -1,4 +1,5 @@
-import { Voice, isStop } from './voice.js';
+import { Voice, answerTo, isStop } from './voice.js';
+import { brief, EXAMPLES, suggest } from './suggest.js';
 
 const $ = (id) => document.getElementById(id);
 const card = $('card');
@@ -20,6 +21,9 @@ let acted = false; // ya ha empezado a actuar en este turno
 let pinned = false; // el usuario ha desplegado la caja a propósito mientras trabaja
 let asking = null;
 let drawn = false; // hay dibujos sobre la pantalla
+let asked = ''; // lo último que se ha pedido
+const past = []; // lo pedido desde que se abrió, lo más reciente primero; no se guarda en el disco
+let apps = []; // nombres del menú Inicio, para completar «abre…»
 
 // ---------- Caja u orbe ----------
 new ResizeObserver(() => sky.invoke('resize', card.offsetHeight, card.offsetWidth)).observe(card);
@@ -35,12 +39,38 @@ function update() {
   const alone = !live && !hearing && !hands && !acted; // aún no hace nada más que pensar la respuesta
   const full = !!asking || pinned || !!input.value.trim() || (document.hasFocus() && alone);
   $('pill').hidden = idle;
-  $('pill-text').textContent = note || (state === 'idle' || state === 'listening' ? 'Escuchando' : 'Trabajando');
+  pill(note || (state === 'idle' || state === 'listening' ? 'Escuchando' : 'Trabajando'));
+  const echo = state === 'thinking' && !steps && !pinned && !!asked;
+  card.toggleAttribute('data-echo', echo);
+  input.placeholder = state === 'idle' ? hello() : echo ? brief(asked) : 'Corrige o añade algo';
   card.toggleAttribute('data-rest', idle && $('bubble').hidden);
   card.toggleAttribute('data-asking', !!asking);
   const mode = full ? 'full' : 'mini';
   if (card.dataset.mode !== mode) { card.dataset.mode = mode; morph(!full); }
 }
+
+/** Los pasos van más deprisa de lo que se lee: cada uno se queda un momento y, si se acumulan, se salta al último. */
+const HOLD = 420;
+let shown = 0;
+let later;
+function pill(text) {
+  const p = $('pill-text');
+  clearTimeout(later);
+  if (p.textContent === text) { p.classList.toggle('wait', state === 'thinking'); return; }
+  const left = shown + HOLD - performance.now();
+  if (left > 0 && !$('pill').hidden && 'step' in p.dataset) { later = setTimeout(() => pill(text), left); return; }
+  shown = performance.now();
+  p.textContent = text;
+  p.classList.toggle('wait', state === 'thinking');
+  p.toggleAttribute('data-step', state === 'acting');
+  if (!calm.matches && !$('pill').hidden) p.animate([{ opacity: 0, transform: 'translateY(4px)' }, {}], { duration: 130, easing: 'ease-out' });
+}
+
+// Hasta la primera petición, la caja propone qué se le puede decir.
+let tried = !!localStorage.getItem('tried');
+let example = 0;
+const hello = () => (tried ? '¿Qué hacemos?' : `Prueba: «${EXAMPLES[example]}»`);
+if (!tried) setInterval(() => { if (tried || state !== 'idle' || input.value) return; example = (example + 1) % EXAMPLES.length; input.placeholder = hello(); }, 4000);
 
 let turn = 0;
 /** La caja se recoge en el orbe, y vuelve a salir de él. */
@@ -76,13 +106,34 @@ function add(cls, text) {
 function status(text = '') { note = text; update(); }
 
 let fade;
+/** Un error lleva siempre su salida: arreglarlo en Ajustes o volver a intentarlo. */
+function remedy(text) {
+  const setup = /Ajustes|sesi[oó]n|clave|proveedor|instal|No encuentro (Codex|Claude|OpenCode)|direcci[oó]n del servidor|https/i.test(text);
+  const ask = asked;
+  if (!setup && !ask) return null;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn fix';
+  b.textContent = setup ? 'Abrir Ajustes' : 'Reintentar';
+  b.onclick = () => { for (const x of document.querySelectorAll('.fix')) x.remove(); if (setup) sky.invoke('openSettings'); else { bubble(''); sky.invoke('submit', ask); } };
+  return b;
+}
+/** El orbe dice «hecho» sin palabras. */
+function tick() {
+  card.toggleAttribute('data-done', true);
+  clearTimeout(tick.t);
+  tick.t = setTimeout(() => card.removeAttribute('data-done'), 1300);
+}
+
 /** Lo que SkyDesk dice, bajo el orbe. Al terminar se queda lo justo para leerlo; con el ratón encima, no se va. */
-function bubble(text, bad = false) {
+function bubble(text, bad = false, extra = null) {
   clearTimeout(fade);
   const b = $('bubble');
   b.textContent = text;
   b.hidden = !text;
   b.classList.toggle('error', bad);
+  b.classList.toggle('wide', text.length > 46); // mientras se escribe no cambia de ancho a cada palabra
+  if (extra) b.append(extra);
   b.scrollTop = 1e6;
   if (text) linger();
 }
@@ -137,17 +188,21 @@ function ask(m) {
   // Pausa breve: evita aceptar sin querer un aviso que aparece justo bajo el cursor.
   $('allow').disabled = true;
   setTimeout(() => { $('allow').disabled = false; }, 600);
+  $('confirm-voice').hidden = !hearing || live;
   if (!live) voice.say(`Necesito tu permiso para ${m.why}.`);
   update();
 }
 $('allow').onclick = () => sky.invoke('confirm', asking, true);
 $('deny').onclick = () => sky.invoke('confirm', asking, false);
+addEventListener('keydown', (e) => { if (asking && e.key === 'Escape') $('deny').click(); });
 
 // ---------- Eventos ----------
 sky.on((m) => {
   switch (m.type) {
     case 'user':
       add('user', m.text);
+      asked = m.text;
+      remember(m.text);
       log.querySelectorAll('.now').forEach((n) => n.classList.remove('now'));
       log.hidden = !log.classList.contains('all');
       answer = null;
@@ -175,8 +230,8 @@ sky.on((m) => {
       delete card.dataset.held;
       if (state === 'acting' || state === 'waiting') acted = true;
       $('go').ariaLabel = $('go').title = state === 'idle' ? 'Enviar' : 'Detener (o pulsa Esc dos veces)';
-      input.placeholder = state === 'idle' ? '¿Qué hacemos?' : 'Corrige o añade algo';
-      if (state === 'thinking') status('Pensando');
+      if (state !== 'idle') card.removeAttribute('data-done');
+      if (state === 'thinking') status(steps || !asked ? 'Pensando' : asked);
       else if (state === 'waiting') status('Te toca a ti');
       else if (state === 'stopping') status('Deteniendo');
       else if (state === 'idle' || state === 'listening') status();
@@ -186,21 +241,21 @@ sky.on((m) => {
     case 'confirm': ask(m); break;
     case 'confirm-end': $('confirm').hidden = true; asking = null; update(); break;
     case 'done':
-      if (m.stopped) add('note', 'Detenido.');
+      if (m.stopped) add('note', 'Detenido.'); else if (acted) tick();
       else if (!m.live) { const t = add('time', `${(m.ms / 1000).toFixed(1)} s`); t.classList.add('note'); voice.say(spoken); }
       if (!$('bubble').hidden) linger();
       answer = heard = null;
       break;
     case 'error':
-      add('error', m.message);
-      bubble(m.message, true);
+      { const p = add('error', m.message); const b = remedy(m.message); if (b) p.append(b); }
+      bubble(m.message, true, remedy(m.message));
       answer = null;
       if (m.unheard) voice.listen(true); // la conversación directa no ha podido empezar: se escucha frase a frase
       break;
     case 'notice': add('note', m.text); bubble(m.text); break;
     case 'annotated': drawn = m.on; break;
     case 'menu': menu(m.pick); break;
-    case 'live': live = m.on; if (m.on) bubble(''); voice.live(m.on); update(); break;
+    case 'live': live = m.on; if (m.on) { bubble(''); asked = ''; } voice.live(m.on); update(); break;
     case 'live-audio': voice.play(m.data, m.rate); break;
     case 'live-quiet': voice.hush(); answer = heard = null; break;
     case 'focus': write(); if (m.fresh && settings.listenOnOpen && !busy()) talk(); break;
@@ -219,9 +274,40 @@ function submit() {
   voice.quiet();
   sky.invoke('submit', t);
 }
-function grow() { input.style.height = 'auto'; input.style.height = `${input.scrollHeight}px`; }
+/** Para la flecha arriba y para completar. Lo pegado y lo larguísimo no se propone. */
+function remember(t) {
+  if (!tried) { tried = true; localStorage.setItem('tried', '1'); }
+  const i = past.indexOf(t);
+  if (i >= 0) past.splice(i, 1);
+  past.unshift(t);
+  past.length = Math.min(past.length, 50);
+  at = -1;
+}
+let at = -1; // por dónde va la flecha arriba
+function recall(step) {
+  const to = at + step;
+  if (to < -1 || to >= past.length) return;
+  at = to;
+  input.value = at < 0 ? '' : past[at];
+  grow();
+  touch();
+  update();
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+const ghost = { rest: '' };
+function hint() {
+  const t = input.value;
+  const end = input.selectionStart === t.length && input.selectionEnd === t.length;
+  const one = input.scrollHeight < 40;
+  ghost.rest = end && one && at < 0 ? suggest(t, { past, routines: settings.routines, apps }) : '';
+  $('ghost').firstChild.textContent = ghost.rest ? t : '';
+  $('ghost').lastChild.textContent = ghost.rest;
+}
+function grow() { hint(); size(); }
+function size() { input.style.height = 'auto'; input.style.height = `${input.scrollHeight}px`; }
 const touch = () => sky.invoke('typing', !!input.value.trim());
-input.oninput = () => { grow(); touch(); update(); };
+input.oninput = () => { at = -1; grow(); touch(); update(); };
+input.onselect = input.onkeyup = input.onclick = hint;
 input.onpointerdown = touch;
 /** Teclee donde teclee dentro de SkyDesk, el texto va al campo. */
 function write() {
@@ -238,6 +324,13 @@ addEventListener('focus', () => { update(); if (card.dataset.mode === 'full' && 
 for (const b of document.querySelectorAll('#bar .icon')) b.onmousedown = (e) => e.preventDefault();
 $('bar').onclick = (e) => { if (!e.target.closest('button')) input.focus(); };
 input.onkeydown = (e) => {
+  if (ghost.rest && !e.shiftKey && !e.ctrlKey && !e.altKey && (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'End')) {
+    e.preventDefault();
+    input.value += ghost.rest;
+    grow(); touch(); update();
+    return;
+  }
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey && !e.isComposing && (at >= 0 || !input.value)) { e.preventDefault(); recall(e.key === 'ArrowUp' ? 1 : -1); return; }
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
   if (e.key === 'Escape') { if (!busy()) sky.invoke('hide'); else if (pinned) { pinned = false; sky.invoke('typing', false, true); update(); } }
 };
@@ -306,9 +399,11 @@ const voice = new Voice({
   settings,
   onText: (t) => {
     voice.quiet();
+    const yes = asking ? answerTo(t) : null;
+    if (yes !== null) { $(yes ? 'allow' : 'deny').click(); return; }
     if (state !== 'idle' && isStop(t)) sky.invoke('stop'); else sky.invoke('submit', t);
   },
-  onStatus: (t) => { const keep = hands; note = t || (state === 'idle' || state === 'listening' ? '' : 'Pensando'); if (keep && !t) { settle(); $('pill-text').textContent = note || 'Escuchando'; } else update(); },
+  onStatus: (t) => { const keep = hands; note = t || (state === 'idle' || state === 'listening' ? '' : 'Pensando'); if (keep && !t) { settle(); pill(note || 'Escuchando'); } else update(); },
   onError: (t) => { add('error', t); bubble(t, true); update(); },
   onNotice: (t) => { add('note', t); bubble(t); update(); },
   onLevel: (v) => { card.style.setProperty('--level', v.toFixed(2)); },
@@ -328,3 +423,5 @@ function talk() {
 $('mic').onclick = () => { if (live) sky.invoke('stop'); else if (voice.listening) voice.listen(false); else talk(); };
 input.focus();
 update();
+const names = async () => { apps = await sky.invoke('apps').catch(() => []); };
+setTimeout(names, 6000);

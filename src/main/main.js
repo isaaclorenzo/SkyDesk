@@ -306,6 +306,7 @@ const handlers = {
     session.submit(text.slice(0, 20000));
   },
   stop: () => session.stop(),
+  apps: async () => (await desktop.apps()).map((a) => a.Name).slice(0, 800),
   live: (on) => {
     if (!on) session.stop();
     else if (!settings.hasSecret('gemini')) send({ type: 'error', message: 'Para hablar en directo hace falta una clave gratuita de Google AI Studio. Elige Gemini en Ajustes y pégala ahí.' });

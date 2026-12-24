@@ -136,3 +136,15 @@ test('al cambiar de IA, a la nueva no se le cuenta lo hablado con la otra', asyn
   await s.submit('hola');
   assert.doesNotMatch(texts[1], /secreto/);
 });
+test('«repite» vuelve a pedir lo último, no la palabra', async () => {
+  const texts = [];
+  const { s } = make({ run: async ({ text }) => { texts.push(text); } });
+  await s.submit('haz esto');
+  await s.submit('Repite.');
+  await s.submit('otra vez');
+  assert.match(texts[1], />> haz esto/);
+  assert.match(texts[2], />> haz esto/);
+  await s.forget();
+  await s.submit('otra vez');
+  assert.match(texts[3], />> otra vez/);
+});

@@ -19,6 +19,8 @@ Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la 
 
 - **Ctrl+Alt+Espacio**: púlsalo para abrir la caja, mantenlo para hablar. Si está trabajando, lo detiene. Si otra app ya lo usa, SkyDesk elige uno libre y te lo dice.
 - **Esc dos veces**, el botón cuadrado o decir «para»: detener.
+- **Tab** completa lo que estás escribiendo con tus rutinas, tus apps o lo que ya has pedido. **Flecha arriba** trae lo anterior, y «repite» lo vuelve a hacer.
+- Los permisos se contestan con un clic, con Esc para decir que no o, si está escuchando, diciendo «permitir» o «no». Un «sí» suelto no basta: podría venir de un vídeo.
 - Aparece arriba, en el centro. Mientras trabaja o cuando no la usas, se recoge en un orbe: púlsalo para escribir y arrástralo a donde quieras.
 - Los tres puntos o el clic derecho abren el menú: conversación, conversación nueva y Ajustes.
 - **Mueve el ratón o teclea**: SkyDesk se aparta y sigue cuando paras.

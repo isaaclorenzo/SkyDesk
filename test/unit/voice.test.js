@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Voice } from '../../src/renderer/voice.js';
+import { answerTo, Voice } from '../../src/renderer/voice.js';
 
 globalThis.speechSynthesis = { speaking: false, cancel() {} };
 const LOUD = new Float32Array(512).fill(0.2);
@@ -45,4 +45,10 @@ test('voz: lo que se manda a Google no se envía de más', async () => {
   assert.equal(m.sizes.length, 0);
   await m.feed(QUIET, 12);
   assert.equal(m.sizes.length, 1);
+});
+test('permiso de viva voz: «no» es fácil; para dejar hace falta la palabra', () => {
+  for (const t of ['Permitir.', 'permítelo', 'Sí, te doy permiso', 'Lo permito']) assert.equal(answerTo(t), true, t);
+  for (const t of ['No.', 'no, no lo hagas']) assert.equal(answerTo(t), false, t);
+  for (const t of ['sí', 'vale', 'adelante', 'no permitir', 'para permitir el acceso pulsa el botón', 'nota', '']) assert.notEqual(answerTo(t), true, t);
+  assert.equal(answerTo('sí'), null);
 });

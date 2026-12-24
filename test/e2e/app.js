@@ -159,6 +159,26 @@ await test('se escribe tras activar el micrófono y abrir la insignia', async ()
   await js("sky.invoke('update', { stt: 'local' }); sky.invoke('newChat')");
   pick('new');
 });
+await test('completa lo que se escribe, y la flecha arriba trae lo anterior', async () => {
+  panel.focus();
+  await js("document.getElementById('input').focus()");
+  await hand(null, 'sube el v{TAB}');
+  assert.equal(await typed(), 'sube el volumen');
+  await wipe();
+  await js("sky.invoke('update', { routines: ['modo cine = sube el volumen; baja el volumen'] })");
+  await sleep(200);
+  const calls = seen.length;
+  await hand(null, 'modo c{TAB}{ENTER}');
+  await until(async () => /modo cine/.test(await log()), 'iniciar la rutina');
+  await idle();
+  assert.equal(seen.length, calls); // las dos órdenes se cumplen sin modelo
+  panel.focus();
+  await hand(null, '{UP}');
+  assert.equal(await typed(), 'modo cine');
+  await wipe();
+  pick('new');
+  await until(async () => !(await log()), 'vaciar la conversación');
+});
 await test('órdenes sencillas: se cumplen al instante, sin preguntar al modelo', async () => {
   const calls = seen.length;
   const t = Date.now();
@@ -320,7 +340,10 @@ await test('error del servidor: se explica y se puede seguir', async () => {
   await idle();
   assert.match(await log(), /Servidor: sin guion/);
   script = ['Todo bien.'];
-  await ask('¿Sigues ahí?');
+  const n = await asked();
+  await js("document.querySelector('#log .fix').click()"); // «Reintentar»
+  await until(async () => (await asked()) > n, 'volver a intentarlo');
+  assert.match(await log(), /Falla[\s\S]*Falla/);
   await idle();
   assert.match(await log(), /Todo bien/);
 });

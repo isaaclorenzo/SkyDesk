@@ -227,6 +227,14 @@ export class Voice {
 /** Una orden de parar se cumple aquí mismo, sin esperar al modelo. */
 export const isStop = (t) => /^[¡\s]*((para|p[aá]rate|det[eé]n(te)?|stop|cancela|alto|basta|quieto)[\s,.!]*)+$/i.test(t);
 
+/** Respuesta de viva voz a un permiso. Decir que no es fácil; para decir que sí hace falta la palabra: un «sí» suelto puede venir de un vídeo. */
+export function answerTo(t) {
+  const s = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^no( |$)/.test(s) && s.length < 40) return false;
+  if (/^(si )?(permitir|permitelo|lo permito|te lo permito|te doy permiso|permiso concedido)( por favor| skydesk)?$/.test(s)) return true;
+  return null;
+}
+
 /** Whisper inventa frases típicas de subtítulos cuando solo oye ruido. */
 export function clean(t) {
   const s = String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|♪/g, '').trim();
