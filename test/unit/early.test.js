@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ActionReader, Feed } from '../../src/main/agent/early.js';
+import { findApp } from '../../src/main/agent/apps.js';
 import { reflex, routine, teach } from '../../src/main/agent/reflex.js';
 import { Session } from '../../src/main/agent/session.js';
 
@@ -107,6 +108,16 @@ test('reflejos: carpetas, atajos y la hora', async () => {
   assert.deepEqual(clock.actions, []);
   assert.match(clock.final, /^Son las \d{1,2}:\d{2}/);
   for (const t of ['copia el informe', 'cierra la sesión', 'pega la foto en el correo', 'recarga el móvil']) assert.equal(await reflex(t, apps), null, t);
+});
+test('apps por su nombre de menú, en inglés o por el del programa', () => {
+  const list = ['Microsoft Edge', 'Google Chrome', 'Bloc de notas', 'Word', 'Fotos', 'Administrador de tareas', 'Paint', 'Google Drive'].map((Name) => ({ Name, AppID: Name }));
+  const find = (q) => findApp(list, q)?.Name;
+  assert.deepEqual(['msedge', 'chrome.exe', 'notepad', 'winword', 'Microsoft Word', 'Photos', 'task manager', 'mspaint', 'Google Drive'].map(find), ['Microsoft Edge', 'Google Chrome', 'Bloc de notas', 'Word', 'Word', 'Fotos', 'Administrador de tareas', 'Paint', 'Google Drive']);
+  for (const q of ['constructor', 'Microsoft Access', '__proto__']) assert.equal(find(q), undefined, q);
+});
+test('el navegador es el que tenga el usuario, y buscar ya lo abre', async () => {
+  assert.deepEqual((await reflex('abre el navegador', apps)).actions, [{ do: 'open_app', target: 'navegador' }]);
+  assert.deepEqual((await reflex('Abre el navegador y busca vuelos baratos a Lisboa', apps)).actions, [{ do: 'open_url', target: 'https://www.google.com/search?q=vuelos%20baratos%20a%20Lisboa' }]);
 });
 test('reflejos: varias órdenes seguidas, todas o ninguna, salvo abrir', async () => {
   const names = async (t) => (await reflex(t, apps))?.actions.map((a) => a.target || a.keys);

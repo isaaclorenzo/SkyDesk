@@ -12,6 +12,7 @@ Novedades de la 0.5.0:
 - Los textos largos entran de una vez en los programas clásicos de Windows.
 - Las conversaciones largas ya no se van volviendo lentas.
 - Abrir una app que ya estaba delante no hace esperar 8 segundos.
+- Entiende «el navegador» y los nombres en inglés o técnicos de las apps, sin otra vuelta del modelo.
 
 Novedades de la 0.4.0:
 

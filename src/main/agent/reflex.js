@@ -1,6 +1,6 @@
 // Reflejos: órdenes cortas e inequívocas que se cumplen al instante, sin preguntar a ningún modelo.
 // Ante la menor duda devuelve null y la petición sigue su camino normal. Pasan por las mismas reglas de seguridad.
-import { findApp, norm } from './apps.js';
+import { findApp, isBrowser, norm } from './apps.js';
 
 const SITES = {
   youtube: 'https://www.youtube.com/', gmail: 'https://mail.google.com/', google: 'https://www.google.com/', 'google maps': 'https://www.google.com/maps', 'google drive': 'https://drive.google.com/', drive: 'https://drive.google.com/',
@@ -61,6 +61,7 @@ async function single(raw, apps) {
   if (!open || open.length > 40 || /[,;:/\\]|\s(y|e|and|en|con|que|para)\s|\.\w{2,4}$/.test(open)) return null;
   const folder = FOLDER.exec(open)?.[1];
   if (folder) return { actions: [{ do: 'open_app', target: folder }], final: 'Aquí lo tienes.', opens: folder };
+  if (isBrowser(open)) return { actions: [{ do: 'open_app', target: 'navegador' }], final: 'Aquí tienes el navegador.', opens: 'internet' };
   const app = findApp(await apps().catch(() => []), open, true);
   if (app) return { actions: [{ do: 'open_app', target: app.Name }], final: `Aquí tienes ${app.Name}.`, opens: app.Name };
   if (Object.hasOwn(SITES, open)) return { actions: [{ do: 'open_url', target: SITES[open] }], final: 'Aquí lo tienes.', opens: open };

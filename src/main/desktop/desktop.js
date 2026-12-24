@@ -9,7 +9,7 @@ import { FLAG } from './uia.js';
 import { matchName } from './match.js';
 import { assess } from '../agent/safety.js';
 import { Feed } from '../agent/early.js';
-import { findApp, norm } from '../agent/apps.js';
+import { findApp, isBrowser, norm } from '../agent/apps.js';
 
 const { sleep } = win;
 export class Stopped extends Error { constructor() { super('Detenido por el usuario'); this.code = 'STOPPED'; } }
@@ -609,6 +609,7 @@ export class Desktop {
       await this.waitNewWindow(() => { spawn('explorer.exe', [`shell:${folder}`], { detached: true, stdio: 'ignore' }).unref(); }, a.target);
       return 'ok';
     }
+    if (isBrowser(a.target)) return this.run({ do: 'open_url', target: 'https://www.google.com/' });
     const app = findApp(await this.apps(), a.target);
     if (!app) throw new Error(`No encuentro la app «${a.target}» en el menú Inicio`);
     await this.authorize({ ...a, target: `${a.target} ${app.Name}` }, {});
