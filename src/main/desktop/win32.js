@@ -156,7 +156,7 @@ function key(vk, up, scan = 0, flags = 0) {
   return b;
 }
 
-export const injected = { at: 0, tick: 0, cursor: null, esc: 0 };
+export const injected = { at: 0, tick: 0, cursor: null, aim: null, esc: 0 };
 export function lastInputTick() {
   const i = { cbSize: 8, dwTime: 0 };
   f.GetLastInputInfo(i);
@@ -190,6 +190,7 @@ export function releaseAll() {
 const metrics = () => ({ x: f.GetSystemMetrics(76), y: f.GetSystemMetrics(77), w: f.GetSystemMetrics(78), h: f.GetSystemMetrics(79) });
 function moveInput(x, y) {
   const m = metrics();
+  injected.aim = { x, y };
   return mouse(0x1 | 0x8000 | 0x4000, Math.round(((x - m.x) * 65535) / (m.w - 1)), Math.round(((y - m.y) * 65535) / (m.h - 1)));
 }
 

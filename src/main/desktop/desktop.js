@@ -248,10 +248,12 @@ export class Desktop {
         esc.last = now;
       }
       esc.down = down;
-      if (now - win.injected.at < 70) { win.injected.tick = win.lastInputTick(); return; }
+      const c = win.cursor();
+      // Mientras SkyDesk mueve el ratón, solo cuenta como tuyo si aparece lejos de donde él lo lleva.
+      const far = (q) => q && Math.hypot(c.x - q.x, c.y - q.y) > 60;
+      if (now - win.injected.at < 70 && !(far(win.injected.cursor) && far(win.injected.aim))) { win.injected.tick = win.lastInputTick(); return; }
       const tick = win.lastInputTick();
       if (tick === win.injected.tick) return;
-      const c = win.cursor();
       const p = win.injected.cursor || c;
       const dist = Math.hypot(c.x - p.x, c.y - p.y);
       win.injected.tick = tick;
@@ -547,8 +549,10 @@ export class Desktop {
   async act({ actions, screenshot, final }, signal) {
     if (!Array.isArray(actions) || !actions.length) throw new Error('Falta la lista actions');
     this.signal = signal;
+    // Si el usuario acaba de coger el ratón entre dos tandas, se le deja terminar.
+    if (this.userAt && performance.now() - this.userAt < 1200) await this.waitForUser(signal);
     this.userAt = 0;
-    win.markInjected();
+    if (!this.watching) win.markInjected();
     const before = this.printed;
     let ok = true;
     this.fresh = false;
