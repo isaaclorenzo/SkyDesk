@@ -12,15 +12,13 @@ const server = http.createServer(async (q, r) => {
   for await (const c of q) b += c;
   if (q.method !== 'POST' || !q.url.endsWith('/responses')) { r.writeHead(404, { 'Content-Type': 'application/json' }); r.end('{}'); return; }
   const m = JSON.parse(b);
-  const tools = (m.tools || []).map((t) => t.name || t.type);
+  const names = (list) => (list || []).flatMap((t) => (t.type === 'namespace' ? names(t.tools) : [t.name || t.type]));
+  const tools = names([...(m.tools || []), ...m.input.flatMap((x) => (x.type === 'additional_tools' ? x.tools : []))]);
   const since = m.input.slice(m.input.findLastIndex((x) => x.role === 'assistant' || x.type === 'function_call') + 1);
   const answered = since.some((x) => x.type === 'function_call_output');
-  console.log(`  [servidor] ${m.model}, esfuerzo ${m.reasoning?.effort}, resumen ${m.reasoning?.summary}, texto ${m.text?.verbosity}, ${m.input.length} mensajes, herramientas: ${tools.join(', ')}`);
-  if (m.reasoning?.effort !== 'low' || !tools.includes('act')) { bad = 1; console.log('FALLO esfuerzo o herramientas'); }
-  if (n === 0) {
-    const cut = (k, v) => (typeof v === 'string' && v.length > 700 ? `${v.slice(0, 700)}… (${v.length})` : v);
-    console.log(`PETICIÓN ${b.length} caracteres\n${JSON.stringify({ ...m, instructions: `${m.instructions?.length} caracteres` }, cut, 1)}\nFIN PETICIÓN`);
-  }
+  console.log(`  [servidor] ${m.model}, esfuerzo ${m.reasoning?.effort}, texto ${m.text?.verbosity}, ${m.input.length} mensajes, ${b.length} caracteres, herramientas: ${tools.join(', ')}`);
+  if (m.reasoning?.effort !== 'low' || !tools.includes('act') || tools.some((t) => /exec|spawn/.test(t))) { bad = 1; console.log('FALLO esfuerzo o herramientas'); }
+  if (n === 0) for (const x of m.input) if (x.content) console.log(`    ${x.role}: ${JSON.stringify(x.content).slice(0, 200)}`);
   if (answered) await new Promise((ok) => setTimeout(ok, 1500));
   const close = JSON.stringify(since).includes('y cierra');
   const id = `resp_${++n}`;

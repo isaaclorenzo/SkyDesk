@@ -197,17 +197,19 @@ function moveInput(x, y) {
 /** Mueve el cursor con una curva de frenado; duration 0 = salto directo. */
 export async function moveTo(x, y, duration = 0, check = () => {}) {
   const from = cursor();
+  let last = from;
   const steps = Math.min(60, Math.floor(duration / 8));
   const start = performance.now();
   while (steps > 1) {
     const t = Math.min(1, (performance.now() - start) / duration);
     if (t >= 1) break;
     const e = 1 - (1 - t) ** 3;
-    check();
-    send([moveInput(from.x + (x - from.x) * e, from.y + (y - from.y) * e)]);
+    check(last);
+    last = { x: from.x + (x - from.x) * e, y: from.y + (y - from.y) * e };
+    send([moveInput(last.x, last.y)]);
     await sleep(8);
   }
-  check();
+  check(last);
   send([moveInput(x, y)]);
 }
 

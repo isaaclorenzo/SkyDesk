@@ -87,6 +87,13 @@ export async function login({ cfg, dir, open }) {
   } finally { clearTimeout(t); s.kill(); }
 }
 
+// Con los modelos GPT-6, Codex mete las herramientas dentro de un intérprete de JavaScript y añade subagentes, habilidades y
+// miles de palabras de instrucciones. Aquí solo estorban: el modelo debe llamar a act directamente.
+const LEAN = {
+  'agents.enabled': false, 'skills.include_instructions': false, 'features.multi_agent': false, 'features.goals': false, 'features.sleep_tool': false,
+  'features.apps': false, 'features.plugins': false, 'features.hooks': false, 'features.code_mode.direct_only_tool_namespaces': ['functions'],
+};
+
 export async function create({ cfg, tools, dir }) {
   const s = await connect({ cfg, dir });
   const off = { web_search: 'disabled', model_verbosity: 'low' };
@@ -122,11 +129,15 @@ export async function create({ cfg, tools, dir }) {
     get dead() { return s.dead; },
     /** Deja la conversación abierta antes de la primera petición, para no pagar el arranque entonces. */
     warm() {
-      return (opening ??= s.request('thread/start', {
+      const start = (more, config) => s.request('thread/start', {
         model: safeModel(cfg.model), cwd: dir, approvalPolicy: 'never', sandbox: 'read-only', baseInstructions: this.system, ephemeral: true,
-        environments: [], config: off, serviceTier: cfg.fast ? 'priority' : null,
+        environments: [], config, serviceTier: cfg.fast ? 'priority' : null, ...more,
         dynamicTools: tools.map((t) => ({ type: 'function', name: t.name, description: t.description, inputSchema: t.parameters })),
-      }).then((r) => { thread = r.thread.id; }, (e) => { opening = null; throw e; }));
+      });
+      // Una versión de Codex que no conozca estas opciones se usa como antes.
+      return (opening ??= start({ isolatedDynamicTools: true, developerInstructions: 'Usa directamente las herramientas de SkyDesk.' }, { ...off, ...LEAN })
+        .catch(() => start({}, off))
+        .then((r) => { thread = r.thread.id; }, (e) => { opening = null; throw e; }));
     },
     async run({ text, image }, h) {
       await this.warm();

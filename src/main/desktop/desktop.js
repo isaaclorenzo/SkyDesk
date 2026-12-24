@@ -265,9 +265,14 @@ export class Desktop {
     this.timer.unref?.();
   }
 
-  guard = () => {
+  /** at: dónde dejó SkyDesk el ratón. Si ya no está cerca, lo ha cogido el usuario, y un clic caería donde no toca. */
+  guard = (at) => {
     if (this.signal?.aborted) throw new Stopped();
     if (this.interrupted?.()) throw new Steered();
+    if (at && this.watching) {
+      const c = win.cursor();
+      if (Math.hypot(c.x - at.x, c.y - at.y) > 60) this.userAt = performance.now();
+    }
     if (this.userAt) throw new Takeover();
   };
 
