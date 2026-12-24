@@ -2,6 +2,7 @@
 import { app, nativeImage, screen, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as win from '../../src/main/desktop/win32.js';
 import { Desktop } from '../../src/main/desktop/desktop.js';
 import { DEFAULTS } from '../../src/main/settings.js';
 import { openFixture, sleep, OUT } from './util.js';
@@ -31,11 +32,19 @@ app.whenReady().then(async () => {
     for (let i = 0; i < times; i++) { const s = performance.now(); await fn(i); t.push(performance.now() - s); await sleep(60); }
     out[name] = Math.round(t.sort((a, b) => a - b)[times >> 1]);
   };
+  // De qué se compone mirar y pulsar: así se ve dónde compensa afinar.
+  const target = d.currentWindow();
+  await bench('· lista de ventanas', () => { win.listWindows(); }, 15);
+  await bench('· árbol de la ventana', () => d.uia.call('tree', { hwnds: [target], max: 700 }), 15);
+  await d.observe();
+  await bench('· dónde está un botón', () => d.uia.call('act', { id: id('Activar'), action: 'rect' }), 15);
+  await bench('· qué tiene el foco', () => d.uia.call('focused'), 15);
   await bench('mirar', () => d.observe());
   await bench('capturar', async () => d.screenshot());
   await bench('un clic', () => act({ do: 'click', id: id('Activar') }));
   await bench('rellenar un campo', (i) => act({ do: 'set_text', id: id('Nombre'), text: `Lucía ${i}` }));
   await bench('clic, escribir 200 letras y Tab', () => act({ do: 'click', id: id('Notas') }, { do: 'type', text: 'x'.repeat(200) }, { do: 'key', keys: 'tab' }));
+  await bench('escribir 200 letras en un campo vacío', async () => { await act({ do: 'set_text', id: id('Notas'), text: '' }, { do: 'type', id: id('Notas'), text: 'x'.repeat(200) }); });
   await bench('lote de 6 clics alternos', () => act(...[0, 1, 2, 3, 4, 5].map((i) => ({ do: 'click', id: id(i % 2 ? 'Guardar' : 'Activar') }))));
   for (const [k, v] of Object.entries(out)) console.log(`${String(v).padStart(6)} ms  ${k}`);
   fs.writeFileSync(path.join(OUT, 'velocidad.json'), JSON.stringify(out, null, 2));
