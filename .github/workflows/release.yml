@@ -56,7 +56,7 @@ jobs:
           Start-Process (Get-Item "$dir\Uninstall*.exe") '/S' -Wait
           foreach ($i in 1..20) { if (-not (Test-Path $env:SKYDESK_EXE)) { 'Desinstalado'; exit 0 }; Start-Sleep 1 }
           throw 'El desinstalador dejó el programa'
-      # Versión portátil: los binarios oficiales de Electron sin tocar ni refirmar. Windows ya conoce su reputación.
+      # Versión portátil: los binarios oficiales de Electron sin tocar, por si Windows ya los conoce. Aquí no se puede comprobar.
       - name: Versión portátil
         shell: pwsh
         run: |
@@ -73,3 +73,19 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: firma, path: test-results, if-no-files-found: ignore }
+  # Con una etiqueta v*, deja la versión preparada como borrador: solo la ve el dueño del repositorio.
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { path: salida, merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd salida && sha256sum *.exe *.zip | tee SHA256.txt)
+          gh release create "$GITHUB_REF_NAME" salida/*.exe salida/*.zip salida/SHA256.txt --draft --title "SkyDesk ${GITHUB_REF_NAME#v}" --notes-file docs/version.md
