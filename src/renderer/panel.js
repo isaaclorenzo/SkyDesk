@@ -46,7 +46,11 @@ function update() {
   card.toggleAttribute('data-rest', idle && $('bubble').hidden);
   card.toggleAttribute('data-asking', !!asking);
   const mode = full ? 'full' : 'mini';
-  if (card.dataset.mode !== mode) { card.dataset.mode = mode; morph(!full); }
+  if (card.dataset.mode !== mode) {
+    card.dataset.mode = mode;
+    morph(!full);
+    if (full && !asking && document.hasFocus()) input.focus(); // al volver a salir, lista para la siguiente petición
+  }
 }
 
 /** Los pasos van más deprisa de lo que se lee: cada uno se queda un momento y, si se acumulan, se salta al último. */
@@ -148,7 +152,12 @@ function linger() {
 }
 
 const VERBS = { read: 'Leer el texto', wait_for: 'Esperar a', click: 'Pulsar', double_click: 'Doble clic en', right_click: 'Clic derecho en', hover: 'Señalar', drag: 'Arrastrar', type: 'Escribir', set_text: 'Rellenar', key: 'Teclas', scroll: 'Desplazar', wait: 'Esperar', open_app: 'Abrir', open_url: 'Abrir', focus_window: 'Ir a', remember: 'Recordar' };
+const KEYS = { volumeup: 'Subir el volumen', volumedown: 'Bajar el volumen', volumemute: 'Silenciar', playpause: 'Pausar o reanudar', nexttrack: 'Siguiente canción', prevtrack: 'Canción anterior' };
+const CAPS = { ctrl: 'Ctrl', control: 'Ctrl', shift: 'Mayús', alt: 'Alt', win: 'Windows', enter: 'Intro', delete: 'Supr', escape: 'Esc', space: 'Espacio', left: 'Izquierda', right: 'Derecha', up: 'Arriba', down: 'Abajo', printscreen: 'Impr Pant' };
+const WAYS = { up: 'hacia arriba', down: 'hacia abajo', left: 'a la izquierda', right: 'a la derecha' };
 function describe(a, name) {
+  if (a.do === 'key') return KEYS[a.keys] || `Pulsar ${String(a.keys || '').split('+').map((k) => CAPS[k.trim().toLowerCase()] || k.trim().replace(/^./, (c) => c.toUpperCase())).join('+')}`;
+  if (a.do === 'scroll') return `Desplazar ${WAYS[a.direction] || WAYS.down}`;
   const id = a.text ?? a.keys ?? a.target?.split('|')[0] ?? '';
   const what = name && a.text == null && a.keys == null ? '' : id; // «e12» no le dice nada a nadie si se sabe cómo se llama
   const where = name ? `${/^(Pulsar|Señalar)$|en$/.test(VERBS[a.do]) ? '' : ' en'} «${name.slice(0, 80)}»` : '';
@@ -168,8 +177,10 @@ function step(a, name) {
     steps = { d, ol: d.lastChild, n: 0 };
     answer = null;
   }
-  const li = document.createElement('li');
-  li.textContent = describe(a, name).slice(0, 200);
+  const text = describe(a, name).slice(0, 200);
+  // Cinco toques de volumen son una línea, no cinco.
+  const li = steps.last?.textContent === text ? steps.last : document.createElement('li');
+  li.textContent = text;
   steps.ol.append(li);
   steps.n++;
   steps.last = li;
