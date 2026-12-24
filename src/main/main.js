@@ -65,6 +65,7 @@ let home = null; // dónde la dejó el usuario: centro y borde de arriba
 let aside = null; // extremo de la pantalla al que se ha apartado
 /** La barra crece hacia abajo desde su sitio, sin salirse nunca de la pantalla. Por defecto, arriba en el centro. */
 function placePanel(height, jump = false) {
+  if (panel.isDestroyed()) return; // la página aún puede avisar de su tamaño mientras se cierra
   const b = panel.getBounds();
   const at = home || (jump ? screen.getCursorScreenPoint() : { x: Math.round(b.x + b.width / 2), y: b.y });
   const { workArea: a } = screen.getDisplayNearestPoint(at);

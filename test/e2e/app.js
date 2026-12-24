@@ -16,7 +16,7 @@ const scale = /--escala=([\d.]+)/.exec(process.argv.join(' '))?.[1];
 if (scale) app.commandLine.appendSwitch('force-device-scale-factor', scale);
 const test = (title, fn) => (scale && !/escrib|consola/.test(title) ? null : run.test(title, fn));
 const report = async (log, sky, idle) => {
-  console.log(`--- panel\n${await log()}\n--- último mensaje al modelo\n${JSON.stringify(seen.at(-1)?.messages.at(-1), (k, v) => (typeof v === 'string' ? v.slice(0, 3000) : v), 1).replaceAll('\\n', '\n')}`);
+  console.log(`--- panel\n${await log()}\n--- último mensaje al modelo\n${JSON.stringify(seen.at(-1)?.messages.at(-1), (k, v) => (typeof v === 'string' ? v.slice(0, 3000) : v), 1)?.replaceAll('\\n', '\n')}`);
   await sky('stop');
   await idle();
 };
@@ -34,9 +34,11 @@ const live = await wsServer((m, c) => { google.seen.push(m); google.onMessage(m,
 process.env.SKYDESK_LIVE_URL = live.url;
 
 const fx = await openFixture();
-// Otra app ocupa el atajo de SkyDesk antes de que arranque.
-const busyKey = outsider("$s='[DllImport(\"user32.dll\")] public static extern bool RegisterHotKey(System.IntPtr h,int i,uint m,uint v);'; Add-Type -MemberDefinition $s -Name H -Namespace W; [void][W.H]::RegisterHotKey([IntPtr]::Zero,1,7,0x78); Start-Sleep 110");
-await sleep(4000);
+// Otra app ocupa el atajo de SkyDesk antes de que arranque, y avisa cuando ya es suyo.
+const taken = path.join(data, 'atajo-ocupado.txt');
+const busyKey = outsider(`$s='[DllImport("user32.dll")] public static extern bool RegisterHotKey(System.IntPtr h,int i,uint m,uint v);'; Add-Type -MemberDefinition $s -Name H -Namespace W; [W.H]::RegisterHotKey([IntPtr]::Zero,1,7,0x78) | Out-File -Encoding ascii '${taken}'; Start-Sleep 110`);
+await until(() => fs.existsSync(taken) && /True|False/.test(fs.readFileSync(taken, 'utf8')), 'ocupar el atajo', 40000);
+assert.match(fs.readFileSync(taken, 'utf8'), /True/);
 await import('../../src/main/main.js');
 (async () => {
 const find = (part) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes(part));
