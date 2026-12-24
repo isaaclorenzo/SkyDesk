@@ -48,6 +48,7 @@ function fakePc() {
   return {
     pc,
     observe: async () => ({ text: text() }),
+    apps: async () => (process.env.SIN_APPS ? [] : ['Bloc de notas', 'Configuración'].map((Name) => ({ Name, AppID: Name }))),
     takeContext: () => '',
     watch() {},
     rows: new Map(),

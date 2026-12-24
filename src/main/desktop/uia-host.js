@@ -337,6 +337,22 @@ const commands = {
   },
   at: ({ x, y }) => info(get(uia, 11, 'Pp', { x: Math.round(x), y: Math.round(y) }, brief)),
   focused: () => info(get(uia, 12, 'p', brief)),
+  /** Escribe en el campo que tiene el foco, solo si está vacío y no es de contraseña. */
+  fill: ({ text }) => {
+    const el = get(uia, 12, 'p', brief);
+    try { return prop(el, P.password) || typeOf(el) !== 'Edit' ? { done: false } : actions.value(el, { text, empty: true }); } finally { release(el); }
+  },
+  // TEMPORAL: cuánto encarece la lectura cada propiedad.
+  variants: ({ hwnd }) => {
+    const time = (c, cond) => { const t = []; let n; for (let i = 0; i < 5; i++) { const s = performance.now(); const root = get(uia, 6, 'p', hwnd); const list = get(root, 8, 'ipp', 4, cond, c); n = getInt(list, 3); release(list); release(root); t.push(performance.now() - s); } return `${t.sort((a, b) => a - b)[2].toFixed(1)} (${n})`; };
+    const make = (ids) => { const c = get(uia, 20, ''); for (const id of ids) call(c, 3, 'i', id); return c; };
+    const all = Object.values(P);
+    const yes = get(uia, 21, '');
+    const out = { todo: time(cache, visible), breve: time(brief, visible), nada: time(make([]), visible), 'todo sin filtro': time(cache, yes) };
+    for (const [k, id] of Object.entries(P)) out[`solo ${k}`] = time(make([id]), visible);
+    for (const [k, id] of Object.entries(P)) out[`sin ${k}`] = time(make(all.filter((x) => x !== id)), visible);
+    return out;
+  },
   selection: () => {
     const el = get(uia, 12, 'p', brief);
     try { return { text: prop(el, P.password) ? '' : selection(el) }; } finally { release(el); }

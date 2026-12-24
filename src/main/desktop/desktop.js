@@ -463,7 +463,19 @@ export class Desktop {
     return 'ok';
   }
 
+  /**
+   * Pone de una vez un texto largo en un campo vacío (el de id, o el que tiene el foco). Devuelve false si hay que teclearlo.
+   * En las webs siempre se teclea: algunos editores no se enteran de lo que se les pone de golpe.
+   */
   async fill({ id, text }) {
+    if (text.length < 60 || /^(Chrome_WidgetWin|Mozilla|ApplicationFrame)/.test(win.className(this.currentWindow()))) return false;
+    if (id == null) {
+      this.guard();
+      const r = await this.uia.call('fill', { text }).catch(() => ({ done: false }));
+      if (!r.done || r.value.replace(/\r\n?/g, '\n') !== text.replace(/\r\n?/g, '\n')) return false;
+      win.pressKeys('ctrl+end');
+      return true;
+    }
     const r = await this.uia.call('act', { id, action: 'value', text, empty: true }).catch(() => ({ done: false }));
     if (!r.done || r.value.replace(/\r\n?/g, '\n') !== text.replace(/\r\n?/g, '\n')) return false;
     // Lo siguiente que se teclee va detrás, como si se hubiera escrito a mano.
@@ -510,7 +522,7 @@ export class Desktop {
             if (r.done && r.value.replace(/\r\n?/g, '\n') === a.text.replace(/\r\n?/g, '\n')) return 'ok';
           }
           // Un texto largo en un campo vacío se pone de una vez; si el campo no lo admite, se teclea.
-          if (a.do === 'type' && a.text.length > 60 && await this.fill(a)) return 'ok';
+          if (a.do === 'type' && await this.fill(a)) return 'ok';
           // Algunos campos web ignoran SetValue: se enfoca con un clic y se teclea.
           await this.mouseAction({ do: 'click', id: a.id });
           await sleep(30);
@@ -522,6 +534,7 @@ export class Desktop {
         // Tras un clic o un permiso, el foco puede haber cambiado: se vuelve a mirar dónde se va a escribir.
         if ((asked ? await this.focused() : el).password) throw Object.assign(new Error('Es un campo de contraseña. Escríbela tú.'), { code: 'BLOCKED' });
         if (a.do === 'set_text') { this.guard(); win.pressKeys('ctrl+a'); await sleep(10); }
+        if (a.do === 'type' && a.id == null && await this.fill(a)) return 'ok';
         await win.typeText(a.text, this.guard);
         return 'ok';
       }

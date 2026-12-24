@@ -114,5 +114,5 @@ export function routine(text, list = []) {
 /** «Cuando diga modo trabajo, abre Outlook y Teams» → { name, steps } */
 export function teach(text) {
   const m = /^(?:cada vez que|cuando) (?:te )?diga[:,\s]+["«“']?([^"»”',:=]{2,40}?)["»”']?\s*[,:]\s*(?:quiero que\s+)?([^=]{4,400})$/i.exec(bare(text));
-  return m && { name: m[1].trim(), steps: m[2].trim() };
+  return m && { name: m[1].trim(), steps: m[2].trim().replace(/\s*\n\s*/g, '; ') };
 }

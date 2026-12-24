@@ -1,4 +1,5 @@
 // Arranca SkyDesk completo con un modelo simulado y maneja la ventana de prueba de principio a fin.
+import * as win from '../../src/main/desktop/win32.js';
 import { app, BrowserWindow, screen } from 'electron';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -132,10 +133,16 @@ await test('se escribe en la barra con Ajustes abierto', async () => {
   const w = await settingsOpen();
   await sleep(800);
   w.setBounds({ x: 0, y: 0, width: 600, height: 500 });
+  let lag = 0;
+  let t = Date.now();
+  const beat = setInterval(() => { lag = Math.max(lag, Date.now() - t - 20); t = Date.now(); }, 20);
   await hand('input', 'hola');
-  assert.equal(await typed(), 'hola');
+  clearInterval(beat);
+  const got = await typed();
+  if (got !== 'hola') console.log(`     delante: «${win.title(win.foreground())}», barra activa: ${panel.isFocused()}, ajustes activo: ${w.isFocused()}, barra en ${JSON.stringify(panel.getBounds())}, ajustes en ${JSON.stringify(w.getBounds())}, mayor atasco ${lag} ms`);
+  w.close(); // antes de comprobar: si falla, que no estorbe a las siguientes
   await wipe();
-  w.close();
+  assert.equal(got, 'hola');
 });
 await test('se escribe tras activar el micrófono y abrir la insignia', async () => {
   await js("sky.invoke('update', { stt: 'gemini' })");

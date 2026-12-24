@@ -183,6 +183,9 @@ await test('un texto largo entra entero, en su sitio y sin pisar lo que había',
   await fx.is('notes', `${long}Fin`);
   await act({ do: 'set_text', id: id('Notas'), text: 'Antes. ' }, { do: 'click', id: id('Notas') }, { do: 'key', keys: 'ctrl+end' }, { do: 'type', text: long });
   await fx.is('notes', `Antes. ${long}`);
+  // Sin decir el campo: va al que tiene el foco.
+  await act({ do: 'set_text', id: id('Notas'), text: '' }, { do: 'click', id: id('Notas') }, { do: 'type', text: long }, { do: 'type', text: 'Otro fin' });
+  await fx.is('notes', `${long}Otro fin`);
 });
 await test('la pantalla que devuelve ya trae el efecto de lo que hizo', async () => {
   for (let i = 0; i < 6; i++) {
