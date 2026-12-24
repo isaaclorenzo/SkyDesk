@@ -17,69 +17,89 @@ let live = false;
 let hearing = false; // micrófono abierto
 let hands = false; // el turno empezó hablando
 let acted = false; // ya ha empezado a actuar en este turno
-let pinned = false; // el usuario ha desplegado el panel a propósito
+let pinned = false; // el usuario ha desplegado la caja a propósito mientras trabaja
 let asking = null;
+let drawn = false; // hay dibujos sobre la pantalla
 
-// ---------- Panel o insignia ----------
+// ---------- Caja u orbe ----------
 new ResizeObserver(() => sky.invoke('resize', card.offsetHeight, card.offsetWidth)).observe(card);
 const down = () => { log.scrollTop = log.scrollHeight; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const busy = () => live || hearing || state !== 'idle';
+/** Conversación continua con Gemini, o frase a frase con la IA elegida. */
+const direct = () => settings.voiceMode === 'live' || (settings.voiceMode === 'auto' && settings.provider === 'gemini' && settings.hasKey.gemini);
 function update() {
-  if (!busy() && !note) { hands = acted = pinned = false; }
-  if (asking) pinned ||= false;
-  const mini = !asking && !pinned && (live || hearing || hands || acted) && !input.value.trim();
-  $('fold').hidden = !(pinned && busy());
+  const idle = !busy() && !note;
+  if (idle) hands = acted = pinned = false;
+  const alone = !live && !hearing && !hands && !acted; // aún no hace nada más que pensar la respuesta
+  const full = !!asking || pinned || !!input.value.trim() || (document.hasFocus() && alone);
+  $('pill').hidden = idle;
   $('pill-text').textContent = note || (state === 'idle' || state === 'listening' ? 'Escuchando' : 'Trabajando');
-  $('status-text').textContent = note;
-  $('status').hidden = !note && $('clear-notes').hidden && $('fold').hidden;
-  const mode = mini ? 'mini' : 'full';
-  if (card.dataset.mode !== mode) { card.dataset.mode = mode; morph(mini); }
+  card.toggleAttribute('data-rest', idle && $('bubble').hidden);
+  card.toggleAttribute('data-asking', !!asking);
+  const mode = full ? 'full' : 'mini';
+  if (card.dataset.mode !== mode) { card.dataset.mode = mode; morph(!full); }
 }
 
 let turn = 0;
-/** El panel se pliega dentro de la insignia, y vuelve a salir de ella. */
+/** La caja se recoge en el orbe, y vuelve a salir de él. */
 function morph(mini) {
   const mine = ++turn;
+  const [from, to] = mini ? [glass, badge] : [badge, glass];
   for (const e of [glass, badge]) { e.getAnimations().forEach((a) => a.cancel()); e.hidden = false; }
   if (!mini) down();
-  const w = glass.offsetWidth;
-  const h = glass.offsetHeight;
-  const side = Math.max(0, w / 2 - 34);
-  const open = { clipPath: 'inset(0 0 0 0 round 27px)', opacity: 1, filter: 'hue-rotate(0deg)' };
-  const shut = { clipPath: `inset(${Math.max(0, h - 78)}px ${side}px 10px ${side}px round 24px)`, opacity: 0, filter: 'hue-rotate(25deg)' };
-  const o = { duration: calm.matches ? 0 : 280, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' };
-  const a = glass.animate(mini ? [open, { ...shut, opacity: 1, offset: 0.7 }, shut] : [shut, { ...open, opacity: 1, offset: 0.7 }, open], o);
-  badge.animate(mini ? [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(.7)', offset: 0.35 }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0, transform: 'scale(.7)', offset: 0.5 }, { opacity: 0, transform: 'scale(.7)' }], { ...o, fill: 'none' });
+  const o = { duration: calm.matches ? 0 : 170, easing: 'cubic-bezier(.3,0,.1,1)', fill: 'both' };
+  const small = { opacity: 0, transform: 'scale(.4)' };
+  const whole = { opacity: 1, transform: 'none' };
+  to.animate([small, whole], o);
+  const a = from.animate([whole, small], o);
   a.finished.then(() => {
     if (mine !== turn) return;
-    (mini ? glass : badge).hidden = true;
-    a.cancel();
+    from.hidden = true;
+    for (const e of [glass, badge]) e.getAnimations().forEach((x) => x.cancel());
   }).catch(() => {});
 }
+addEventListener('blur', () => { if (!input.value.trim()) pinned = false; update(); });
 
 function add(cls, text) {
   const p = document.createElement('p');
   p.className = `msg ${cls}`;
   p.textContent = text;
+  if (/^(sky|error|note)$/.test(cls)) { log.querySelectorAll('.now').forEach((n) => n.classList.remove('now')); p.classList.add('now'); }
   log.append(p);
-  log.hidden = false;
+  log.hidden = !log.classList.contains('all') && !log.querySelector('.now');
   while (log.children.length > 60) log.firstChild.remove();
   down();
   return p;
 }
 function status(text = '') { note = text; update(); }
-/** Lo que SkyDesk dice, junto a la insignia. */
-function bubble(text) {
-  $('bubble').textContent = text;
-  $('bubble').hidden = !text;
-  $('bubble').scrollTop = 1e6;
+
+let fade;
+/** Lo que SkyDesk dice, bajo el orbe. Al terminar se queda lo justo para leerlo; con el ratón encima, no se va. */
+function bubble(text, bad = false) {
+  clearTimeout(fade);
+  const b = $('bubble');
+  b.textContent = text;
+  b.hidden = !text;
+  b.classList.toggle('error', bad);
+  b.scrollTop = 1e6;
+  if (text) linger();
+}
+function linger() {
+  clearTimeout(fade);
+  const b = $('bubble');
+  fade = setTimeout(() => {
+    if (state !== 'idle' || b.matches(':hover')) { linger(); return; }
+    b.hidden = true;
+    update();
+  }, Math.min(14000, 3200 + b.textContent.length * 55));
 }
 
 const VERBS = { read: 'Leer el texto', wait_for: 'Esperar a', click: 'Clic', double_click: 'Doble clic', right_click: 'Clic derecho', hover: 'Señalar', drag: 'Arrastrar', type: 'Escribir', set_text: 'Rellenar', key: 'Teclas', scroll: 'Desplazar', wait: 'Esperar', open_app: 'Abrir', open_url: 'Abrir', focus_window: 'Ir a', remember: 'Recordar' };
 function describe(a, name) {
-  const what = a.text ?? a.keys ?? a.target ?? '';
+  const id = a.text ?? a.keys ?? a.target ?? '';
+  const what = name && id === a.target ? '' : id; // «e12» no le dice nada a nadie si se sabe cómo se llama
   const where = name ? ` en «${name.slice(0, 80)}»` : '';
   if (a.do === 'wait_for' && a.gone) return `Esperar a que desaparezca «${what}»`;
   if (['type', 'set_text', 'remember', 'wait_for'].includes(a.do)) return `${VERBS[a.do]} «${what}»${where}`;
@@ -92,7 +112,7 @@ function step(a, name) {
     d.className = 'steps';
     d.append(document.createElement('summary'), document.createElement('ol'));
     log.append(d);
-    log.hidden = false;
+    log.hidden = !log.classList.contains('all');
     steps = { d, ol: d.lastChild, n: 0 };
     answer = null;
   }
@@ -110,7 +130,7 @@ function step(a, name) {
 // ---------- Confirmación ----------
 function ask(m) {
   asking = m.id;
-  $('confirm-why').textContent = `SkyDesk necesita tu permiso para ${m.why}`;
+  $('confirm-why').textContent = `¿Me das permiso para ${m.why}?`;
   $('confirm-what').textContent = describe(m.action, m.element) + (m.window ? `\nVentana: ${m.window}` : '');
   $('confirm').hidden = false;
   // Pausa breve: evita aceptar sin querer un aviso que aparece justo bajo el cursor.
@@ -125,7 +145,14 @@ $('deny').onclick = () => sky.invoke('confirm', asking, false);
 // ---------- Eventos ----------
 sky.on((m) => {
   switch (m.type) {
-    case 'user': add('user', m.text); answer = null; bubble(''); if (!m.steer) { steps = null; spoken = ''; } break;
+    case 'user':
+      add('user', m.text);
+      log.querySelectorAll('.now').forEach((n) => n.classList.remove('now'));
+      log.hidden = !log.classList.contains('all');
+      answer = null;
+      bubble('');
+      if (!m.steer) { steps = null; spoken = ''; }
+      break;
     case 'heard':
       if (!heard) { heard = add('user', ''); answer = steps = null; bubble(''); }
       heard.textContent += m.delta;
@@ -135,7 +162,7 @@ sky.on((m) => {
       if (!answer) { if (!m.delta.trim()) break; answer = add('sky', ''); }
       answer.textContent += m.delta;
       bubble(answer.textContent);
-      spoken += m.delta;
+      if (!m.quiet) spoken += m.delta;
       down();
       break;
     case 'text-break': answer = heard = null; spoken = ''; break;
@@ -147,31 +174,38 @@ sky.on((m) => {
       delete card.dataset.held;
       if (state === 'acting' || state === 'waiting') acted = true;
       $('go').ariaLabel = $('go').title = state === 'idle' ? 'Enviar' : 'Detener (o pulsa Esc dos veces)';
-      input.placeholder = state === 'idle' ? 'Controla tu PC' : 'Corrige o añade algo';
-      if (state === 'thinking') status('Pensando…');
-      else if (state === 'waiting') status('Te toca: sigo cuando lo hagas');
-      else if (state === 'stopping') status('Deteniendo…');
+      input.placeholder = state === 'idle' ? '¿Qué hacemos?' : 'Corrige o añade algo';
+      if (state === 'thinking') status('Pensando');
+      else if (state === 'waiting') status('Te toca a ti');
+      else if (state === 'stopping') status('Deteniendo');
       else if (state === 'idle' || state === 'listening') status();
       else update();
       break;
-    case 'takeover': card.toggleAttribute('data-held', m.on); status(m.on ? 'Tienes el control' : 'Continúo'); break;
+    case 'takeover': card.toggleAttribute('data-held', m.on); status(m.on ? 'Tienes el control' : 'Sigo'); break;
     case 'confirm': ask(m); break;
     case 'confirm-end': $('confirm').hidden = true; asking = null; update(); break;
     case 'done':
       if (m.stopped) add('note', 'Detenido.');
-      else if (!m.live) { add('note', `${(m.ms / 1000).toFixed(1)} s`); voice.say(spoken); }
+      else if (!m.live) { const t = add('time', `${(m.ms / 1000).toFixed(1)} s`); t.classList.add('note'); voice.say(spoken); }
+      if (!$('bubble').hidden) linger();
       answer = heard = null;
       break;
-    case 'error': add('error', m.message); bubble(m.message); answer = null; break;
+    case 'error':
+      add('error', m.message);
+      bubble(m.message, true);
+      answer = null;
+      if (m.unheard) voice.listen(true); // la conversación directa no ha podido empezar: se escucha frase a frase
+      break;
     case 'notice': add('note', m.text); bubble(m.text); break;
-    case 'annotated': $('clear-notes').hidden = !m.on; update(); break;
+    case 'annotated': drawn = m.on; break;
+    case 'menu': menu(m.pick); break;
     case 'live': live = m.on; if (m.on) bubble(''); voice.live(m.on); update(); break;
     case 'live-audio': voice.play(m.data, m.rate); break;
     case 'live-quiet': voice.hush(); answer = heard = null; break;
-    case 'focus': if (card.dataset.mode === 'mini') { pinned = true; update(); } input.focus(); break;
+    case 'focus': write(); if (m.fresh && settings.listenOnOpen && !busy()) talk(); break;
     case 'hidden': voice.listen(false); break;
     case 'settings': settings = m.settings; voice.configure(settings); break;
-    case 'talk': if (live) break; if (m.on) voice.hold(); else voice.release(); break;
+    case 'talk': if (live) break; if (m.on && direct()) talk(); else if (m.on) voice.hold(); else voice.release(); break;
   }
 });
 
@@ -186,42 +220,52 @@ function submit() {
 }
 function grow() { input.style.height = 'auto'; input.style.height = `${input.scrollHeight}px`; }
 const touch = () => sky.invoke('typing', !!input.value.trim());
-input.oninput = () => { grow(); touch(); };
+input.oninput = () => { grow(); touch(); update(); };
 input.onpointerdown = touch;
 /** Teclee donde teclee dentro de SkyDesk, el texto va al campo. */
 function write() {
   if (asking) return;
-  if (card.dataset.mode === 'mini') { pinned = true; update(); }
+  if (busy()) pinned = true;
+  update();
   input.focus();
 }
 addEventListener('keydown', (e) => {
   if (document.activeElement !== input && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) write();
 });
 // Al volver de Ajustes o de otra ventana, el campo queda listo; pulsar un botón no se lleva el foco.
-addEventListener('focus', () => { if (card.dataset.mode === 'full' && !asking) input.focus(); });
+addEventListener('focus', () => { update(); if (card.dataset.mode === 'full' && !asking) input.focus(); });
 for (const b of document.querySelectorAll('#bar .icon')) b.onmousedown = (e) => e.preventDefault();
 $('bar').onclick = (e) => { if (!e.target.closest('button')) input.focus(); };
 input.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
-  if (e.key === 'Escape' && !busy()) sky.invoke('hide');
+  if (e.key === 'Escape') { if (!busy()) sky.invoke('hide'); else if (pinned) { pinned = false; sky.invoke('typing', false, true); update(); } }
 };
 $('bar').onsubmit = (e) => {
   e.preventDefault();
   // Con texto escrito, el botón y Entrar lo envían aunque esté trabajando; sin texto, lo detiene.
   if (state !== 'idle' && !input.value.trim()) sky.invoke('stop'); else submit();
 };
-$('gear').onclick = () => sky.invoke('openSettings');
-$('clear-notes').onclick = () => sky.invoke('clearAnnotations');
-$('fold').onclick = () => { pinned = false; sky.invoke('typing', false, true); update(); };
-$('new').onclick = async () => {
+$('close').onclick = () => { if (busy()) { pinned = false; input.value = ''; grow(); sky.invoke('typing', false, true); update(); } else sky.invoke('hide'); };
+$('more').onclick = () => sky.invoke('menu', { all: log.classList.contains('all'), drawn });
+card.oncontextmenu = (e) => { e.preventDefault(); $('more').onclick(); };
+async function menu(pick) {
+  if (pick === 'log') {
+    log.classList.toggle('all');
+    log.hidden = !log.childElementCount || (!log.classList.contains('all') && !log.querySelector('.now'));
+    write();
+    down();
+  }
+  if (pick === 'new') clearChat();
+}
+async function clearChat() {
   if (!(await sky.invoke('newChat'))) return;
   log.replaceChildren();
   log.hidden = true;
   answer = steps = null;
   bubble('');
   status();
-  input.focus();
-};
+  write();
+}
 $('halt').onclick = () => {
   voice.quiet();
   if (state !== 'idle') sky.invoke('stop'); else { hands = false; voice.listen(false); update(); }
@@ -230,6 +274,7 @@ $('halt').onclick = () => {
 let dragged = false;
 function draggable(el) {
   el.onpointerdown = (e) => {
+    if (e.button || (el !== e.target && e.target.closest('textarea, #bar button'))) return;
     el.setPointerCapture(e.pointerId);
     dragged = false;
     let far = 0;
@@ -242,10 +287,10 @@ function draggable(el) {
       sky.invoke('move', dx, dy);
       [x, y] = [m.screenX, m.screenY];
     };
-    el.onpointerup = el.onpointercancel = () => { el.onpointermove = null; };
+    el.onpointerup = el.onpointercancel = () => { el.onpointermove = null; if (dragged) sky.invoke('moved'); };
   };
 }
-draggable($('grip'));
+draggable($('bar'));
 draggable($('orb'));
 $('orb').onclick = () => {
   if (dragged) { dragged = false; return; }
@@ -262,21 +307,23 @@ const voice = new Voice({
     voice.quiet();
     if (state !== 'idle' && isStop(t)) sky.invoke('stop'); else sky.invoke('submit', t);
   },
-  onStatus: (t) => { const keep = hands; note = t || (state === 'idle' ? '' : 'Pensando…'); if (keep && !t) { settle(); $('status-text').textContent = note; $('pill-text').textContent = note || 'Escuchando'; } else update(); },
-  onError: (t) => { add('error', t); bubble(t); },
-  onNotice: (t) => { add('note', t); bubble(t); },
+  onStatus: (t) => { const keep = hands; note = t || (state === 'idle' || state === 'listening' ? '' : 'Pensando'); if (keep && !t) { settle(); $('pill-text').textContent = note || 'Escuchando'; } else update(); },
+  onError: (t) => { add('error', t); bubble(t, true); update(); },
+  onNotice: (t) => { add('note', t); bubble(t); update(); },
   onLevel: (v) => { card.style.setProperty('--level', v.toFixed(2)); },
   onListening: (on) => {
     hearing = on;
     if (on) hands = true;
     $('mic').ariaPressed = String(on);
-    $('mic').ariaLabel = $('mic').title = on ? 'Dejar de escuchar' : 'Escuchar';
+    $('mic').ariaLabel = $('mic').title = on ? 'Dejar de escuchar' : 'Hablar';
     if (on) { bubble(''); update(); } else settle();
   },
   onFrame: (pcm) => sky.invoke('liveAudio', pcm),
 });
-$('mic').onclick = () => {
-  if (live) sky.invoke('stop');
-  else if (settings.voiceMode === 'live') { hands = true; sky.invoke('live', true); } else voice.listen(!voice.listening);
-};
+function talk() {
+  if (live || hearing) return;
+  if (direct()) { hands = true; sky.invoke('live', true); } else voice.listen(true);
+}
+$('mic').onclick = () => { if (live) sky.invoke('stop'); else if (voice.listening) voice.listen(false); else talk(); };
 input.focus();
+update();

@@ -56,7 +56,10 @@ const ask = async (t) => {
 };
 const state = () => js("document.getElementById('card').dataset.state");
 const mode = () => js("document.getElementById('card').dataset.mode");
-const log = () => js("document.getElementById('log').innerText");
+const log = () => js("[...document.getElementById('log').children].map((n) => n.textContent).join('\\n')");
+/** Como elegir una opción del menú de los tres puntos. */
+const pick = (what) => panel.webContents.send('sky:event', { type: 'menu', pick: what });
+const settingsOpen = () => until(() => { const x = find('settings.html'); return x && !x.webContents.isLoading() && x; }, 'ajustes');
 const idle = () => until(async () => (await state()) === 'idle', 'terminar', 30000);
 diagnose = () => report(log, (c) => js(`sky.invoke('${c}')`), idle);
 /** Un usuario de verdad: otro proceso pulsa en el centro de un elemento de la barra, espera y teclea. */
@@ -84,7 +87,15 @@ await test('si otra app usa el atajo, elige uno libre y lo dice', async () => {
   await until(() => JSON.parse(fs.readFileSync(f, 'utf8')).shortcut !== 'Control+Alt+Shift+F9', 'cambiar el atajo');
   assert.match(await log(), /Otra app ya usa .*Para abrir SkyDesk pulsa Ctrl/);
   busyKey.kill();
-  await js("document.getElementById('new').click()");
+  pick('new');
+  await until(async () => !(await log()), 'vaciar la conversación');
+});
+await test('sale arriba en el centro, como una sola línea', async () => {
+  const b = panel.getBounds();
+  const { workArea: a } = screen.getDisplayMatching(b);
+  assert.ok(Math.abs(b.x + b.width / 2 - a.x - a.width / 2) < 3, `centro en ${b.x + b.width / 2}`);
+  assert.equal(b.y, a.y);
+  assert.ok(b.height < 90, `mide ${b.height}`);
 });
 await test('se escribe nada más abrir, sin pulsar en el campo', async () => {
   panel.focus();
@@ -93,8 +104,8 @@ await test('se escribe nada más abrir, sin pulsar en el campo', async () => {
   await wipe();
 });
 await test('se escribe al volver de Ajustes, sin pulsar en el campo', async () => {
-  await hand('gear', '');
-  const w = await until(() => { const x = find('settings.html'); return x && !x.webContents.isLoading() && x; }, 'ajustes');
+  await hand('more', 'a', 700); // menú de los tres puntos > Ajustes
+  const w = await settingsOpen();
   await sleep(500);
   w.close();
   await sleep(300);
@@ -104,7 +115,7 @@ await test('se escribe al volver de Ajustes, sin pulsar en el campo', async () =
   await wipe();
 });
 await test('se escribe aunque el foco esté en un botón', async () => {
-  await js("document.getElementById('gear').focus()");
+  await js("document.getElementById('mic').focus()");
   await hand(null, 'hola');
   assert.equal(await typed(), 'hola');
   await wipe();
@@ -115,8 +126,8 @@ await test('se escribe en la barra recién abierta', async () => {
   await wipe();
 });
 await test('se escribe en la barra con Ajustes abierto', async () => {
-  await js("document.getElementById('gear').click()");
-  const w = await until(() => { const x = find('settings.html'); return x && !x.webContents.isLoading() && x; }, 'ajustes');
+  await js("sky.invoke('openSettings')");
+  const w = await settingsOpen();
   await sleep(800);
   w.setBounds({ x: 0, y: 0, width: 600, height: 500 });
   await hand('input', 'hola');
@@ -135,7 +146,17 @@ await test('se escribe tras activar el micrófono y abrir la insignia', async ()
   await js("document.getElementById('mic').click()");
   await until(async () => (await mode()) === 'full', 'volver al panel');
   await js("sky.invoke('update', { stt: 'local' }); sky.invoke('newChat')");
-  await js("document.getElementById('new').click()");
+  pick('new');
+});
+await test('órdenes sencillas: se cumplen al instante, sin preguntar al modelo', async () => {
+  const calls = seen.length;
+  const t = Date.now();
+  await ask('abre la calculadora');
+  await until(async () => /Aquí tienes Calc/.test(await log()), 'abrir la calculadora', 15000);
+  await idle();
+  console.log(`     de pedirlo a verla abierta: ${Date.now() - t} ms`);
+  assert.equal(seen.length, calls);
+  await new Promise((ok) => outsider("Stop-Process -Name CalculatorApp,Calculator,win32calc -Force -ErrorAction SilentlyContinue").once('exit', ok));
 });
 await test('petición completa: rellena, guarda y contesta', async () => {
   script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'set_text', id: id('Nombre'), text: 'Lucía' }, { do: 'click', id: id('Guardar') }] }) }, 'He rellenado el nombre y lo he guardado.'];
@@ -147,6 +168,7 @@ await test('petición completa: rellena, guarda y contesta', async () => {
   assert.match(await log(), /He rellenado el nombre/);
   assert.match(await log(), /2 acciones/);
   assert.match(seen[0].messages[1].content, /<<usuario:[0-9a-f]{12}>> Pon Lucía/);
+  assert.match(seen[0].messages[1].content, /Antes de esto pidió «abre la calculadora»/);
   assert.equal(seen[0].tools.length, 5);
   await shot(panel, 'panel-hecho');
 });
@@ -196,7 +218,7 @@ await test('al actuar se pliega en la insignia; al pulsarla se abre y se corrige
   await until(() => js("document.getElementById('glass').hidden"), 'acabar de plegarse');
   await until(() => panel.getBounds().width < 340, 'encoger la ventana');
   await shot(panel, 'insignia');
-  assert.equal(await js("getComputedStyle(document.getElementById('work')).opacity", find('overlay.html')), '1');
+  await until(() => js("document.getElementById('ring').classList.contains('on')", find('overlay.html')), 'ver el cursor de SkyDesk');
   await shot(find('overlay.html'), 'en-marcha');
   await js("document.getElementById('orb').click()");
   await until(async () => (await mode()) === 'full' && !(await js("document.getElementById('glass').hidden")), 'desplegarse');
@@ -227,15 +249,15 @@ await test('la barra se aparta si tapa el sitio donde hay que pulsar, y vuelve',
   const before = fx.state().saved;
   const home = panel.getBounds();
   // «Guardar» está en 428,126: la barra se pone justo encima.
-  await js(`sky.invoke('move', ${428 - Math.round(home.x + home.width / 2)}, ${140 - home.y - home.height})`);
+  await js(`sky.invoke('move', ${428 - Math.round(home.x + home.width / 2)}, ${100 - home.y})`);
   const over = panel.getBounds();
   script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'click', id: id('Guardar') }] }) }, 'Guardado.'];
   await ask('Guarda');
   await fx.is('saved', before + 1);
   await idle();
-  await until(() => { const b = panel.getBounds(); return Math.abs(b.y + b.height - over.y - over.height) < 3; }, 'volver a su sitio');
+  await until(() => Math.abs(panel.getBounds().y - over.y) < 3, 'volver a su sitio');
   const b = panel.getBounds();
-  await js(`sky.invoke('move', ${Math.round(home.x + home.width / 2 - b.x - b.width / 2)}, ${home.y + home.height - b.y - b.height})`);
+  await js(`sky.invoke('move', ${Math.round(home.x + home.width / 2 - b.x - b.width / 2)}, ${home.y - b.y})`);
 });
 await test('Detener corta en seco', async () => {
   script = [{ name: 'act', args: () => ({ actions: [{ do: 'wait', amount: 5000 }] }) }, 'x'];
@@ -292,8 +314,8 @@ await test('error del servidor: se explica y se puede seguir', async () => {
   assert.match(await log(), /Todo bien/);
 });
 await test('ajustes: carga, muestra el proveedor y guarda', async () => {
-  await js("document.getElementById('gear').click()");
-  const w = await until(() => { const x = find('settings.html'); return x && !x.webContents.isLoading() && x; }, 'ajustes');
+  await js("sky.invoke('openSettings')");
+  const w = await settingsOpen();
   await until(() => js("document.querySelector('.state.ok')?.textContent", w), 'estado del proveedor');
   await shot(w, 'ajustes');
   await js("{const c=document.querySelector('[data-key=confirmAll]');c.click()}", w);
@@ -313,7 +335,7 @@ await test('si Google está saturado al transcribir, prueba con otro modelo', as
   };
   try {
     assert.equal(await js("sky.invoke('transcribe', new Uint8Array([1, 2, 3]))"), 'hola');
-    assert.deepEqual(used, ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-otro-flash']);
+    assert.deepEqual(used, ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-otro-flash']);
   } finally { globalThis.fetch = real; }
 });
 await test('en directo: oye, ve, actúa, contesta y se detiene', async () => {
@@ -339,7 +361,8 @@ await test('en directo: oye, ve, actúa, contesta y se detiene', async () => {
   await shot(panel, 'directo');
   await js("document.getElementById('halt').click()");
   await idle();
-  await until(async () => (await mode()) === 'full', 'volver al panel');
+  await until(() => js("document.getElementById('card').hasAttribute('data-rest') || document.getElementById('card').dataset.mode === 'full'"), 'quedarse en reposo', 12000);
+  await shot(panel, 'reposo');
   await js("sky.invoke('update', { voiceMode: 'turns' })");
 });
 const errorLog = () => { try { return fs.readFileSync(path.join(data, 'errores.log'), 'utf8'); } catch { return ''; } };

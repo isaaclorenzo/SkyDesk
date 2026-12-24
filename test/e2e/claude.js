@@ -36,6 +36,17 @@ const server = http.createServer(async (q, r) => {
   const block = name && !answered
     ? { type: 'tool_use', id: `toolu_${++n}`, name, input: { actions: [{ do: 'set_text', id: 1, text: 'Lucía' }, { do: 'click', id: 2 }], ...(close ? { final: 'Hecho.' } : {}) } }
     : { type: 'text', text: 'He puesto el nombre y lo he guardado.' };
+  if (m.stream && block.input && JSON.stringify(since).includes('despacio')) {
+    // Como un modelo real: la llamada se va escribiendo. Entre la primera acción y la segunda pasan 900 ms.
+    const [all, json] = [reply(m.model, block).split('\n\n').filter(Boolean), JSON.stringify(block.input)];
+    const cut = json.indexOf('},{') + 1;
+    const part = (t) => events([{ type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: t } }]);
+    r.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    r.write(`${all.slice(0, 2).join('\n\n')}\n\n${part(json.slice(0, cut))}`);
+    await new Promise((ok) => setTimeout(ok, 900));
+    r.end(`${part(json.slice(cut))}${all.slice(3).join('\n\n')}\n\n`);
+    return;
+  }
   if (m.stream) { r.writeHead(200, { 'Content-Type': 'text/event-stream' }); r.end(reply(m.model, block)); return; }
   r.writeHead(200, { 'Content-Type': 'application/json' });
   r.end(JSON.stringify({ id: 'msg_x', type: 'message', role: 'assistant', model: m.model, content: [block], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 20 } }));

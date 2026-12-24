@@ -58,8 +58,8 @@ export class GeminiLive {
     try {
       if (++this.tries > 3) throw new Error(`Google AI Studio: ${explain(e)}`);
       await this.open();
-      if (this.closed) this.ws?.close();
-    } catch (err) { this.error = err; this.closed = true; }
+      if (this.closed) this.ws?.close(); else this.on.reopened?.();
+    } catch (err) { this.error = err; this.closed = true; this.on.lost?.(err); }
   }
 
   handleMessage(m) {
@@ -75,6 +75,7 @@ export class GeminiLive {
     if (c.inputTranscription?.text) this.on.user(c.inputTranscription.text);
     if (c.outputTranscription?.text) this.on.text(c.outputTranscription.text);
     for (const p of c.modelTurn?.parts || []) if (p.inlineData?.mimeType?.startsWith('audio/')) this.on.audio(p.inlineData.data, Number(/rate=(\d+)/.exec(p.inlineData.mimeType)?.[1]) || 24000);
+    if (c.generationComplete) this.on.generated?.();
     if (c.turnComplete) { this.on.turn(); this.renew(); }
   }
 

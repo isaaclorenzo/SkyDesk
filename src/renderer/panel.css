@@ -1,75 +1,73 @@
-/* Cristal oscuro sobre cualquier app: el panel no sigue el tema claro porque flota encima de todo. */
+/* Flota encima de todo, así que no sigue el tema claro: un orbe, una pastilla y una caja de texto. Nada más. */
 html, body { background: transparent; overflow: hidden; height: 100%; }
-body { display: grid; place-content: end center; }
+body { display: grid; place-content: start center; user-select: none; }
 #card {
   color-scheme: dark;
-  --raise: rgb(255 255 255 / .09); --sink: rgb(255 255 255 / .12); --line: rgb(255 255 255 / .2);
-  --ink: #f5f7fb; --soft: #b6bfce; --accent: #9accff; --accent-ink: #0b1830; --bad: #ff9d94;
-  color: var(--ink); padding: 14px; width: max-content; display: grid; justify-items: center; align-items: end;
+  --raise: rgb(255 255 255 / .1); --sink: rgb(255 255 255 / .14); --line: rgb(255 255 255 / .18);
+  --ink: #f4f8fc; --soft: #a9b8c9; --accent: #4cc4f7; --accent-ink: #06202f; --bad: #ff9d94;
+  color: var(--ink); padding: 14px; width: max-content; display: grid; justify-items: center; align-items: start;
 }
 #card > * { grid-area: 1 / 1; }
-.glassy {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(180deg, rgb(37 41 50 / .95), rgb(21 23 29 / .97)) padding-box,
-    linear-gradient(135deg, rgb(225 240 255 / .75), rgb(160 185 220 / .22) 34%, rgb(160 185 220 / .16) 66%, rgb(225 240 255 / .55)) border-box;
-  box-shadow: inset 0 0 16px rgb(150 195 255 / .08), 0 3px 12px rgb(0 0 0 / .38);
-}
+.icon svg, #close svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-#glass { width: 464px; border-radius: 27px; overflow: hidden; display: flex; flex-direction: column; max-height: 632px; }
-#log { overflow-y: auto; padding: 16px 18px 6px; max-height: 400px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+/* La caja donde se escribe */
+#glass {
+  position: relative; width: 372px; max-height: 632px; display: flex; flex-direction: column;
+  border-radius: 20px; border: 1.5px solid #4cc4f7; background: rgb(17 32 46 / .94);
+  box-shadow: 0 0 0 3px rgb(76 196 247 / .16), 0 6px 14px rgb(0 0 0 / .3); transform-origin: 50% 0;
+}
+#bar { display: flex; align-items: flex-end; padding: 6px 7px 6px 15px; }
+#input { flex: 1; min-width: 0; border: 0; background: none; resize: none; outline: none; padding: 7px 4px 7px 0; font-size: 15px; line-height: 20px; max-height: 140px; user-select: text; }
+#input::placeholder { color: var(--soft); opacity: 1; }
+.icon { width: 34px; height: 34px; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; transition: background .12s, opacity .12s; }
+.icon:hover { background: var(--sink); }
+.icon svg { width: 20px; height: 20px; }
+.quiet { opacity: 0; } #more svg { stroke-width: 2.4; }
+#card:hover .quiet, .quiet:focus-visible { opacity: .75; } #card .quiet:hover { opacity: 1; }
+#mic[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.solid { background: #fff; color: #10202e; margin-left: 5px; } .solid:hover { background: #dcf1fc; }
+.solid svg { width: 18px; height: 18px; } .solid .stop { display: none; fill: currentColor; }
+#card[data-state="idle"] #input:placeholder-shown ~ #go { display: none; }
+#card:not([data-state="idle"]) #input:placeholder-shown ~ #go .stop { display: block; }
+#card:not([data-state="idle"]) #input:placeholder-shown ~ #go .send { display: none; }
+#close { position: absolute; left: -9px; top: -9px; width: 22px; height: 22px; padding: 0; border: 1px solid rgb(255 255 255 / .28); border-radius: 50%; background: #1b3040; display: grid; place-items: center; opacity: 0; transition: opacity .12s; z-index: 1; }
+#close svg { width: 14px; height: 14px; } #glass:hover #close, #close:focus-visible { opacity: 1; } #close:hover { background: #2a475c; }
+
+/* Lo último que ha dicho. La conversación entera solo si se pide en el menú. */
+#log { overflow-y: auto; margin: 0 2px 4px; padding: 2px 13px 9px; max-height: 420px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .3) transparent; }
+#log:not(.all) > :not(.now):not(.error) , #log:not(.all) > .user, #log:not(.all) > .steps, #log:not(.all) > .time { display: none; }
 .msg { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
-.msg.user { align-self: flex-end; max-width: 85%; background: var(--sink); border-radius: 16px 16px 4px 16px; padding: 7px 13px; }
+.msg.user { align-self: flex-end; max-width: 85%; background: var(--sink); border-radius: 14px; padding: 6px 12px; }
 .msg.error { color: var(--bad); }
-.msg.note { color: var(--soft); font-size: 12.5px; }
-.steps { color: var(--soft); font-size: 12.5px; }
+.msg.note, .steps { color: var(--soft); font-size: 12.5px; }
 .steps summary { cursor: pointer; }
 .steps ol { margin: 4px 0 0; padding-left: 22px; max-height: 130px; overflow-y: auto; }
 .steps li.bad { color: var(--bad); }
 
-#confirm { margin: 10px 10px 4px; padding: 13px 15px; background: var(--raise); border: 1px solid var(--accent); border-radius: 18px; }
-#confirm p { margin: 0 0 6px; overflow-wrap: anywhere; }
-#confirm-why { font-weight: 650; }
+#confirm { padding: 4px 15px 13px; }
+#confirm p { margin: 0 0 3px; overflow-wrap: anywhere; }
+#confirm-why { font-weight: 600; font-size: 15px; }
 #confirm-what { color: var(--soft); max-height: 110px; overflow-y: auto; white-space: pre-wrap; }
-.row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+#card[data-asking] #bar { display: none; } #card[data-asking] #log { display: none; } #card[data-asking] #confirm { padding-top: 13px; }
 
-#status { margin: 0; padding: 8px 18px 0; color: var(--soft); font-size: 12.5px; display: flex; gap: 14px; }
-#status-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
-
-#bar { display: flex; align-items: flex-end; gap: 2px; padding: 8px 9px; }
-#grip { width: 34px; height: 36px; flex: none; cursor: grab; display: grid; place-items: center; margin-right: 4px; }
-#grip svg { width: 28px; height: 28px; pointer-events: none; }
-#grip:active { cursor: grabbing; }
-#input { flex: 1; min-width: 0; border: 0; background: none; resize: none; outline: none; padding: 8px 4px; font-size: 15px; font-weight: 500; line-height: 20px; max-height: 120px; }
-#input::placeholder { color: var(--ink); opacity: .86; font-weight: 620; letter-spacing: -.01em; }
-.icon { position: relative; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; transition: background .12s, opacity .12s; }
-.icon:hover { background: var(--sink); }
-.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.icon.quiet { opacity: .72; } .icon.quiet:hover, .icon.quiet:focus-visible { opacity: 1; }
-.icon.ring { background: radial-gradient(circle at 50% 35%, rgb(255 255 255 / .17), rgb(255 255 255 / .07)); margin-left: 4px; }
-.icon.solid { background: var(--accent); color: var(--accent-ink); margin-left: 6px; }
-.icon.solid:hover { background: #bfe0ff; }
-.icon.solid .stop { display: none; fill: currentColor; }
-#card[data-state="idle"] #input:placeholder-shown ~ #go { display: none; }
-#card:not([data-state="idle"]) .solid .stop { display: block; }
-#card:not([data-state="idle"]) .solid .send { display: none; }
-#mic[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-
-/* Plegado: la insignia, con lo que hace debajo y lo que dice encima. */
-#badge { display: flex; flex-direction: column; align-items: center; min-width: 150px; }
-#bubble { margin: 0 0 10px; padding: 10px 16px; max-width: 420px; border-radius: 20px; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 158px; overflow-y: auto; scrollbar-width: thin; }
-#orb { position: relative; width: 64px; height: 64px; padding: 0; border: 0; background: none; border-radius: 24px; filter: drop-shadow(0 3px 7px rgb(20 40 90 / .5)); }
-#orb svg { display: block; width: 100%; height: 100%; transform: scale(calc(1 + var(--level, 0) * .13)); transition: transform .09s linear, filter .2s; }
-#orb::before { content: ""; position: absolute; inset: -5px; border-radius: 27px; opacity: 0; transition: opacity .25s; background: conic-gradient(from var(--turn), transparent 0 45%, #a6ebff 70%, #fff 82%, #ffc48c 92%, transparent); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: 3px; }
-@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-@keyframes turn { to { --turn: 360deg; } }
-#card[data-state="thinking"] #orb::before, #card[data-state="acting"] #orb::before { opacity: 1; animation: turn 1.8s linear infinite; }
-#card[data-held] #orb svg { filter: saturate(.25) brightness(.9); }
-#card[data-held] #orb::before { opacity: 0; }
-#tip { transform-origin: 23px 13px; }
-#pill { display: flex; align-items: center; gap: 9px; margin-top: -9px; padding: 4px 5px 4px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 1; }
-#pill-text { max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#halt { width: 24px; height: 24px; flex: none; border: 0; border-radius: 50%; background: #fff; display: grid; place-items: center; padding: 0; transition: transform .1s; }
-#halt:hover { transform: scale(1.08); } #halt:active { transform: scale(.94); }
-#halt i { width: 9px; height: 9px; border-radius: 2px; background: #14233a; }
+/* El orbe */
+#badge { display: flex; flex-direction: column; align-items: center; min-width: 62px; }
+#orb { position: relative; width: 58px; height: 58px; padding: 0; border: 0; background: none; border-radius: 50%; transition: transform .22s var(--ease), opacity .3s; }
+.blob { position: absolute; inset: 3px; border: 2.500px solid rgb(255 255 255 / .88); border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%; background: radial-gradient(circle at 62% 88%, #3556f5 0, transparent 52%), radial-gradient(circle at 32% 18%, #a4f0ff 0, transparent 46%), #35b2f3; box-shadow: 0 3px 9px rgb(20 70 140 / .42); transform: scale(calc(1 + var(--level, 0) * .16)); transition: transform .08s linear, filter .25s; animation: drift 9s ease-in-out infinite; }
+#orb svg { position: absolute; inset: 15px; width: 28px; height: 28px; fill: #0f2a44; }
+#tip { transform-origin: 8px 5px; }
+@keyframes drift {
+  0%, 100% { border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%; rotate: 0deg; } 33% { border-radius: 55% 45% 47% 53% / 46% 55% 45% 54%; rotate: 8deg; } 66% { border-radius: 49% 51% 56% 44% / 55% 47% 53% 45%; rotate: -6deg; }
+}
+#card[data-state="thinking"] .blob, #card[data-state="acting"] .blob { animation-duration: 1.6s; }
+#card[data-held] .blob { filter: saturate(.3); }
+#card[data-rest] #orb { transform: scale(.78); opacity: .94; } #card[data-rest] #orb:hover { transform: scale(.88); opacity: 1; }
+#pill { display: flex; align-items: center; gap: 8px; margin-top: -7px; padding: 4px 5px 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 550; z-index: 1; background: rgb(241 246 250 / .95); color: #14283a; box-shadow: 0 2px 8px rgb(0 0 0 / .26); }
+#pill-text { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#halt { width: 22px; height: 22px; flex: none; border: 0; border-radius: 50%; background: #14283a; display: grid; place-items: center; padding: 0; }
+#halt:hover { background: #2c5577; } #halt i { width: 8px; height: 8px; border-radius: 2px; background: #fff; }
+#bubble { margin: 8px 0 0; padding: 9px 14px; max-width: 360px; max-height: 190px; border-radius: 16px; font-size: 14.500px; overflow-wrap: anywhere; white-space: pre-wrap; overflow-y: auto; scrollbar-width: thin; user-select: text; background: rgb(17 32 46 / .94); box-shadow: 0 4px 12px rgb(0 0 0 / .3); }
+#bubble.error { color: var(--bad); }
+@keyframes breathe { 50% { box-shadow: 0 0 0 6px rgb(76 196 247 / .3), 0 6px 14px rgb(0 0 0 / .3); } }
+#card:not([data-state="idle"]) #glass { animation: breathe 1.3s ease-in-out infinite; }

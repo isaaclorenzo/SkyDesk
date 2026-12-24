@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, Tray, globalShortcut, ipcMain, nativeImage, net, protocol, screen, session as eSession, shell } from 'electron';
+import { app, BrowserWindow, dialog, Menu, Tray, globalShortcut, ipcMain, nativeImage, net, protocol, screen, session as eSession, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,6 +12,7 @@ import { PROVIDERS } from './providers/index.js';
 import { GeminiLive } from './providers/gemini-live.js';
 import { request } from './providers/http.js';
 import { QUICK } from './providers/gemini.js';
+import { isLive } from './providers/gemini-turbo.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
@@ -48,27 +49,29 @@ function lock(w) {
   w.webContents.on('will-navigate', (e) => e.preventDefault());
 }
 
-let panelW = 492;
+let panelW = 400;
 function createPanel() {
   panel = new BrowserWindow({ width: panelW, height: 76, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, hasShadow: false, title: 'SkyDesk', icon: path.join(ROOT, 'build', 'icon.png'), webPreferences: { ...web, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
   panel.setAlwaysOnTop(true, 'screen-saver');
   panel.setContentProtection(true);
   panel.on('close', (e) => { if (!quitting) { e.preventDefault(); hidePanel(); } });
   lock(panel);
+  const [x, y] = settings.data.place.split(',').map(Number);
+  if (settings.data.place && Number.isFinite(x + y)) home = { x, y };
   placePanel(76, true);
   return panel.loadURL('app://ui/panel.html');
 }
-let panelMoved = false;
-let aside = null; // dónde estaba la barra antes de apartarse
+let home = null; // dónde la dejó el usuario: centro y borde de arriba
+let aside = null; // extremo de la pantalla al que se ha apartado
+/** La barra crece hacia abajo desde su sitio, sin salirse nunca de la pantalla. Por defecto, arriba en el centro. */
 function placePanel(height, jump = false) {
   const b = panel.getBounds();
-  const x = Math.round(b.x + (b.width - panelW) / 2);
-  if (aside) { panel.setBounds({ x, y: aside.top ? b.y : b.y + b.height - height, width: panelW, height }); return; }
-  if (panelMoved) { panel.setBounds({ x, y: b.y + b.height - height, width: panelW, height }); return; }
-  const { workArea: a, bounds: d } = jump ? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()) : screen.getDisplayMatching(b);
-  // Con la barra de tareas oculta automáticamente, se deja sitio para que no tape el campo al aparecer.
-  const gap = a.y + a.height === d.y + d.height ? 52 : 6;
-  panel.setBounds({ x: Math.round(a.x + (a.width - panelW) / 2), y: a.y + a.height - height - gap, width: panelW, height });
+  const at = home || (jump ? screen.getCursorScreenPoint() : { x: Math.round(b.x + b.width / 2), y: b.y });
+  const { workArea: a } = screen.getDisplayNearestPoint(at);
+  const cx = home ? home.x : a.x + a.width / 2;
+  const y = aside ? (aside === 'top' ? a.y : a.y + a.height - height) : home ? home.y : a.y;
+  const keep = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)));
+  panel.setBounds({ x: keep(cx - panelW / 2, a.x, a.x + a.width - panelW), y: keep(y, a.y, a.y + a.height - height), width: panelW, height });
 }
 /** Si la barra tapa el punto donde hay que actuar, se va al otro extremo de la pantalla hasta terminar. */
 async function dodge(p) {
@@ -77,22 +80,21 @@ async function dodge(p) {
   const r = screen.dipToScreenRect(panel, b);
   if (p.x < r.x || p.x >= r.x + r.width || p.y < r.y || p.y >= r.y + r.height) return;
   const a = screen.getDisplayMatching(b).workArea;
-  const top = b.y + b.height / 2 > a.y + a.height / 2;
-  aside = { top, bottom: aside?.bottom ?? b.y + b.height };
-  panel.setBounds({ ...b, y: top ? a.y + 16 : a.y + a.height - b.height - 16 });
+  aside = b.y + b.height / 2 > a.y + a.height / 2 ? 'top' : 'bottom';
+  placePanel(b.height);
   await win.sleep(25);
 }
 function comeBack() {
   if (!aside || panel.isDestroyed()) return;
-  const b = panel.getBounds();
-  panel.setBounds({ ...b, y: aside.bottom - b.height });
   aside = null;
+  placePanel(panel.getBounds().height);
 }
 function showPanel({ focus = true } = {}) {
-  if (!panel.isVisible()) placePanel(panel.getBounds().height, true);
+  const fresh = !panel.isVisible();
+  if (fresh) placePanel(panel.getBounds().height, true);
   desktop.currentWindow(); // recuerda la app en la que estaba el usuario
   session.warm();
-  if (focus) { panel.show(); panel.focus(); send({ type: 'focus' }); } else panel.showInactive();
+  if (focus) { panel.show(); panel.focus(); send({ type: 'focus', fresh }); } else panel.showInactive();
 }
 function hidePanel() {
   panel.hide();
@@ -120,12 +122,6 @@ function toOverlay(p, msg) {
   const points = msg.points?.map((q) => { const c = screen.screenToDipPoint({ x: Math.round(q.x), y: Math.round(q.y) }); return [c.x - d.bounds.x, c.y - d.bounds.y]; });
   w.ready.then(() => w.webContents.send('sky:event', { ...msg, points, x: dip.x - d.bounds.x, y: dip.y - d.bounds.y, k: d.scaleFactor })).catch(() => {});
 }
-/** Borde luminoso en la pantalla donde se trabaja: se ve de un vistazo quién lleva el ratón. */
-function glow(on) {
-  if (!on) { allOverlays({ type: 'work', on }); return; }
-  const w = overlayFor(screen.getDisplayMatching(panel.getBounds()));
-  w.ready.then(() => { if (session.running) w.webContents.send('sky:event', { type: 'work', on: true }); }).catch(() => {});
-}
 function allOverlays(msg) { for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('sky:event', msg); }
 
 function openSettings() {
@@ -147,7 +143,7 @@ function emit(e) {
   if (e.type === 'state') {
     const idle = e.state === 'idle';
     tray?.setToolTip(idle ? 'SkyDesk' : 'SkyDesk está trabajando');
-    if (idle !== !working) { working = !idle; glow(working); if (!panel.isDestroyed()) panel.setProgressBar(working ? 2 : -1); }
+    if (idle !== !working) { working = !idle; if (working) overlayFor(screen.getDisplayMatching(panel.getBounds())); if (!panel.isDestroyed()) panel.setProgressBar(working ? 2 : -1); }
     if (idle) comeBack();
   }
   send(e);
@@ -280,6 +276,19 @@ const handlers = {
   },
   key: async (id, value) => { await settings.setSecret(id, value); await session.reset(); return publicSettings(); },
   status: (id) => providerStatus(id),
+  install: async (id) => {
+    if (!PROVIDERS[id]?.install) throw new Error('Este proveedor no se instala desde aquí');
+    await PROVIDERS[id].install();
+    return providerStatus(id);
+  },
+  browse: async (id) => {
+    if (!PROVIDERS[id]) throw new Error('Proveedor desconocido');
+    const r = await dialog.showOpenDialog(settingsWin, { title: 'Elige el programa', properties: ['openFile'], filters: [{ name: 'Programas', extensions: ['exe', 'cmd'] }] });
+    if (r.canceled) return null;
+    handlers.update({ providers: { [id]: { bin: r.filePaths[0] } } });
+    await session.reset();
+    return providerStatus(id);
+  },
   login: async (id) => {
     const P = PROVIDERS[id];
     if (!P?.login) throw new Error('Este proveedor no tiene inicio de sesión');
@@ -297,15 +306,28 @@ const handlers = {
   stop: () => session.stop(),
   live: (on) => {
     if (!on) session.stop();
-    else if (!settings.hasSecret('gemini')) send({ type: 'error', message: 'Para hablar en directo hace falta una clave gratuita de Google AI Studio. Elige Google AI Studio en Ajustes y pégala ahí.' });
+    else if (!settings.hasSecret('gemini')) send({ type: 'error', message: 'Para hablar en directo hace falta una clave gratuita de Google AI Studio. Elige Gemini en Ajustes y pégala ahí.' });
     else session.live().catch((e) => send({ type: 'notice', text: e.message }));
   },
   liveAudio: (pcm) => { if (pcm?.byteLength <= 65536) session.liveAudio(pcm); },
   newChat: async () => { if (session.running) return false; await session.reset(); allOverlays({ type: 'annotate-clear' }); return true; },
   confirm: (id, ok) => { if (pendingConfirm?.id === id) pendingConfirm.end(ok === true); },
   typing: (draft, done) => { typingAt = done ? -1e9 : performance.now(); drafting = !!draft && !done; },
-  resize: (h, w) => { panelW = Math.max(90, Math.min(560, Math.ceil(w))); placePanel(Math.max(60, Math.min(660, Math.ceil(h)))); },
-  move: (dx, dy) => { const b = panel.getBounds(); panelMoved = true; aside = null; panel.setBounds({ ...b, x: Math.round(b.x + dx), y: Math.round(b.y + dy) }); },
+  resize: (h, w) => { panelW = Math.max(90, Math.min(560, Math.ceil(w))); placePanel(Math.max(48, Math.min(660, Math.ceil(h)))); },
+  move: (dx, dy) => { const b = panel.getBounds(); aside = null; home = { x: Math.round(b.x + b.width / 2 + dx), y: Math.round(b.y + dy) }; placePanel(b.height); },
+  moved: () => { if (home) settings.update({ place: `${home.x},${home.y}` }); },
+  menu: ({ all, drawn } = {}) => {
+    const pick = (what) => () => send({ type: 'menu', pick: what });
+    Menu.buildFromTemplate([
+      { label: 'Ver la conversación', type: 'checkbox', checked: !!all, click: pick('log') },
+      { label: 'Conversación nueva', enabled: !session.running, click: pick('new') },
+      ...(drawn ? [{ label: 'Borrar dibujos', click: () => handlers.clearAnnotations() }] : []),
+      ...(home ? [{ label: 'Volver arriba, al centro', click: () => { home = null; settings.update({ place: '' }); placePanel(panel.getBounds().height); } }] : []),
+      { type: 'separator' },
+      { label: 'Ajustes', click: openSettings },
+      { label: 'Ocultar', click: () => hidePanel() },
+    ]).popup({ window: panel });
+  },
   hide: () => hidePanel(),
   openSettings: () => openSettings(),
   clearAnnotations: () => { allOverlays({ type: 'annotate-clear' }); send({ type: 'annotated', on: false }); },
@@ -332,10 +354,13 @@ const handlers = {
         return null;
       }
     };
-    let r = (await go(QUICK[0])) || (await go(settings.data.providers.gemini.model));
+    const able = (id) => !isLive(id); // los de conversación en directo no transcriben por esta vía
+    let r;
+    for (const id of [...QUICK, settings.data.providers.gemini.model].filter(able)) if ((r ||= await go(id))) break;
     if (!r) {
       if (!catalog.gemini) await providerStatus('gemini');
-      r = await go((catalog.gemini || []).map((m) => m.id).find((id) => !tried.has(id) && /flash/.test(id) && !/preview|exp/.test(id)));
+      const more = (catalog.gemini || []).map((m) => m.id).filter((id) => able(id) && !tried.has(id) && /flash/.test(id) && !/preview|exp/.test(id));
+      for (const id of more.slice(0, 3)) if ((r ||= await go(id))) break;
     }
     if (!r) throw error;
     return r.text;
@@ -374,8 +399,10 @@ function autostart() { if (app.isPackaged && !process.windowsStore) app.setLogin
 async function pickProvider() {
   if (settings.data.provider) return;
   // Primera vez: usa el primer plan que ya tenga sesión iniciada en este PC.
-  for (const id of ['codex', 'opencode']) {
-    const r = await providerStatus(id);
+  const all = ['codex', 'claude', 'opencode'];
+  const found = await Promise.all(all.map(providerStatus));
+  for (const [i, id] of all.entries()) {
+    const r = found[i];
     if (r.ok) {
       const cur = settings.data.providers[id].model;
       const model = r.models.some((m) => m.id === cur) ? cur : r.models[0]?.id;

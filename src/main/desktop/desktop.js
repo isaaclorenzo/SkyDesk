@@ -7,6 +7,8 @@ import { Uia } from './uia.js';
 import { toRow, renderTree, diffTree } from './tree.js';
 import { FLAG } from './uia.js';
 import { assess } from '../agent/safety.js';
+import { Feed } from '../agent/early.js';
+import { findApp, norm } from '../agent/apps.js';
 
 const { sleep } = win;
 export class Stopped extends Error { constructor() { super('Detenido por el usuario'); this.code = 'STOPPED'; } }
@@ -14,6 +16,7 @@ class Takeover extends Error { constructor() { super('El usuario tomó el contro
 class Steered extends Error { constructor() { super('El usuario ha dicho algo nuevo'); this.code = 'STEERED'; } }
 
 const IMG_MAX = 1280;
+const MAX_ACTIONS = 40;
 const SPEED = { deliberate: 420, balanced: 70, fast: 0 };
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ue000-\uf8ff]/g;
 /** Resumen de lo que se ve, para saber si la pantalla ha cambiado. */
@@ -551,8 +554,12 @@ export class Desktop {
   }
 
   /** Ejecuta un lote. Devuelve { text, image } con el resultado de cada paso y la pantalla final. */
-  async act({ actions, screenshot, final }, signal) {
-    if (!Array.isArray(actions) || !actions.length) throw new Error('Falta la lista actions');
+  async act(args, signal, feed) {
+    if (!feed) {
+      if (!Array.isArray(args.actions) || !args.actions.length) throw new Error('Falta la lista actions');
+      feed = new Feed();
+      feed.close(args);
+    }
     this.signal = signal;
     // Si el usuario acaba de coger el ratón entre dos tandas, se le deja terminar.
     if (this.userAt && performance.now() - this.userAt < 1200) await this.waitForUser(signal);
@@ -561,31 +568,39 @@ export class Desktop {
     const before = this.printed;
     let ok = true;
     this.fresh = false;
+    let failed = -1;
     const log = [];
-    for (const [i, a] of actions.slice(0, 40).entries()) {
+    for (let i = 0; i < MAX_ACTIONS; i++) {
+      const a = await feed.next();
+      if (!a) break;
+      if (i) await sleep(this.settings().speed === 'deliberate' ? 250 : 15);
       this.emit({ type: 'step', action: a, name: a.id != null ? this.rows.get(a.id)?.name : '' });
       try {
         this.guard();
         log.push(`${i + 1}. ${a.do}: ${await this.run(a)}`);
         this.emit({ type: 'step-done', ok: true });
-        if (i < actions.length - 1) await sleep(this.settings().speed === 'deliberate' ? 250 : 15);
       } catch (e) {
         ok = false;
         this.emit({ type: 'step-done', ok: false, error: e.message });
         win.releaseAll();
         if (e.code === 'STOPPED') throw e;
-        const rest = actions.length - i - 1;
         if (e.code === 'TAKEOVER') {
           await this.waitForUser(signal);
           log.push(`${i + 1}. ${a.do}: interrumpido, el usuario movió el ratón o tecleó. Mira cómo ha quedado la pantalla y continúa si aún procede.`);
         } else if (e.code === 'STEERED') log.push(`${i + 1}. ${a.do}: interrumpido, el usuario acaba de decir algo. Haz caso a lo último que ha dicho.`);
         else log.push(`${i + 1}. ${a.do}: ERROR ${e.message}`);
-        if (rest) log.push(`(${rest} acciones siguientes sin ejecutar)`);
+        failed = i;
         break;
       }
     }
+    while (!feed.closed) await feed.next(); // el modelo aún está terminando de escribir el lote
+    if (signal?.aborted) throw new Stopped();
+    if (!feed.args) return { text: log.join('\n') };
+    const { actions = [], screenshot, final } = feed.args;
+    const rest = failed < 0 ? 0 : actions.length - failed - 1;
+    if (rest > 0) log.push(`(${rest} acciones siguientes sin ejecutar)`);
     // Si el modelo no necesita ver el resultado, no se pierde tiempo en leerlo.
-    if (ok && String(final || '').trim() && actions.length <= 40) return { text: log.join('\n'), done: true };
+    if (ok && String(final || '').trim() && actions.length <= MAX_ACTIONS) return { text: log.join('\n'), done: true };
     const o = await this.observe({ screenshot, settle: { before, fresh: this.fresh }, delta: true, signal });
     return { text: `${log.join('\n')}\n${o.text}`, image: o.image };
   }
@@ -594,22 +609,4 @@ export class Desktop {
     this.watch(false);
     this.uia.stop();
   }
-}
-
-export const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-
-const ALIAS = { notepad: 'bloc de notas', calculator: 'calculadora', settings: 'configuracion', 'file explorer': 'explorador de archivos', explorer: 'explorador de archivos', chrome: 'google chrome', edge: 'microsoft edge', word: 'word', 'vs code': 'visual studio code', vscode: 'visual studio code' };
-export function findApp(apps, query) {
-  const q = norm(query);
-  if (!q) return null;
-  const alt = [q, ALIAS[q], Object.keys(ALIAS).find((k) => ALIAS[k] === q)].filter(Boolean);
-  const list = apps.map((a) => ({ a, n: norm(a.Name) }));
-  const bad = /(desinstal|uninstall|readme|help|ayuda|manual)/;
-  for (const test of [(n, s) => n === s, (n, s) => n.startsWith(s), (n, s) => n.split(/\s+/).includes(s), (n, s) => n.includes(s)]) {
-    for (const s of alt) {
-      const hit = list.filter((x) => test(x.n, s) && (!bad.test(x.n) || bad.test(q))).sort((p, r) => p.n.length - r.n.length)[0];
-      if (hit) return hit.a;
-    }
-  }
-  return null;
 }

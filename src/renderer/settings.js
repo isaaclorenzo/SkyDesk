@@ -2,24 +2,30 @@ const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 let s = await sky.invoke('settings');
 const info = {};
+const busy = new Set();
 
 const PROVIDERS = [
-  { id: 'codex', name: 'ChatGPT', about: 'Usa tu plan de ChatGPT a través de Codex, el programa oficial de OpenAI. gpt-6.1-terra es rápido y sabe manejar el ordenador.' },
-  { id: 'claude', name: 'Claude', about: 'Usa tu plan de Claude a través de Claude Code, tal como lo tienes instalado. Anthropic lo admite para uso personal con su programa, pero pide clave de API para productos que se reparten a otros: no distribuyas SkyDesk con esta opción.' },
-  { id: 'gemini', name: 'Google AI Studio', key: true, about: 'Con clave gratuita. En el nivel gratuito Google puede revisar lo que envías, incluidas las capturas, y el límite diario es bajo.', link: ['Crear clave', 'https://aistudio.google.com/apikey'] },
-  { id: 'opencode', name: 'OpenCode', about: 'Usa los modelos que tengas en OpenCode, incluidos los gratuitos. Algunos gratuitos guardan lo que envías.' },
-  { id: 'openai', name: 'Otro servidor', key: true, url: true, about: 'Cualquier servidor compatible con OpenAI: Ollama o LM Studio en este PC, u OpenRouter.' },
+  { id: 'codex', name: 'ChatGPT', about: 'Con tu plan de ChatGPT, a través de Codex, el programa oficial de OpenAI.' },
+  { id: 'claude', name: 'Claude', about: 'Con tu plan de Claude, a través de tu Claude Code. Solo para uso personal: no repartas SkyDesk con esta opción.' },
+  { id: 'gemini', name: 'Gemini', key: true, about: 'Con una clave gratuita de Google AI Studio. Es la opción más rápida. En el nivel gratuito, Google puede revisar lo que envías.', link: ['Crear clave', 'https://aistudio.google.com/apikey'] },
+  { id: 'opencode', name: 'OpenCode', about: 'Con los modelos que tengas en OpenCode. Algunos gratuitos guardan lo que envías.' },
+  { id: 'openai', name: 'Otro servidor', key: true, url: true, about: 'Compatible con OpenAI: Ollama o LM Studio en este PC, u OpenRouter.' },
 ];
 
-const QUICKEST = { codex: 'gpt-6.1-terra', claude: 'claude-haiku-5-5', gemini: 'gemini-3.5-flash-lite' };
+const QUICKEST = { codex: 'gpt-6.1-terra', claude: 'claude-haiku-5-5', gemini: 'gemini-3.8-live' };
 
-const say = (t) => { $('#msg').textContent = t || ''; };
-async function save(patch) {
+let hush;
+const say = (t) => {
+  $('#msg').textContent = t || '';
+  clearTimeout(hush);
+  hush = setTimeout(() => { $('#msg').textContent = ''; }, 2500 + String(t || '').length * 60);
+};
+async function save(patch, quiet) {
   const r = await sky.invoke('update', patch);
   s = r.settings;
-  say(r.warn || 'Guardado');
+  if (r.warn || !quiet) say(r.warn || 'Guardado');
 }
-const saveProvider = (id, c) => save({ providers: { [id]: c } });
+const saveProvider = (id, c, quiet) => save({ providers: { [id]: c } }, quiet);
 
 function body(p) {
   const c = s.providers[p.id];
@@ -63,7 +69,7 @@ function body(p) {
   if (m?.fast) {
     const f = el('input', { type: 'checkbox', checked: !!c.fast });
     f.onchange = () => saveProvider(p.id, { fast: f.checked });
-    b.append(el('label', { className: 'check' }, f, el('span', {}, 'Modo rápido', el('small', { textContent: 'Responde antes, pero gasta más cuota del plan.' }))));
+    b.append(el('label', { className: 'check' }, f, el('span', {}, 'Modo rápido', el('small', { textContent: 'Gasta más cuota del plan.' }))));
   }
   return b;
 }
@@ -74,39 +80,46 @@ function draw() {
     const i = info[p.id];
     const r = el('input', { type: 'radio', name: 'provider', checked: on });
     r.onchange = async () => { await save({ provider: p.id }); draw(); check(p.id); };
-    const st = el('span', { className: `state ${i ? (i.ok ? 'ok' : 'bad') : ''}`, textContent: i ? (i.ok ? i.detail : 'No disponible') : on ? 'Comprobando…' : '' });
+    const st = el('span', { className: `state ${i ? (i.ok ? 'ok' : 'bad') : ''}`, textContent: i ? (i.ok ? i.detail : i.login ? 'Falta iniciar sesión' : i.install ? 'No encontrado' : p.key && !p.url && !s.hasKey[p.id] ? 'Falta la clave' : 'No disponible') : busy.has(p.id) ? 'Buscando…' : '' });
     const d = el('div', { className: 'prov' }, el('label', {}, r, el('span', { className: 'name', textContent: p.name }), st));
     if (on) {
       const b = body(p);
-      if (i?.login) b.prepend(el('button', { className: 'btn login', textContent: 'Iniciar sesión', onclick: () => login(p.id) }));
-      if (i && !i.ok) b.prepend(el('p', { textContent: i.detail, style: 'color:var(--bad)' }));
+      const fix = el('div', { className: 'fix' });
+      if (i?.login) fix.append(el('button', { className: 'btn main', textContent: 'Iniciar sesión', onclick: (e) => outside(p.id, 'login', e.target) }));
+      if (i?.install) fix.append(el('button', { className: 'btn main', textContent: 'Instalar Claude Code', onclick: (e) => outside(p.id, 'install', e.target) }));
+      if (i?.browse) fix.append(el('button', { className: 'btn', textContent: 'Elegir el archivo…', onclick: (e) => outside(p.id, 'browse', e.target) }));
+      if (i && !i.ok && !p.key) fix.append(el('button', { className: 'btn', textContent: 'Buscar otra vez', onclick: () => check(p.id) }));
+      if (fix.childElementCount) b.prepend(fix);
+      if (i && !i.ok) b.prepend(el('p', { textContent: i.detail, className: 'why' }));
+      if (i?.bin) b.append(el('p', { className: 'path', textContent: i.bin }));
       d.append(b);
     }
     return d;
   }));
 }
 
-/** El programa oficial abre su ventana o el navegador; al cerrarse se vuelve a mirar si ya hay sesión. */
-async function login(id) {
-  const b = $('.login');
+/** Pasos fuera de SkyDesk: el programa oficial abre su ventana, y al cerrarse se vuelve a mirar cómo ha quedado. */
+async function outside(id, what, b) {
   b.disabled = true;
-  b.textContent = 'Termina en la ventana que se ha abierto…';
+  if (what !== 'browse') b.textContent = 'Termina en la ventana que se ha abierto…';
   try {
-    const r = await sky.invoke('login', id);
+    const r = await sky.invoke(what, id);
+    if (!r) { draw(); return; }
+    s = await sky.invoke('settings');
     await check(id, r);
-    say(r.ok ? 'Sesión iniciada' : 'No se ha iniciado la sesión. Vuelve a intentarlo.');
+    say(r.ok ? 'Todo listo' : r.detail);
   } catch (e) { draw(); say(e.message); }
 }
 
 async function check(id, known) {
-  if (!known) { delete info[id]; draw(); }
+  if (!known) { delete info[id]; busy.add(id); draw(); }
   const r = known || await sky.invoke('status', id);
+  busy.delete(id);
   info[id] = r;
   const c = s.providers[id];
   const m = r.models?.find((x) => x.id === c.model);
-  if (m && m.vision !== c.vision) await saveProvider(id, { vision: m.vision });
-  if (r.models?.length && !m) { const f = r.models[0]; await saveProvider(id, { model: f.id, vision: f.vision }); }
-  say('');
+  if (m && m.vision !== c.vision) await saveProvider(id, { vision: m.vision }, true);
+  if (r.models?.length && !m) { const f = r.models[0]; await saveProvider(id, { model: f.id, vision: f.vision }, true); }
   draw();
 }
 
@@ -118,7 +131,7 @@ for (const n of document.querySelectorAll('[data-key]')) {
   n.onchange = async () => {
     await save({ [k]: n.type === 'checkbox' ? n.checked : 'list' in n.dataset ? n.value.split('\n') : n.value });
     if (k === 'tempo') draw();
-    if (k === 'voiceMode' && n.value === 'live' && !s.hasKey.gemini) say('Falta la clave: elige Google AI Studio arriba, pégala y vuelve a elegir tu IA si usas otra.');
+    if (k === 'voiceMode' && n.value === 'live' && !s.hasKey.gemini) say('Falta la clave: elige Gemini arriba, pégala y vuelve a elegir tu IA si usas otra.');
   };
 }
 
@@ -136,5 +149,5 @@ sc.onkeydown = async (e) => {
   sc.value = s.shortcut.replace('Control', 'Ctrl');
 };
 
-draw();
-if (s.provider) check(s.provider);
+// Se mira todo lo que hay en el PC, no solo lo elegido: así se ve de un vistazo con qué se puede trabajar.
+for (const p of PROVIDERS) if (p.id === s.provider || !p.url) check(p.id);

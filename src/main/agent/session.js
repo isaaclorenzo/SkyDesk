@@ -3,6 +3,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { TOOLS } from './tools.js';
 import { systemPrompt } from './prompt.js';
+import { Feed } from './early.js';
+import { reflex } from './reflex.js';
 import { isStop } from '../../renderer/voice.js';
 
 const MAX_CALLS = 80;
@@ -15,6 +17,7 @@ export class Session {
     this.steer = [];
     this.running = false;
     this.inTool = 0;
+    this.past = []; // lo resuelto sin el modelo, para contárselo la próxima vez
     this.nonce = randomBytes(6).toString('hex');
     this.desktop.interrupted = () => this.steer.length > 0;
   }
@@ -37,7 +40,8 @@ export class Session {
   begin() {
     this.running = true;
     this.abort = new AbortController();
-    this.calls = 0;
+    this.calls = this.acts = 0;
+    this.ahead = null;
     this.steer = [];
     this.desktop.onDoubleEsc = () => this.stop();
     this.desktop.watch(true);
@@ -57,18 +61,23 @@ export class Session {
     const t0 = performance.now();
     const done = (stopped) => this.emit({ type: 'done', stopped, ms: Math.round(performance.now() - t0), calls: this.calls });
     try {
+      if (await this.reflex(t, signal)) { done(signal.aborted); return; }
       const provider = await this.getProvider();
       let next = t;
       while (next) {
         this.closing = false;
+        this.acts = 0;
         const first = await this.desktop.observe({ signal });
         const image = provider.vision ? first.image : undefined;
-        await provider.run({ text: `${this.mine(next)}\n\n${this.desktop.takeContext()}${first.text}`, image }, {
+        const before = this.past.splice(0).map((p) => `(Antes de esto pidió «${p}» y ya está hecho.)\n`).join('');
+        await provider.run({ text: `${before}${this.mine(next)}\n\n${this.desktop.takeContext()}${first.text}`, image }, {
           signal,
           onText: (delta) => { if (!signal.aborted && !this.closing) this.emit({ type: 'text', delta }); },
           onNotice: (text) => this.emit({ type: 'notice', text }),
+          onAct: (n, delta) => this.early(n, delta, signal),
           callTool: (name, args) => this.callTool(name, args, signal, provider),
         });
+        await this.drop();
         if (signal.aborted) break;
         next = this.steer.splice(0).join('\n'); // lo que llegó cuando el modelo ya cerraba
         if (next) this.emit({ type: 'text-break' });
@@ -80,7 +89,30 @@ export class Session {
         this.emit({ type: 'error', message: e.message || String(e) });
         await this.reset();
       }
-    } finally { this.end(); }
+    } finally { await this.drop(); this.end(); }
+  }
+
+  /** Órdenes tan claras que no hace falta preguntar al modelo. Si algo falla, sigue el camino normal. */
+  async reflex(t, signal) {
+    const r = await reflex(t, () => this.desktop.apps());
+    if (!r || signal.aborted || this.steer.length) return false;
+    this.emit({ type: 'state', state: 'acting' });
+    this.callSignal = signal;
+    this.inTool++;
+    let ok = false;
+    try { ok = (await this.desktop.act({ actions: r.actions, final: r.final }, signal)).done; } finally { this.inTool--; }
+    if (!ok || this.steer.length) return false;
+    this.past = [...this.past, t.slice(0, 200)].slice(-5);
+    this.emit({ type: 'text', delta: r.final, quiet: r.quiet });
+    return true;
+  }
+
+  /** Lo empezado antes de tiempo cuya llamada nunca llegó: se deja terminar la acción en curso y nada más. */
+  async drop() {
+    const { ahead } = this;
+    this.ahead = null;
+    ahead?.feed.close();
+    await ahead?.result?.catch(() => {});
   }
 
   /** En directo: el micrófono llega por liveAudio() y la pantalla se envía aquí, un fotograma por segundo como mucho. */
@@ -91,6 +123,7 @@ export class Session {
     const s = this.settings();
     let tool = null;
     let heard = '';
+    let opened = false;
     let conn;
     try {
       this.desktop.norm = true;
@@ -113,6 +146,7 @@ export class Session {
       });
       if (signal.aborted) return;
       this.conn = conn;
+      opened = true;
       this.emit({ type: 'live', on: true });
       this.emit({ type: 'state', state: 'listening' });
       let last = '';
@@ -127,7 +161,7 @@ export class Session {
       }
       if (conn.error && !signal.aborted) throw conn.error;
     } catch (e) {
-      if (!signal.aborted) this.emit({ type: 'error', message: e.message || String(e) });
+      if (!signal.aborted) this.emit({ type: 'error', message: e.message || String(e), unheard: !opened });
     } finally {
       conn?.close();
       this.conn = null;
@@ -139,6 +173,27 @@ export class Session {
 
   liveAudio(pcm) { this.conn?.audio(pcm); }
 
+  /**
+   * El modelo está escribiendo su act número n de este turno: se empieza ya con las acciones completas.
+   * Cuando la llamada entera llegue a callTool, recoge este mismo trabajo en vez de repetirlo.
+   */
+  early(n, delta, signal) {
+    if (!this.running || signal.aborted || this.closing || this.steer.length || n <= this.acts) return;
+    if (!this.ahead) {
+      const feed = new Feed();
+      this.ahead = { feed };
+      signal.addEventListener('abort', () => feed.close(), { once: true });
+    }
+    const { feed } = this.ahead;
+    feed.push(delta);
+    if (this.ahead.result || !feed.items.length) return;
+    this.emit({ type: 'state', state: 'acting' });
+    this.callSignal = signal;
+    this.inTool++;
+    this.ahead.result = this.desktop.act({}, signal, feed).finally(() => { this.inTool--; });
+    this.ahead.result.catch(() => {});
+  }
+
   async callTool(name, args, signal, provider = this.provider) {
     if (!this.running || signal?.aborted) return { text: 'Detenido por el usuario.', isError: true };
     if (this.closing) return { text: 'La petición ya está terminada.' };
@@ -148,7 +203,10 @@ export class Session {
     this.inTool++;
     let r;
     try {
-      r = await this.dispatch(name, args || {}, signal);
+      let ahead;
+      if (name === 'act') { this.acts++; ahead = this.ahead; this.ahead = null; }
+      ahead?.feed.close(args || {});
+      r = await (ahead?.result || this.dispatch(name, args || {}, signal));
     } catch (e) {
       r = { text: e.code === 'STOPPED' ? 'Detenido por el usuario.' : `ERROR: ${e.message}`, isError: true };
     } finally { this.inTool--; }

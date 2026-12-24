@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderTree, toRow } from '../../src/main/desktop/tree.js';
-import { findApp } from '../../src/main/desktop/desktop.js';
+import { findApp } from '../../src/main/agent/apps.js';
 import { parseKeys } from '../../src/main/desktop/win32.js';
 import { clean, isStop, wav } from '../../src/renderer/voice.js';
 

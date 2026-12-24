@@ -99,8 +99,8 @@ test('Gemini: si está saturado, ese turno lo hace otro modelo', async () => {
   };
   try {
     const said = await drive(await gemini.create({ cfg: { model: 'gemini-3.8-flash', quick: true }, key: 'k', tools: TOOLS }));
-    assert.deepEqual(used, ['gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
-    assert.match(said[0], /saturado/);
+    assert.deepEqual(used, ['gemini-3.8-flash', 'gemini-3.1-flash-lite']);
+    assert.match(said[0], /no está disponible ahora/);
   } finally { globalThis.fetch = real; }
 });
 test('Claude: sin sesión lo explica, y «Iniciar sesión» abre el programa oficial en su ventana', async () => {

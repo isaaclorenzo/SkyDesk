@@ -1,23 +1,20 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>SkyDesk</title>
 <style>
-:root { --c: #ff7a33; --edge: #1b0d05cc; --cap-text: #fff; --cap-back: #101a2c; --cap-size: 30px; }
+:root { --c: #35b2f3; --edge: #06202fb8; --cap-text: #fff; --cap-back: #11202e; --cap-size: 30px; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font: 600 14px/1.35 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
-/* Quién lleva el ratón: borde azul en la pantalla y halo alrededor del cursor. */
-#work { position: fixed; inset: 0; opacity: 0; transition: opacity .35s; box-shadow: inset 0 0 0 2px rgb(134 190 255 / .9), inset 0 0 30px rgb(105 140 255 / .42); }
-#work.on { opacity: 1; } #work.on.paused { opacity: .3; }
-#ring { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; border: 2px solid #d9ecff; background: radial-gradient(circle, rgb(110 170 255 / .1) 30%, rgb(120 120 255 / .38)); box-shadow: 0 0 0 1.5px #13203acc, 0 0 16px rgb(110 160 255 / .7); opacity: 0; transition: opacity .2s, left .18s cubic-bezier(.4,0,.2,1), top .18s cubic-bezier(.4,0,.2,1); }
-#ring.on { opacity: 1; } #ring.paused { border-style: dashed; opacity: .5; }
-#ring::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #d9ecff; opacity: 0; }
-#ring.tap { animation: tap .28s ease-out; } #ring.tap::after { animation: wave .45s ease-out; }
-@keyframes tap { 40% { transform: scale(.66); } }
-@keyframes wave { from { opacity: .9; } to { opacity: 0; transform: scale(1.7); } }
+/* Quién lleva el ratón: una luz azul que acompaña al cursor. */
+#ring { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: radial-gradient(circle, rgb(64 184 247 / .62) 12%, rgb(53 110 245 / .3) 48%, transparent 70%); opacity: 0; transition: opacity .2s, left .07s cubic-bezier(.2,.6,.3,1), top .07s cubic-bezier(.2,.6,.3,1); }
+#ring.on { opacity: 1; } #ring.paused { opacity: .3; }
+#ring::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px #2b9ff0; opacity: 0; }
+#ring.tap::after { animation: wave .38s cubic-bezier(.2,.6,.3,1); }
+@keyframes wave { from { opacity: 1; transform: scale(.35); } to { opacity: 0; transform: scale(1.35); } }
 .mark { position: absolute; animation: in .2s cubic-bezier(.4,0,.2,1); }
 @keyframes in { from { opacity: 0; transform: scale(.96); } }
 .box { border: 3px solid var(--c); border-radius: 10px; box-shadow: 0 0 0 1.5px var(--edge), inset 0 0 0 1px var(--edge); box-sizing: border-box; }
 .circle { border-radius: 50%; }
 .fill { background: color-mix(in srgb, var(--c) 28%, transparent); }
-.label { max-width: 300px; width: max-content; background: linear-gradient(180deg, #252932f5, #15171df8); color: #fff; padding: 8px 14px; border-radius: 17px; border: 1px solid var(--c); overflow-wrap: anywhere; box-sizing: border-box; }
+.label { max-width: 300px; width: max-content; background: #11202ef2; color: #fff; padding: 7px 13px; border-radius: 14px; border: 1.5px solid var(--c); overflow-wrap: anywhere; box-sizing: border-box; }
 .caption { max-width: 72vw; width: max-content; box-sizing: border-box; padding: .42em .8em; border-radius: .75em; font-size: var(--cap-size); font-weight: 620; line-height: 1.22; letter-spacing: -.01em; color: var(--cap-text); background: var(--cap-back); overflow-wrap: anywhere; white-space: pre-wrap; text-align: center; box-shadow: 0 4px 18px #0006; }
 svg.mark { overflow: visible; animation: none; left: 0; top: 0; width: 1px; height: 1px; }
 svg.mark path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: draw .5s cubic-bezier(.4,0,.2,1) backwards; }
@@ -25,4 +22,4 @@ svg.mark path.solid { fill: color-mix(in srgb, var(--c) 40%, transparent); }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
 </style></head>
-<body><div id="work"></div><div id="notes"></div><div id="ring"></div><script type="module" src="overlay.js"></script></body></html>
+<body><div id="notes"></div><div id="ring"></div><script type="module" src="overlay.js"></script></body></html>

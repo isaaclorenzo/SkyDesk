@@ -1,5 +1,4 @@
 const ring = document.getElementById('ring');
-const work = document.getElementById('work');
 const notes = document.getElementById('notes');
 const px = (n) => `${Math.round(n)}px`;
 const SIZES = { small: 20, normal: 30, large: 46 };
@@ -82,7 +81,8 @@ sky.on((m) => {
     ring.classList.remove('tap', 'paused');
     if (m.action !== 'hover') { void ring.offsetWidth; ring.classList.add('tap'); }
   } else if (m.type === 'cursor-hide') ring.classList.remove('on');
-  else if (m.type === 'work') { work.classList.toggle('on', m.on); work.classList.remove('paused'); } else if (m.type === 'takeover') { ring.classList.toggle('paused', m.on); work.classList.toggle('paused', m.on); } else if (m.type === 'annotate') annotate(m);
+  else if (m.type === 'takeover') ring.classList.toggle('paused', m.on);
+  else if (m.type === 'annotate') annotate(m);
   else if (m.type === 'style') style(m.cap);
   else if (m.type === 'annotate-clear') notes.replaceChildren();
 });

@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [test, 'test:desktop', 'test:app', 'test:escala', 'test:velocidad', 'test:voice', 'test:claude', 'test:codex']
+        suite: [test, 'test:desktop', 'test:app', 'test:escala', 'test:velocidad', 'test:voice', 'test:claude', 'test:deteccion', 'test:codex']
     env:
       npm_config_cache: ${{ github.workspace }}\.npm
     steps:
@@ -30,6 +30,9 @@ jobs:
       # Claude Code oficial, contra un servidor simulado: no usa ninguna cuenta.
       - if: matrix.suite == 'test:claude'
         run: npm install -g @anthropic-ai/claude-code --no-audit --no-fund
+      # El mismo instalador oficial que abre SkyDesk desde Ajustes.
+      - if: matrix.suite == 'test:deteccion'
+        run: irm https://claude.ai/install.ps1 | iex
       - if: matrix.suite == 'test:codex'
         run: npm install -g @openai/codex --no-audit --no-fund
       - run: npm run ${{ matrix.suite }}

@@ -4,11 +4,12 @@ import { safeStorage } from 'electron';
 import { DEFAULT_EXCLUDED } from './agent/safety.js';
 
 export const DEFAULTS = {
+  version: 4,
   provider: '',
   providers: {
     codex: { model: 'gpt-6.1-terra', effort: 'low', fast: false },
     claude: { model: 'claude-haiku-5-5' },
-    gemini: { model: 'gemini-3.8-flash' },
+    gemini: { model: 'gemini-3.8-live' },
     opencode: { model: 'opencode/mimo-v2.6-flash-free' },
     openai: { baseUrl: 'http://localhost:11434/v1', model: '' },
   },
@@ -25,10 +26,12 @@ export const DEFAULTS = {
   stt: 'local',
   sttModel: 'onnx-community/whisper-small',
   language: 'es',
-  voiceMode: 'turns',
-  liveModel: 'gemini-live-1',
+  voiceMode: 'auto', // auto: en directo si la IA elegida es Gemini. live, turns: siempre
+  listenOnOpen: false,
+  place: '', // «x,y» donde el usuario dejó la barra
+  liveModel: 'gemini-3.8-live',
   captionText: '#ffffff',
-  captionBack: '#101a2c',
+  captionBack: '#11202e',
   captionSize: 'normal',
 };
 const SECRETS = ['gemini', 'openai'];
@@ -40,6 +43,13 @@ export class Settings {
     let saved = {};
     try { saved = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch { /* primera vez */ }
     this.data = { ...DEFAULTS, ...saved, providers: Object.fromEntries(Object.entries(DEFAULTS.providers).map(([k, v]) => [k, { ...v, ...saved.providers?.[k] }])) };
+    // Quien venía de una versión anterior con los modelos que traía puestos pasa a los nuevos, mucho más rápidos.
+    if (saved.providers && !(saved.version >= 4)) {
+      if (['gemini-3.8-flash', undefined].includes(saved.providers.gemini?.model)) this.data.providers.gemini.model = DEFAULTS.providers.gemini.model;
+      this.data.liveModel = DEFAULTS.liveModel;
+      if (saved.voiceMode === 'turns') this.data.voiceMode = DEFAULTS.voiceMode;
+      this.data.version = 4;
+    }
     this.secrets = {};
     try { this.secrets = JSON.parse(fs.readFileSync(this.secretFile, 'utf8')); } catch { /* sin claves */ }
   }

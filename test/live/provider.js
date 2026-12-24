@@ -7,6 +7,7 @@ import path from 'node:path';
 import { PROVIDERS } from '../../src/main/providers/index.js';
 import { TOOLS } from '../../src/main/agent/tools.js';
 import { systemPrompt } from '../../src/main/agent/prompt.js';
+import { ActionReader } from '../../src/main/agent/early.js';
 import { McpServer } from '../../src/main/mcp-server.js';
 
 const [, , id, model] = process.argv;
@@ -34,7 +35,7 @@ try {
     let out = '';
     const c = new AbortController();
     cur = extra(c);
-    await p.run({ text: `<<usuario:abc123>> ${text}\n\n<pantalla>\nventana activa: "Ficha" (ficha.exe)\n[1] edit "Nombre" ="" @200,100\n[2] btn "Guardar" @400,100\n</pantalla>` }, { signal: c.signal, onText: (t) => { if (!out) console.log(at(), 'primer texto'); out += t; }, callTool });
+    await p.run({ text: `<<usuario:abc123>> ${text}\n\n<pantalla>\nventana activa: "Ficha" (ficha.exe)\n[1] edit "Nombre" ="" @200,100\n[2] btn "Guardar" @400,100\n</pantalla>` }, { signal: c.signal, onText: (t) => { if (!out) console.log(at(), 'primer texto'); out += t; }, callTool, onAct: (_n, d) => cur.onAct?.(d) });
     console.log(at(), 'fin:', out.trim());
     return out;
   };
@@ -63,6 +64,15 @@ try {
     assert.ok(calls.at(-1)[1].final, 'no envió final');
     assert.ok(ms < 1300, 'esperó otra vuelta');
     assert.ok((await turn('Pon Ana como nombre y guarda', () => ({}))).trim(), 'tras cerrar en una vuelta no siguió la conversación');
+  }
+  if (process.env.SKYDESK_SIM && id === 'claude') {
+    // Se empieza a actuar en cuanto la primera acción está escrita, sin esperar a la llamada entera.
+    const r = new ActionReader();
+    let first;
+    let whole;
+    await turn('Pon Sol como nombre y guarda, despacio', () => ({ onAct: (d) => { if (r.push(d).length) first ??= performance.now(); }, onCall: () => { whole ??= performance.now(); } }));
+    console.log(`ADELANTO: la primera acción empieza ${Math.round(whole - first)} ms antes de que llegue la llamada entera`);
+    assert.ok(whole - first > 700, 'no adelantó la primera acción');
   }
   const n = calls.length;
   await turn('Ahora pon Marta como nombre y guarda', (c) => ({ onCall: () => { c.abort(); } }));

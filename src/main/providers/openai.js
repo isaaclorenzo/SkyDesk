@@ -47,6 +47,7 @@ export async function create({ cfg, key, tools }) {
     },
     async run({ text, image }, h) {
       const mark = messages.length;
+      let acts = 0;
       messages.push({ role: 'user', content: image ? [{ type: 'text', text }, img(image)] : text });
       try {
         for (;;) {
@@ -71,7 +72,10 @@ export async function create({ cfg, key, tools }) {
               const i = c.index ?? calls.length;
               calls[i] ??= { id: c.id || `call_${messages.length}_${i}`, type: 'function', function: { name: '', arguments: '' } };
               if (c.function?.name) calls[i].function.name = c.function.name;
-              if (c.function?.arguments) calls[i].function.arguments += c.function.arguments;
+              if (c.function?.arguments) {
+                calls[i].function.arguments += c.function.arguments;
+                if (i === 0 && calls[0].function.name === 'act') h.onAct?.(acts + 1, c.function.arguments);
+              }
             }
           }
           const list = calls.filter(Boolean);
@@ -79,6 +83,7 @@ export async function create({ cfg, key, tools }) {
           if (!list.length) return;
           const images = [];
           let final;
+          acts += list.filter((c) => c.function.name === 'act').length;
           for (const c of list) {
             let r;
             try { r = await h.callTool(c.function.name, JSON.parse(c.function.arguments || '{}')); } catch { r = { text: 'ERROR: los argumentos no son JSON válido' }; }

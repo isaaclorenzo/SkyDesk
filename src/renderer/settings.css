@@ -1,33 +1,37 @@
 body { background: var(--bg); }
-main { max-width: 680px; margin: 0 auto; padding: 28px 28px 60px; }
-h1 { font-size: 24px; margin: 0 0 22px; font-weight: 650; }
-h2 { font-size: 16px; margin: 0 0 12px; font-weight: 650; }
-section { margin-bottom: 34px; }
+main { max-width: 600px; margin: 0 auto; padding: 32px 28px 60px; }
+h1 { font-size: 22px; margin: 0 0 24px; font-weight: 650; }
+h2 { font-size: 15px; margin: 0 0 8px; font-weight: 650; }
+section { margin-bottom: 32px; }
 small { display: block; color: var(--soft); font-size: 12.5px; font-weight: 400; }
-.field { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; margin: 12px 0; }
-.field > span { padding-top: 7px; }
-input:not([type]), input[type=password], input[type=text], select, textarea { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.field { display: grid; grid-template-columns: 190px 1fr; gap: 16px; align-items: start; margin: 10px 0; }
+.field > span { padding-top: 6px; }
+input:not([type]), input[type=password], input[type=text], select, textarea { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; }
 textarea { resize: vertical; }
-.hint { margin: -4px 0 14px 236px; color: var(--soft); font-size: 12.5px; }
+.hint { margin: -2px 0 12px 206px; color: var(--soft); font-size: 12.5px; }
 .caps { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .caps label { display: flex; align-items: center; gap: 8px; }
 .caps input { width: 44px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--raise); }
 .caps select { width: auto; }
 .check { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; }
 .check input { accent-color: var(--accent); width: 17px; height: 17px; margin: 2px 0 0; flex: none; }
-#providers { border: 1px solid var(--line); border-radius: 12px; background: var(--raise); }
-.prov + .prov { border-top: 1px solid var(--line); }
-.prov > label { display: flex; gap: 12px; align-items: center; padding: 13px 16px; cursor: pointer; }
+#providers { margin: 0 -12px; }
+.prov { border-radius: 14px; }
+.prov:has(input:checked) { background: var(--raise); box-shadow: 0 0 0 1px var(--line); }
+.prov > label { display: flex; gap: 12px; align-items: center; padding: 10px 12px; cursor: pointer; }
 .prov input[type=radio] { accent-color: var(--accent); width: 17px; height: 17px; margin: 0; flex: none; }
 .prov .name { flex: 1; font-weight: 600; }
 .state { color: var(--soft); font-size: 13px; text-align: right; }
-.state.ok { color: var(--good); } .state.bad { color: var(--bad); }
-.body { padding: 0 16px 14px 45px; }
-.body p { margin: 0 0 8px; color: var(--soft); font-size: 13px; }
-.body .field { grid-template-columns: 130px 1fr; margin: 8px 0; }
-.keyrow { display: flex; gap: 8px; }
-.login { margin-bottom: 12px; }
-#providers + .field { margin-top: 16px; }
+.state.ok { color: var(--good); }
+.body { padding: 0 14px 12px 41px; }
+.body p { margin: 0 0 10px; color: var(--soft); font-size: 13px; }
+.body .why { color: var(--ink); }
+.body .path { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.body .field { grid-template-columns: 110px 1fr; margin: 8px 0; }
+.keyrow, .fix { display: flex; flex-wrap: wrap; gap: 8px; }
+.keyrow { flex-wrap: nowrap; } .fix { margin-bottom: 14px; }
+summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 4px 0; }
 a { color: var(--accent); }
-#msg { position: sticky; bottom: 12px; min-height: 20px; color: var(--soft); }
-@media (max-width: 600px) { .hint { margin-left: 0; } .field, .body .field { grid-template-columns: 1fr; gap: 4px; } .body { padding-left: 16px; } }
+#msg { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 7px 16px; border-radius: 16px; background: var(--ink); color: var(--bg); box-shadow: 0 3px 10px rgb(0 0 0 / .25); }
+#msg:empty { display: none; }
+@media (max-width: 600px) { .hint { margin-left: 0; } .field, .body .field { grid-template-columns: 1fr; gap: 4px; } .body { padding-left: 14px; } }
