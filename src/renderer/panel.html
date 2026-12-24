@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>SkyDesk</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<main id="card" data-state="idle">
+  <section id="log" aria-live="polite" hidden></section>
+  <section id="confirm" role="alertdialog" aria-labelledby="confirm-why" hidden>
+    <p id="confirm-why"></p>
+    <p id="confirm-what"></p>
+    <div class="row"><button class="btn" id="deny">No permitir</button><button class="btn main" id="allow">Permitir</button></div>
+  </section>
+  <p id="status" hidden><span id="status-text"></span><button id="clear-notes" class="link" hidden>Borrar dibujos</button></p>
+  <form id="bar">
+    <span id="grip" title="Arrastra para mover" aria-hidden="true"></span>
+    <button type="button" id="mic" class="icon" aria-pressed="false" aria-label="Escuchar" title="Escuchar">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.25" y="2" width="5.5" height="9.5" rx="2.75"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v3"/></svg>
+      <i id="level"></i>
+    </button>
+    <textarea id="input" rows="1" aria-label="Qué quieres hacer" placeholder="Pídeme algo en tu PC" autocomplete="off" spellcheck="false"></textarea>
+    <button type="button" id="new" class="icon" aria-label="Nueva conversación" title="Nueva conversación"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+    <button type="button" id="gear" class="icon" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
+    <button type="submit" id="go" class="icon solid" aria-label="Enviar" title="Enviar"><svg class="send" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg><svg class="stop" viewBox="0 0 20 20" aria-hidden="true"><rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/></svg></button>
+  </form>
+</main>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

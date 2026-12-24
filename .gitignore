@@ -1,0 +1,13 @@
+# Secretos: nunca se suben
+.secrets/
+.env
+.env.*
+*.token
+
+node_modules/
+dist/
+out/
+test-results/
+*.log
+.claude/
+vendor/

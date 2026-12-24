@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>SkyDesk</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font: 600 14px/1.35 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+#ring { position: absolute; width: 44px; height: 44px; margin: -22px; border: 3px solid #ff7a33; border-radius: 50%; box-shadow: 0 0 0 1.5px #1b0d05cc, inset 0 0 0 1.5px #1b0d0580; opacity: 0; transition: opacity .2s, left .18s cubic-bezier(.2,.8,.2,1), top .18s cubic-bezier(.2,.8,.2,1); }
+#ring.on { opacity: 1; } #ring.paused { border-style: dashed; opacity: .6; }
+#ring.tap { animation: tap .28s ease-out; }
+@keyframes tap { 40% { transform: scale(.62); } }
+.mark { position: absolute; animation: in .18s ease-out; }
+@keyframes in { from { opacity: 0; transform: scale(.96); } }
+.box { border: 3px solid #ff7a33; border-radius: 8px; box-shadow: 0 0 0 1.5px #1b0d05cc; }
+.circle { border-radius: 50%; }
+.label { position: absolute; max-width: 300px; width: max-content; background: #1b2434; color: #fff; padding: 7px 11px; border-radius: 9px; border: 1px solid #ff7a33; overflow-wrap: anywhere; }
+svg.mark { overflow: visible; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style></head>
+<body><div id="notes"></div><div id="ring"></div><script type="module" src="overlay.js"></script></body></html>

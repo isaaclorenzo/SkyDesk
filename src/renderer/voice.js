@@ -1,0 +1,178 @@
+// Micrófono → detección de voz → transcripción, y lectura en voz alta con las voces de Windows.
+const RATE = 16000;
+const FRAME = 512; // 32 ms
+
+export class Voice {
+  constructor(o) {
+    Object.assign(this, o);
+    this.listening = false;
+    this.holding = false;
+    this.floor = 0.004;
+    this.queue = Promise.resolve();
+  }
+
+  configure(s) {
+    if (s.sttModel !== this.settings.sttModel) { this.worker?.terminate(); this.worker = null; }
+    this.settings = s;
+    if (!s.speak) this.quiet();
+  }
+
+  // ---------- Escuchar ----------
+  async open() {
+    if (this.ctx) return;
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    this.ctx = new AudioContext({ sampleRate: RATE });
+    await this.ctx.audioWorklet.addModule('mic-worklet.js');
+    const node = new AudioWorkletNode(this.ctx, 'mic', { numberOfOutputs: 0 });
+    node.port.onmessage = (e) => this.frame(e.data);
+    this.ctx.createMediaStreamSource(this.stream).connect(node);
+  }
+
+  close() {
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.ctx?.close();
+    this.ctx = this.stream = null;
+    this.clip = null;
+    this.pre = [];
+    this.onLevel(0);
+  }
+
+  async listen(on) {
+    if (on === this.listening) return;
+    this.listening = on;
+    this.onListening(on);
+    try {
+      if (on) { await this.open(); this.warm(); if (!this.listening && !this.holding) this.close(); } else if (!this.holding) this.close();
+    } catch (e) { this.fail(e); }
+  }
+
+  async hold() {
+    this.holding = true;
+    this.quiet();
+    this.onListening(true);
+    this.onStatus('Te escucho…');
+    try {
+      await this.open();
+      this.warm();
+      this.clip = [];
+      if (!this.holding && !this.listening) this.close();
+    } catch (e) { this.fail(e); }
+  }
+
+  release() {
+    if (!this.holding) return;
+    this.holding = false;
+    const clip = this.clip;
+    this.clip = null;
+    this.onStatus('');
+    if (!this.listening) { this.onListening(false); setTimeout(() => { if (!this.listening && !this.holding) this.close(); }, 0); }
+    if (clip?.length > 8) this.recognize(clip);
+  }
+
+  fail(e) {
+    this.listening = this.holding = false;
+    this.onListening(false);
+    this.close();
+    this.onStatus('');
+    this.onError(e.name === 'NotAllowedError' ? 'Windows no deja usar el micrófono. Actívalo en Configuración > Privacidad y seguridad > Micrófono.' : e.name === 'NotFoundError' ? 'No encuentro ningún micrófono.' : `Micrófono: ${e.message}`);
+  }
+
+  frame(f) {
+    let sum = 0;
+    for (const v of f) sum += v * v;
+    const rms = Math.sqrt(sum / f.length);
+    this.onLevel(Math.min(1, rms * 9));
+    if (this.holding) { if (this.clip?.length < 60 * RATE / FRAME) this.clip.push(f); return; }
+    if (!this.listening || speechSynthesis.speaking) { this.clip = null; this.pre = []; return; }
+    // El umbral sigue al ruido de fondo de la habitación.
+    const loud = rms > Math.max(0.011, this.floor * 3.2);
+    if (!loud) this.floor = Math.min(0.03, this.floor * 0.97 + rms * 0.03);
+    if (!this.clip) {
+      this.pre = [...(this.pre || []), f].slice(-10);
+      this.hits = loud ? (this.hits || 0) + 1 : 0;
+      if (this.hits >= 3) { this.clip = this.pre; this.voiced = 3; this.silent = 0; this.pre = []; this.hits = 0; }
+      return;
+    }
+    this.clip.push(f);
+    if (loud) { this.voiced++; this.silent = 0; } else this.silent++;
+    if (this.silent > 22 || this.clip.length > 30 * RATE / FRAME) {
+      const { clip, voiced } = this;
+      this.clip = null;
+      if (voiced >= 7) this.recognize(clip);
+    }
+  }
+
+  // ---------- Transcribir ----------
+  recognize(frames) {
+    const pcm = new Float32Array(frames.length * FRAME);
+    frames.forEach((f, i) => pcm.set(f, i * FRAME));
+    this.queue = this.queue.then(async () => {
+      this.onStatus('Transcribiendo…');
+      try {
+        const t = clean(await this.transcribe(pcm));
+        this.onStatus('');
+        if (t) this.onText(t);
+      } catch (e) { this.onStatus(''); this.onError(`No pude transcribir: ${e.message}`); }
+    });
+    return this.queue;
+  }
+
+  transcribe(pcm) {
+    if (this.settings.stt === 'gemini') return sky.invoke('transcribe', wav(pcm));
+    this.warm();
+    return new Promise((resolve, reject) => {
+      const id = (this.n = (this.n || 0) + 1);
+      this.jobs.set(id, { resolve, reject });
+      this.worker.postMessage({ id, pcm, language: this.settings.language }, [pcm.buffer]);
+    });
+  }
+
+  warm() {
+    if (this.settings.stt !== 'local' || this.worker) return;
+    this.jobs = new Map();
+    this.worker = new Worker('whisper-worker.js', { type: 'module' });
+    this.worker.onmessage = ({ data: m }) => {
+      if (m.progress != null) { this.onStatus(m.progress < 100 ? `Descargando la voz local, solo esta vez: ${m.progress} %` : 'Preparando la voz local…'); return; }
+      if (m.ready) { this.device = m.device; this.onStatus(''); return; }
+      const j = this.jobs.get(m.id);
+      this.jobs.delete(m.id);
+      if (m.error) {
+        if (j) j.reject(new Error(m.error)); else this.onError(`Voz local: ${m.error}`);
+        if (m.fatal) { for (const x of this.jobs.values()) x.reject(new Error(m.error)); this.worker?.terminate(); this.worker = null; this.onStatus(''); }
+      } else j?.resolve(m.text);
+    };
+    this.worker.onerror = (e) => { for (const x of this.jobs.values()) x.reject(new Error(e.message)); this.worker = null; };
+    this.worker.postMessage({ load: this.settings.sttModel });
+  }
+
+  // ---------- Hablar ----------
+  say(text) {
+    const t = String(text || '').replace(/https?:\/\/\S+/g, 'enlace').replace(/[*_`#>|]/g, '').trim();
+    if (!this.settings.speak || !t) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t.slice(0, 900));
+    u.lang = this.settings.language === 'es' ? 'es-ES' : this.settings.language;
+    u.voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith(this.settings.language)) || null;
+    u.rate = 1.1;
+    speechSynthesis.speak(u);
+  }
+
+  quiet() { speechSynthesis.cancel(); }
+}
+
+/** Whisper inventa frases típicas de subtítulos cuando solo oye ruido. */
+export function clean(t) {
+  const s = String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|♪/g, '').trim();
+  if (/^(subt[ií]tulos|gracias por ver|suscr[ií]bete|amara\.org|thanks for watching|thank you\.?$|¡?gracias[.!]?$)/i.test(s)) return '';
+  return /[\p{L}\p{N}]/u.test(s) ? s : '';
+}
+
+export function wav(pcm) {
+  const b = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const str = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); b.setUint32(4, 36 + pcm.length * 2, true); str(8, 'WAVEfmt ');
+  b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, RATE, true); b.setUint32(28, RATE * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+  str(36, 'data'); b.setUint32(40, pcm.length * 2, true);
+  pcm.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  return new Uint8Array(b.buffer);
+}

@@ -1,0 +1,462 @@
+// Ojos y manos de SkyDesk: observa la ventana activa y ejecuta acciones comprobando cada una.
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import * as win from './win32.js';
+import { grab } from './capture.js';
+import { Uia } from './uia.js';
+import { toRow, renderTree } from './tree.js';
+import { assess } from '../agent/safety.js';
+
+const { sleep } = win;
+export class Stopped extends Error { constructor() { super('Detenido por el usuario'); this.code = 'STOPPED'; } }
+class Takeover extends Error { constructor() { super('El usuario tomó el control'); this.code = 'TAKEOVER'; } }
+
+const IMG_MAX = 1280;
+const SPEED = { deliberate: 420, balanced: 180, fast: 0 };
+
+/**
+ * @param {object} o
+ * @param {string} o.script ruta de uia-host.ps1
+ * @param {number[]} o.ownPids procesos de SkyDesk
+ * @param {() => {x,y,w,h}[]} o.displays pantallas en píxeles físicos
+ * @param {(bgra:Buffer,w:number,h:number)=>Buffer} o.encode a JPEG
+ * @param {(url:string)=>Promise<void>} o.openUrl
+ * @param {(e:object)=>void} o.emit eventos para la superposición
+ * @param {(q:object)=>Promise<boolean>} o.confirm
+ * @param {() => object} o.settings
+ */
+export class Desktop {
+  constructor(o) {
+    Object.assign(this, o);
+    this.uia = new Uia(o.script);
+    this.rows = new Map();
+    this.view = null;
+    this.target = 0;
+    this.watching = false;
+  }
+
+  // ---------- Coordenadas ----------
+  own(h) { return this.ownPids().includes(win.pidOf(h)); }
+
+  /** Ventana sobre la que se trabaja: la activa, o la última ajena si la activa es de SkyDesk. */
+  currentWindow() {
+    const fg = win.foreground();
+    if (fg && !this.own(fg)) this.target = win.rootOf(fg) || fg;
+    else if (!this.target || !win.isWindow(this.target)) {
+      const w = win.listWindows().find((x) => !this.ownPids().includes(x.pid));
+      this.target = w ? w.hwnd : 0;
+    }
+    return this.target;
+  }
+
+  setView(rect) {
+    const ds = this.displays();
+    const cx = rect.x + rect.w / 2;
+    const cy = rect.y + rect.h / 2;
+    const d = ds.find((s) => cx >= s.x && cx < s.x + s.w && cy >= s.y && cy < s.y + s.h) || ds[0];
+    const k = Math.min(1, IMG_MAX / d.w);
+    this.view = { ...d, iw: Math.round(d.w * k), ih: Math.round(d.h * k) };
+  }
+
+  toView = (x, y) => {
+    const v = this.view;
+    const [w, h] = this.norm ? [1000, 1000] : [v.iw, v.ih];
+    return { x: Math.round(((x - v.x) / v.w) * w), y: Math.round(((y - v.y) / v.h) * h) };
+  };
+
+  toScreen(x, y) {
+    const v = this.view;
+    const [w, h] = this.norm ? [1000, 1000] : [v.iw, v.ih];
+    if (!(x >= 0 && y >= 0 && x <= w && y <= h)) throw new Error(`Coordenadas fuera de la pantalla (${x},${y}); el máximo es ${w},${h}`);
+    return { x: Math.min(v.x + v.w - 1, v.x + (x / w) * v.w), y: Math.min(v.y + v.h - 1, v.y + (y / h) * v.h) };
+  }
+
+  // ---------- Observar ----------
+  excluded(name) { return (this.settings().excluded || []).includes(String(name).toLowerCase()); }
+
+  async readRows() {
+    const h = this.currentWindow();
+    if (!h) return { info: null, rows: [] };
+    const info = win.windowInfo(h);
+    this.setView(info.rect);
+    if (this.excluded(info.process)) { this.rows.clear(); return { info, rows: [], hidden: true }; }
+    let rows = [];
+    let error;
+    try {
+      const r = await this.uia.call('tree', { hwnds: [...win.popupsOf(h), h], max: 700 });
+      rows = r.rows.map(toRow);
+    } catch (e) { error = e.message; }
+    this.rows = new Map(rows.map((r) => [r.id, r]));
+    return { info, rows, error };
+  }
+
+  /** Lee hasta que la pantalla deja de cambiar (o pasan ~1,6 s). */
+  async settledRows(signal) {
+    let last;
+    let hash = null;
+    const until = performance.now() + 1600;
+    do {
+      if (signal?.aborted) throw new Stopped();
+      last = await this.readRows();
+      const h = JSON.stringify([last.info?.hwnd, last.info?.title, last.rows.map((r) => [r.id, r.name, r.value, r.x, r.y, r.state])]);
+      if (h === hash) break;
+      hash = h;
+      await sleep(90);
+    } while (performance.now() < until);
+    return last;
+  }
+
+  screenshot() {
+    const v = this.view;
+    const masks = [];
+    for (const r of this.rows.values()) if (r.password) masks.push({ x: r.x - v.x, y: r.y - v.y, w: r.w, h: r.h });
+    for (const w of win.listWindows()) if (this.excluded(w.process)) masks.push({ x: w.rect.x - v.x, y: w.rect.y - v.y, w: w.rect.w, h: w.rect.h });
+    return this.encode(grab(v, v.iw, v.ih, masks), v.iw, v.ih);
+  }
+
+  async observe({ screenshot = false, settle = false, signal } = {}) {
+    const { info, rows, error, hidden } = settle ? await this.settledRows(signal) : await this.readRows();
+    if (!info) return { text: 'No hay ninguna ventana abierta. Usa open_app u open_url.' };
+    const others = win.listWindows().filter((w) => w.hwnd !== info.hwnd && !this.ownPids().includes(w.pid)).slice(0, 8)
+      .map((w) => `"${w.title.slice(0, 50)}" (${w.process})`).join(', ');
+    const head = [`ventana activa: "${info.title}" (${info.process})${info.elevated ? ' [administrador: no controlable]' : ''}`];
+    if (others) head.push(`otras ventanas: ${others}`);
+    if (hidden) return { text: `${head.join('\n')}\nEsta app está excluida por el usuario: no puedes verla ni manejarla.` };
+    const { text, actionable } = renderTree(rows, this.toView);
+    if (error) head.push(`(${error})`);
+    const poor = actionable < 4;
+    const want = screenshot || (poor && this.settings().autoScreenshot !== false);
+    const out = { text: `<pantalla>\n${head.join('\n')}\n${text || '(sin elementos legibles)'}\n</pantalla>` };
+    if (want) {
+      out.image = this.screenshot();
+      out.text += `\ncaptura adjunta: ${this.norm ? 'escala 0-1000' : `${this.view.iw}x${this.view.ih}`}`;
+    }
+    return out;
+  }
+
+  // ---------- Vigilancia del usuario ----------
+  watch(on) {
+    clearInterval(this.timer);
+    this.watching = on;
+    if (!on) return;
+    this.userAt = 0;
+    let esc = { down: false, last: 0 };
+    win.markInjected();
+    this.timer = setInterval(() => {
+      const now = performance.now();
+      const down = win.keyDown(win.VK_ESCAPE);
+      if (down && !esc.down && now - win.injected.esc > 200) {
+        if (now - esc.last < 1000) { esc = { down, last: 0 }; this.onDoubleEsc?.(); return; }
+        esc.last = now;
+      }
+      esc.down = down;
+      if (now - win.injected.at < 70) { win.injected.tick = win.lastInputTick(); return; }
+      const tick = win.lastInputTick();
+      if (tick === win.injected.tick) return;
+      const c = win.cursor();
+      const p = win.injected.cursor || c;
+      const dist = Math.hypot(c.x - p.x, c.y - p.y);
+      win.injected.tick = tick;
+      if (dist > 0 && dist < 8) return; // temblor del ratón
+      if (dist === 0 && this.own(win.foreground())) return; // escribe en SkyDesk
+      win.injected.cursor = c;
+      this.userAt = now;
+    }, 25);
+    this.timer.unref?.();
+  }
+
+  guard = () => {
+    if (this.signal?.aborted) throw new Stopped();
+    if (this.userAt) throw new Takeover();
+  };
+
+  async waitForUser(signal) {
+    this.emit({ type: 'takeover', on: true });
+    while (performance.now() - this.userAt < 1200) {
+      if (signal?.aborted) throw new Stopped();
+      await sleep(60);
+    }
+    this.userAt = 0;
+    this.emit({ type: 'takeover', on: false });
+  }
+
+  // ---------- Actuar ----------
+  async point(a, prefix = '') {
+    const id = a[`${prefix}id`];
+    if (id != null) {
+      const read = () => this.uia.call('act', { id, action: 'rect' });
+      let r = await read();
+      if (r.offscreen || !this.inside(r)) {
+        await this.uia.call('act', { id, action: 'show' });
+        await sleep(120);
+        r = await read();
+      }
+      if (r.enabled === false) throw new Error(`«${r.name}» está desactivado`);
+      return { x: r.x + r.w / 2, y: r.y + r.h / 2, el: { name: r.name, names: [r.name, this.rows.get(id)?.name], type: r.type, password: r.password }, id };
+    }
+    const x = a[`${prefix}x`];
+    const y = a[`${prefix}y`];
+    if (x == null || y == null) return null;
+    if (!this.view) await this.readRows();
+    const p = this.toScreen(Number(x), Number(y));
+    let el = {};
+    try { el = await this.uia.call('at', p, 1500); } catch { /* sin accesibilidad: se decide por ventana y risk */ }
+    return { ...p, el };
+  }
+
+  inside(r) {
+    const cx = r.x + r.w / 2;
+    const cy = r.y + r.h / 2;
+    return this.displays().some((d) => cx >= d.x && cx < d.x + d.w && cy >= d.y && cy < d.y + d.h);
+  }
+
+  winCtx(h) {
+    if (!h) return {};
+    const i = win.windowInfo(h);
+    return { title: i.title, process: i.process, elevated: i.elevated, own: this.own(h) };
+  }
+
+  async authorize(a, ctx) {
+    const s = this.settings();
+    const verdict = assess(a, { ...ctx, excluded: s.excluded, confirmAll: s.confirmAll });
+    if (!verdict) return false;
+    if (verdict.block) throw Object.assign(new Error(verdict.block), { code: 'BLOCKED' });
+    const ok = await this.confirm({ why: verdict.confirm, action: a, element: ctx.el?.name || '', window: ctx.win?.title || '' });
+    if (this.signal?.aborted) throw new Stopped();
+    // Los clics del usuario en la confirmación no cuentan como tomar el control.
+    win.markInjected();
+    this.userAt = 0;
+    if (!ok) throw Object.assign(new Error('El usuario no ha dado permiso para esta acción. No intentes lograr lo mismo por otra vía.'), { code: 'DENIED' });
+    return true;
+  }
+
+  /** Asegura que la ventana de trabajo tiene el foco antes de enviar teclas. */
+  async ensureFocus() {
+    while (this.userTyping?.()) { if (this.signal?.aborted) throw new Stopped(); await sleep(80); } // no robar el foco a quien escribe en SkyDesk
+    const h = this.currentWindow();
+    if (!h) throw new Error('No hay ninguna ventana donde escribir');
+    if (win.rootOf(win.foreground()) !== h && !(await win.focusWindow(h))) throw new Error('Windows no permitió activar la ventana');
+    return h;
+  }
+
+  async focused() {
+    try { return await this.uia.call('focused', {}, 1500); } catch { return {}; }
+  }
+
+  async mouseAction(a) {
+    let p = await this.point(a);
+    if (!p) throw new Error('Falta id o x,y');
+    await this.ensureFocus();
+    let h = win.rootAt(p.x, p.y);
+    const asked = await this.authorize(a, { el: p.el, win: this.winCtx(h) });
+    if (asked) {
+      // Mientras el usuario decidía, la pantalla pudo cambiar: el destino debe seguir siendo el mismo.
+      const again = await this.point(a);
+      if (again.el.name !== p.el.name) throw new Error('El elemento cambió mientras se pedía permiso');
+      p = again;
+      await this.ensureFocus();
+      h = win.rootAt(p.x, p.y);
+    }
+    const base = this.currentWindow();
+    if (a.id != null && h !== base && !win.popupsOf(base).includes(h)) {
+      // Algo tapa el elemento: se pulsa por accesibilidad, sin ratón.
+      if (a.do === 'click' && (await this.press(a.id))) return 'pulsado sin ratón (estaba tapado)';
+      throw new Error('Otra ventana tapa ese elemento');
+    }
+    if (h && this.own(h)) throw Object.assign(new Error('SkyDesk no puede manejar sus propias ventanas.'), { code: 'BLOCKED' });
+    this.guard();
+    this.emit({ type: 'cursor', x: p.x, y: p.y, action: a.do });
+    await win.moveTo(p.x, p.y, SPEED[this.settings().speed] ?? SPEED.balanced, this.guard);
+    if (a.do === 'hover') { await sleep(250); return 'ok'; }
+    if (a.do === 'right_click') win.click('right');
+    else win.click('left', a.do === 'double_click' ? 2 : 1);
+    return 'ok';
+  }
+
+  async press(id) {
+    try { return (await this.uia.call('act', { id, action: 'press' }, 2500)).done; } catch (e) {
+      if (e.code === 'TIMEOUT') return true; // Invoke no vuelve mientras hay un diálogo modal abierto
+      throw e;
+    }
+  }
+
+  async run(a) {
+    switch (a.do) {
+      case 'click': case 'double_click': case 'right_click': case 'hover': return this.mouseAction(a);
+      case 'drag': {
+        const from = await this.point(a);
+        const to = await this.point(a, 'to_');
+        if (!from || !to) throw new Error('drag necesita origen y destino');
+        await this.ensureFocus();
+        await this.authorize(a, { el: from.el, to: to.el, win: this.winCtx(win.rootAt(from.x, from.y)) });
+        await this.authorize({ do: 'hover' }, { el: to.el, win: this.winCtx(win.rootAt(to.x, to.y)) });
+        this.guard();
+        await win.drag(from.x, from.y, to.x, to.y, this.guard);
+        return 'ok';
+      }
+      case 'type': case 'set_text': {
+        if (typeof a.text !== 'string') throw new Error('Falta text');
+        const h = await this.ensureFocus();
+        let el;
+        if (a.id != null) {
+          el = (await this.point(a)).el;
+          await this.authorize(a, { el, win: this.winCtx(h) });
+          this.guard();
+          if (a.do === 'set_text') {
+            const r = await this.uia.call('act', { id: a.id, action: 'value', text: a.text }).catch(() => ({ done: false }));
+            if (r.done && r.value.replace(/\r\n?/g, '\n') === a.text.replace(/\r\n?/g, '\n')) return 'ok';
+          }
+          // Algunos campos web ignoran SetValue: se enfoca con un clic y se teclea.
+          await this.mouseAction({ do: 'click', id: a.id });
+          await sleep(60);
+        } else {
+          el = await this.focused();
+          await this.authorize(a, { el, win: this.winCtx(h) });
+        }
+        await this.ensureFocus();
+        if ((await this.focused()).password) throw Object.assign(new Error('Es un campo de contraseña. Escríbela tú.'), { code: 'BLOCKED' });
+        if (a.do === 'set_text') { this.guard(); win.pressKeys('ctrl+a'); await sleep(30); }
+        await win.typeText(a.text, this.guard);
+        return 'ok';
+      }
+      case 'key': {
+        const parts = win.parseKeys(a.keys);
+        const h = await this.ensureFocus();
+        await this.authorize({ ...a, keys: parts.join('+') }, { el: await this.focused(), win: this.winCtx(h) });
+        await this.ensureFocus();
+        this.guard();
+        win.pressKeys(a.keys);
+        return 'ok';
+      }
+      case 'scroll': {
+        const p = await this.point(a);
+        const h = await this.ensureFocus();
+        const r = win.rect(h);
+        const at = p || { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+        await this.authorize(a, { win: this.winCtx(win.rootAt(at.x, at.y)) });
+        this.guard();
+        await win.moveTo(at.x, at.y, 0, this.guard);
+        win.wheel(a.direction || 'down', Math.max(1, Math.min(30, Math.round(a.amount || 3))));
+        return 'ok';
+      }
+      case 'wait': {
+        const end = performance.now() + Math.max(50, Math.min(5000, a.amount || 500));
+        while (performance.now() < end) { this.guard(); await sleep(50); }
+        return 'ok';
+      }
+      case 'open_app': return this.openApp(a);
+      case 'open_url': {
+        await this.authorize(a, {});
+        this.guard();
+        await this.waitNewWindow(() => this.openUrl(a.target));
+        return 'ok';
+      }
+      case 'focus_window': {
+        const q = norm(a.target);
+        const w = win.listWindows().find((x) => !this.ownPids().includes(x.pid) && (norm(x.title).includes(q) || norm(x.process).includes(q)));
+        if (!q || !w) throw new Error(`No hay ninguna ventana que coincida con «${a.target}»`);
+        this.guard();
+        if (!(await win.focusWindow(w.hwnd))) throw new Error('Windows no permitió activar la ventana');
+        this.target = w.hwnd;
+        return 'ok';
+      }
+      default: throw new Error(`Acción desconocida: ${a.do}`);
+    }
+  }
+
+  async apps() {
+    if (!this.appList) {
+      const ps = path.join(process.env.SystemRoot, 'System32\\WindowsPowerShell\\v1.0\\powershell.exe');
+      this.appList = new Promise((resolve, reject) => {
+        const p = spawn(ps, ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress'], { windowsHide: true });
+        let s = '';
+        p.stdout.setEncoding('utf8').on('data', (d) => { s += d; });
+        p.on('error', reject);
+        p.on('close', () => { try { resolve([].concat(JSON.parse(s))); } catch { reject(new Error('No se pudo leer el menú Inicio')); } });
+      });
+      this.appList.catch(() => { this.appList = null; });
+    }
+    return this.appList;
+  }
+
+  async openApp(a) {
+    const app = findApp(await this.apps(), a.target);
+    if (!app) throw new Error(`No encuentro la app «${a.target}» en el menú Inicio`);
+    await this.authorize({ ...a, target: `${a.target} ${app.Name}` }, {});
+    this.guard();
+    await this.waitNewWindow(() => {
+      spawn('explorer.exe', [`shell:AppsFolder\\${app.AppID}`], { detached: true, stdio: 'ignore' }).unref();
+    });
+    return `abierta «${app.Name}»`;
+  }
+
+  async waitNewWindow(launch) {
+    const before = new Map(win.listWindows().map((w) => [w.hwnd, w.title]));
+    const fg = win.foreground();
+    await launch();
+    const end = performance.now() + 8000;
+    while (performance.now() < end) {
+      this.guard();
+      await sleep(100);
+      const now = win.foreground();
+      if (now && !this.own(now) && (now !== fg || win.title(now) !== before.get(now))) { this.target = win.rootOf(now); break; }
+      const fresh = win.listWindows().find((w) => !before.has(w.hwnd) && !this.ownPids().includes(w.pid));
+      if (fresh && (await win.focusWindow(fresh.hwnd))) { this.target = fresh.hwnd; break; }
+    }
+    await sleep(250);
+  }
+
+  /** Ejecuta un lote. Devuelve { text, image } con el resultado de cada paso y la pantalla final. */
+  async act({ actions, screenshot }, signal) {
+    if (!Array.isArray(actions) || !actions.length) throw new Error('Falta la lista actions');
+    this.signal = signal;
+    this.userAt = 0;
+    win.markInjected();
+    const log = [];
+    for (const [i, a] of actions.slice(0, 40).entries()) {
+      this.emit({ type: 'step', action: a, name: a.id != null ? this.rows.get(a.id)?.name : '' });
+      try {
+        this.guard();
+        log.push(`${i + 1}. ${a.do}: ${await this.run(a)}`);
+        this.emit({ type: 'step-done', ok: true });
+        await sleep(this.settings().speed === 'deliberate' ? 250 : 45);
+      } catch (e) {
+        this.emit({ type: 'step-done', ok: false, error: e.message });
+        win.releaseAll();
+        if (e.code === 'STOPPED') throw e;
+        const rest = actions.length - i - 1;
+        if (e.code === 'TAKEOVER') {
+          await this.waitForUser(signal);
+          log.push(`${i + 1}. ${a.do}: interrumpido, el usuario movió el ratón o tecleó. Mira cómo ha quedado la pantalla y continúa si aún procede.`);
+        } else log.push(`${i + 1}. ${a.do}: ERROR ${e.message}`);
+        if (rest) log.push(`(${rest} acciones siguientes sin ejecutar)`);
+        break;
+      }
+    }
+    const o = await this.observe({ screenshot, settle: true, signal });
+    return { text: `${log.join('\n')}\n${o.text}`, image: o.image };
+  }
+
+  dispose() {
+    this.watch(false);
+    this.uia.stop();
+  }
+}
+
+export const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+const ALIAS = { notepad: 'bloc de notas', calculator: 'calculadora', settings: 'configuracion', 'file explorer': 'explorador de archivos', explorer: 'explorador de archivos', chrome: 'google chrome', edge: 'microsoft edge', word: 'word', 'vs code': 'visual studio code', vscode: 'visual studio code' };
+export function findApp(apps, query) {
+  const q = norm(query);
+  if (!q) return null;
+  const alt = [q, ALIAS[q], Object.keys(ALIAS).find((k) => ALIAS[k] === q)].filter(Boolean);
+  const list = apps.map((a) => ({ a, n: norm(a.Name) }));
+  const bad = /(desinstal|uninstall|readme|help|ayuda|manual)/;
+  for (const test of [(n, s) => n === s, (n, s) => n.startsWith(s), (n, s) => n.split(/\s+/).includes(s), (n, s) => n.includes(s)]) {
+    for (const s of alt) {
+      const hit = list.filter((x) => test(x.n, s) && (!bad.test(x.n) || bad.test(q))).sort((p, r) => p.n.length - r.n.length)[0];
+      if (hit) return hit.a;
+    }
+  }
+  return null;
+}

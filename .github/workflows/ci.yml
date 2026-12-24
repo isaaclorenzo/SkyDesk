@@ -1,0 +1,34 @@
+name: Pruebas
+on:
+  push:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.suite }}
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [test, 'test:desktop', 'test:app']
+    env:
+      npm_config_cache: ${{ github.workspace }}\.npm
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, package-manager-cache: false }
+      - uses: actions/cache@v4
+        with: { path: "node_modules\nvendor", key: "nm-${{ hashFiles('package-lock.json', 'scripts/vendor.js') }}" }
+        id: nm
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - run: npm run ${{ matrix.suite }}
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@v5
+        if: always() && matrix.suite != 'test'
+        with: { name: "resultados-${{ strategy.job-index }}", path: test-results, if-no-files-found: ignore, retention-days: 7 }

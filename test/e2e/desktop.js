@@ -1,0 +1,171 @@
+// Prueba el control real de Windows contra una ventana de prueba.
+import { app, nativeImage, screen, shell } from 'electron';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { Desktop } from '../../src/main/desktop/desktop.js';
+import * as win from '../../src/main/desktop/win32.js';
+import { DEFAULTS } from '../../src/main/settings.js';
+import { openFixture, outsider, runner, sleep, OUT } from './util.js';
+
+setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 150000);
+app.on('window-all-closed', () => {});
+await app.whenReady();
+const { test, finish } = runner('Escritorio');
+const fx = await openFixture();
+const settings = { ...DEFAULTS, excluded: [...DEFAULTS.excluded] };
+let answer = false;
+const asked = [];
+const d = new Desktop({
+  script: path.join(import.meta.dirname, '../../src/main/desktop/uia-host.ps1'),
+  ownPids: () => [process.pid],
+  displays: () => screen.getAllDisplays().map((x) => { const r = screen.dipToScreenRect(null, x.bounds); return { x: r.x, y: r.y, w: r.width, h: r.height }; }),
+  encode: (px, width, height) => nativeImage.createFromBitmap(px, { width, height }).toJPEG(80),
+  openUrl: (u) => shell.openExternal(u),
+  emit: () => {},
+  confirm: async (q) => { asked.push(q.why); return answer; },
+  settings: () => settings,
+});
+const signal = () => new AbortController().signal;
+const id = (name, type) => { const r = [...d.rows.values()].find((x) => x.name === name && (!type || x.type === type)); assert.ok(r, `no veo ${name}`); return r.id; };
+const act = async (...actions) => { d.watch(true); try { const r = await d.act({ actions }, signal()); console.log(r.text.split('<pantalla>')[0].trim().replace(/^/gm, '     ')); return r; } finally { d.watch(false); } };
+const focus = async () => { assert.ok((await d.act({ actions: [{ do: 'focus_window', target: 'SkyDesk Fixture' }] }, signal())).text.includes('ok')); };
+
+await test('ve la ventana y sus controles', async () => {
+  await focus();
+  const { text } = await d.observe();
+  console.log(text);
+  for (const n of ['Nombre', 'Notas', 'Guardar', 'Enviar', 'Activar', 'Lista']) assert.ok(text.includes(`"${n}"`), n);
+  assert.match(text, /"Clave" \(contraseña\)/);
+  assert.ok(!text.includes('hunter2'));
+});
+await test('ids estables entre lecturas', async () => { const a = id('Guardar'); await d.observe(); assert.equal(id('Guardar'), a); });
+await test('clic', async () => { await act({ do: 'click', id: id('Guardar') }); await fx.is('saved', 1); });
+await test('lote: rellenar, escribir con acentos y emoji, marcar y guardar', async () => {
+  const r = await act({ do: 'set_text', id: id('Nombre'), text: 'Begoña' }, { do: 'type', id: id('Notas'), text: '¿Qué tal, Íñigo? 🚀\nSegunda línea' }, { do: 'click', id: id('Activar') }, { do: 'click', id: id('Guardar') });
+  assert.ok(!r.text.includes('ERROR'), r.text);
+  await fx.is('name', 'Begoña');
+  await fx.is('notes', '¿Qué tal, Íñigo? 🚀\r\nSegunda línea');
+  await fx.is('check', true);
+  await fx.is('saved', 2);
+});
+await test('teclas: seleccionar todo y sustituir', async () => {
+  await act({ do: 'click', id: id('Nombre') }, { do: 'key', keys: 'ctrl+a' }, { do: 'type', text: 'Otro' });
+  await fx.is('name', 'Otro');
+});
+await test('doble clic y clic derecho', async () => {
+  await act({ do: 'double_click', id: id('Zona') }, { do: 'wait', amount: 600 }, { do: 'right_click', id: id('Zona') });
+  await fx.is('double', 1); await fx.is('context', 1);
+});
+await test('clic por coordenadas de la vista', async () => {
+  const r = d.rows.get(id('Guardar'));
+  const p = d.toView(r.x + r.w / 2, r.y + r.h / 2);
+  await act({ do: 'click', ...p });
+  await fx.is('saved', 3);
+});
+await test('clic por coordenadas 0-1000 (Gemini)', async () => {
+  d.norm = true;
+  await d.observe();
+  const r = d.rows.get(id('Guardar'));
+  await act({ do: 'click', ...d.toView(r.x + r.w / 2, r.y + r.h / 2) });
+  d.norm = false;
+  await fx.is('saved', 4);
+});
+await test('lleva a la vista un elemento fuera de la lista y desplaza con la rueda', async () => {
+  const r = await act({ do: 'scroll', id: id('Elemento 3'), direction: 'down', amount: 30 });
+  assert.ok(!r.text.includes('ERROR'), r.text);
+  assert.ok(r.text.includes('Elemento 60'), 'la lista no llegó al final');
+  await act({ do: 'click', id: id('Elemento 60') });
+  await fx.is('tail', 60);
+});
+await test('no escribe contraseñas', async () => {
+  const r = await act({ do: 'type', id: id('Clave'), text: 'abc' });
+  assert.match(r.text, /ERROR Es un campo de contraseña/);
+  assert.equal(fx.state().password, 'hunter2');
+});
+await test('enviar pide permiso, y sin permiso no envía', async () => {
+  answer = false;
+  const r = await act({ do: 'click', id: id('Enviar') }, { do: 'click', id: id('Guardar') });
+  assert.match(r.text, /no ha dado permiso/);
+  assert.match(r.text, /1 acciones siguientes sin ejecutar/);
+  await sleep(300);
+  assert.equal(fx.state().sent, 0);
+  assert.equal(fx.state().saved, 4);
+  assert.deepEqual(asked, ['enviar algo']);
+});
+await test('por coordenadas también pide permiso', async () => {
+  const r = d.rows.get(id('Enviar'));
+  await act({ do: 'click', ...d.toView(r.x + r.w / 2, r.y + r.h / 2) });
+  await sleep(200);
+  assert.equal(fx.state().sent, 0);
+  assert.equal(asked.length, 2);
+});
+await test('con permiso, envía una vez', async () => { answer = true; await act({ do: 'click', id: id('Enviar') }); await fx.is('sent', 1); });
+await test('un diálogo modal se ve y se cierra', async () => {
+  const r = await act({ do: 'click', id: id('Aviso') });
+  assert.match(r.text, /Aviso modal/);
+  const r2 = await act({ do: 'key', keys: 'enter' });
+  assert.match(r2.text, /ventana activa: "SkyDesk Fixture"/);
+});
+await test('id inexistente falla sin tocar nada', async () => { assert.match((await act({ do: 'click', id: 99999 })).text, /ya no está en pantalla/); });
+await test('captura con la contraseña tapada', async () => {
+  await d.observe();
+  const t = performance.now();
+  const jpg = d.screenshot();
+  console.log(`     captura: ${Math.round(performance.now() - t)} ms, ${jpg.length} bytes, ${d.view.iw}x${d.view.ih}`);
+  fs.writeFileSync(path.join(OUT, 'captura.jpg'), jpg);
+  const img = nativeImage.createFromBuffer(jpg);
+  const bmp = img.toBitmap();
+  const r = d.rows.get(id('Clave'));
+  const c = { x: Math.round(((r.x + r.w / 2 - d.view.x) / d.view.w) * d.view.iw), y: Math.round(((r.y + r.h / 2 - d.view.y) / d.view.h) * d.view.ih) };
+  const o = (c.y * img.getSize().width + c.x) * 4;
+  assert.ok(bmp[o] < 24 && bmp[o + 1] < 24 && bmp[o + 2] < 24, `no está en negro: ${bmp.subarray(o, o + 3).join()}`);
+});
+await test('app excluida: ni se ve ni se toca', async () => {
+  settings.excluded.push('powershell.exe');
+  const g = id('Guardar');
+  const o = await d.observe();
+  assert.ok(!o.text.includes('Guardar') && !o.image);
+  assert.match((await act({ do: 'click', id: g })).text, /ERROR/);
+  await sleep(200);
+  assert.equal(fx.state().saved, 4);
+  settings.excluded.pop();
+  await d.observe();
+});
+await test('cede el control si el usuario mueve el ratón', async () => {
+  const p = outsider("Start-Sleep -Milliseconds 300; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 900, 600; $s='[DllImport(\"user32.dll\")] public static extern void mouse_event(int f,int x,int y,int d,int e);'; Add-Type -MemberDefinition $s -Name M -Namespace W; [W.M]::mouse_event(1,40,0,0,0)");
+  const r = await act({ do: 'wait', amount: 5000 }, { do: 'wait', amount: 5000 }, { do: 'click', id: id('Guardar') });
+  p.kill();
+  assert.match(r.text, /interrumpido, el usuario/);
+  assert.equal(fx.state().saved, 4);
+});
+await test('Esc dos veces detiene', async () => {
+  const c = new AbortController();
+  d.onDoubleEsc = () => c.abort();
+  d.watch(true);
+  const p = outsider("$s='[DllImport(\"user32.dll\")] public static extern void keybd_event(byte v,byte s,int f,int e);'; Add-Type -MemberDefinition $s -Name K -Namespace W; 1..2 | % { [W.K]::keybd_event(27,0,0,0); Start-Sleep -Milliseconds 90; [W.K]::keybd_event(27,0,2,0); Start-Sleep -Milliseconds 120 }");
+  const t = performance.now();
+  await assert.rejects((async () => { for (let i = 0; i < 6; i++) await d.act({ actions: [{ do: 'wait', amount: 3000 }] }, c.signal); })(), /Detenido/);
+  console.log(`     detenido a los ${Math.round(performance.now() - t)} ms`);
+  d.watch(false);
+  p.kill();
+});
+await test('abre una app del menú Inicio', async () => {
+  const apps = await d.apps();
+  console.log(`     ${apps.length} apps`);
+  const name = ['Notepad', 'Bloc de notas', 'WordPad', 'Paint'].find((n) => apps.some((a) => a.Name === n));
+  assert.ok(name, apps.map((a) => a.Name).join(', '));
+  const r = await act({ do: 'open_app', target: name });
+  assert.ok(!r.text.includes('ERROR'), r.text);
+  console.log(r.text.split('\n').slice(1, 5).join('\n'));
+});
+await test('velocidad de lectura', async () => {
+  await focus();
+  const ts = [];
+  for (let i = 0; i < 8; i++) { const t = performance.now(); await d.readRows(); ts.push(Math.round(performance.now() - t)); }
+  console.log(`     lecturas: ${ts.join(', ')} ms`);
+  assert.ok(ts.sort((a, b) => a - b)[4] < 700);
+});
+fx.close();
+d.dispose();
+app.exit(finish());

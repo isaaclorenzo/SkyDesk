@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>Ajustes de SkyDesk</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="settings.css"></head>
+<body>
+<main>
+  <h1>Ajustes</h1>
+  <section aria-labelledby="h-ia">
+    <h2 id="h-ia">Qué IA usa SkyDesk</h2>
+    <div id="providers"></div>
+  </section>
+  <section aria-labelledby="h-act">
+    <h2 id="h-act">Cómo actúa</h2>
+    <label class="field"><span>Velocidad del ratón</span><select data-key="speed"><option value="deliberate">Pausada</option><option value="balanced">Equilibrada</option><option value="fast">Instantánea</option></select></label>
+    <label class="check"><input type="checkbox" data-key="confirmAll"><span>Pedir permiso antes de cada acción<small>Si está apagado, solo pregunta al enviar, borrar, comprar, instalar o similar.</small></span></label>
+    <label class="check"><input type="checkbox" data-key="autoScreenshot"><span>Enviar una captura cuando la app no se deja leer<small>Las contraseñas y las apps excluidas salen tapadas en negro.</small></span></label>
+    <label class="field"><span>Apps que no puede ver ni tocar<small>Un programa por línea, por ejemplo keepass.exe</small></span><textarea data-key="excluded" data-list rows="5" spellcheck="false"></textarea></label>
+    <label class="field"><span>Instrucciones propias</span><textarea data-key="custom" rows="4" placeholder="Por ejemplo: usa siempre Edge y guarda los documentos en Descargas"></textarea></label>
+    <label class="field"><span>Lo que recuerda de ti<small>Una preferencia por línea. Borra lo que no quieras.</small></span><textarea data-key="memory" data-list rows="4"></textarea></label>
+  </section>
+  <section aria-labelledby="h-voz">
+    <h2 id="h-voz">Voz</h2>
+    <label class="field"><span>Quién te transcribe</span><select data-key="stt"><option value="local">Este PC (privado y gratis)</option><option value="gemini">Google AI Studio (con tu clave)</option></select></label>
+    <label class="field"><span>Modelo de voz local</span><select data-key="sttModel"><option value="onnx-community/whisper-base">Ligero, unos 150 MB</option><option value="onnx-community/whisper-small">Equilibrado, unos 300 MB</option><option value="onnx-community/whisper-large-v3-turbo">Preciso, unos 760 MB</option></select></label>
+    <label class="field"><span>Idioma</span><select data-key="language"><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option><option value="fr">Francés</option><option value="it">Italiano</option><option value="de">Alemán</option></select></label>
+    <label class="check"><input type="checkbox" data-key="speak"><span>Leer las respuestas en voz alta</span></label>
+  </section>
+  <section aria-labelledby="h-key">
+    <h2 id="h-key">Atajo</h2>
+    <label class="field"><span>Abrir SkyDesk<small>Púlsalo para abrir. Mantenlo pulsado para hablar.</small></span><input id="shortcut" readonly aria-describedby="msg"></label>
+  </section>
+  <p id="msg" role="status"></p>
+</main>
+<script type="module" src="settings.js"></script>
+</body></html>
