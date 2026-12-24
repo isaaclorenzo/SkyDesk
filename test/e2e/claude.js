@@ -28,9 +28,13 @@ const server = http.createServer(async (q, r) => {
   const since = m.messages.slice(m.messages.findLastIndex((x) => x.role === 'assistant') + 1);
   const answered = since.some((x) => Array.isArray(x.content) && x.content.some((c) => c.type === 'tool_result'));
   const name = tools.find((t) => t.endsWith('__act'));
-  console.log(`  [servidor] ${m.model}, ${m.messages.length} mensajes, herramientas: ${tools.join(', ') || 'ninguna'}`);
+  const effort = m.output_config?.effort;
+  console.log(`  [servidor] ${m.model}, esfuerzo ${effort}, ${m.messages.length} mensajes, herramientas: ${tools.join(', ') || 'ninguna'}`);
+  if (name && effort !== 'low') { console.log('FALLO el esfuerzo no es el mínimo'); process.exitCode = 1; }
+  if (answered) await new Promise((ok) => setTimeout(ok, 1500));
+  const close = JSON.stringify(since).includes('y cierra');
   const block = name && !answered
-    ? { type: 'tool_use', id: `toolu_${++n}`, name, input: { actions: [{ do: 'set_text', id: 1, text: 'Lucía' }, { do: 'click', id: 2 }] } }
+    ? { type: 'tool_use', id: `toolu_${++n}`, name, input: { actions: [{ do: 'set_text', id: 1, text: 'Lucía' }, { do: 'click', id: 2 }], ...(close ? { final: 'Hecho.' } : {}) } }
     : { type: 'text', text: 'He puesto el nombre y lo he guardado.' };
   if (m.stream) { r.writeHead(200, { 'Content-Type': 'text/event-stream' }); r.end(reply(m.model, block)); return; }
   r.writeHead(200, { 'Content-Type': 'application/json' });
@@ -39,5 +43,5 @@ const server = http.createServer(async (q, r) => {
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const bin = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'skydesk-claude-')), 'claude-prueba.cmd');
 fs.writeFileSync(bin, `@echo off\r\nset "ANTHROPIC_BASE_URL=http://127.0.0.1:${server.address().port}"\r\nset "ANTHROPIC_API_KEY=clave-de-prueba"\r\ncall claude %*\r\n`);
-const p = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'live', 'provider.js'), 'claude'], { stdio: 'inherit', env: { ...process.env, SKYDESK_BIN: bin } });
-p.on('exit', (code) => process.exit(code ?? 1));
+const p = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'live', 'provider.js'), 'claude'], { stdio: 'inherit', env: { ...process.env, SKYDESK_BIN: bin, SKYDESK_SIM: '1' } });
+p.on('exit', (code) => process.exit(code || process.exitCode || 0));

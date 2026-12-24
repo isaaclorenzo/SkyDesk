@@ -26,6 +26,8 @@ textarea { resize: vertical; }
 .body p { margin: 0 0 8px; color: var(--soft); font-size: 13px; }
 .body .field { grid-template-columns: 130px 1fr; margin: 8px 0; }
 .keyrow { display: flex; gap: 8px; }
+.login { margin-bottom: 12px; }
+#providers + .field { margin-top: 16px; }
 a { color: var(--accent); }
 #msg { position: sticky; bottom: 12px; min-height: 20px; color: var(--soft); }
 @media (max-width: 600px) { .hint { margin-left: 0; } .field, .body .field { grid-template-columns: 1fr; gap: 4px; } .body { padding-left: 16px; } }

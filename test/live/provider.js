@@ -21,6 +21,7 @@ const callTool = async (name, args) => {
   calls.push([name, args]);
   console.log(at(), 'herramienta', name, JSON.stringify(args).slice(0, 400));
   await cur?.onCall?.();
+  if (args.final) setTimeout(() => p.finish?.(), 60); // como hace SkyDesk cuando no hace falta otra vuelta
   return { text: '1. ok\n<pantalla>\nventana activa: "Ficha" (ficha.exe)\n[1] edit "Nombre" ="Lucía" @200,100\n[2] btn "Guardar" @400,100\n[4] text "Guardado correctamente" @300,200\n</pantalla>' };
 };
 const mcp = new McpServer({ tools: TOOLS, call: callTool });
@@ -37,9 +38,31 @@ try {
     console.log(at(), 'fin:', out.trim());
     return out;
   };
+  if (process.env.SKYDESK_SIM) {
+    // Cuánto tarda en llegar la primera acción si el programa ya estaba en marcha, y si no.
+    for (const ready of [false, true]) {
+      const q = await PROVIDERS[id].create({ cfg, tools: TOOLS, dir, mcp, key: '' });
+      q.system = 'x';
+      if (ready) { await q.warm(); await new Promise((r) => setTimeout(r, 5000)); }
+      const t = performance.now();
+      const c = new AbortController();
+      cur = { onCall: () => { console.log(`PRIMERA ACCIÓN ${ready ? 'con el programa preparado' : 'arrancando en frío'}: ${Math.round(performance.now() - t)} ms`); c.abort(); } };
+      await q.run({ text: 'Pon Lucía y guarda' }, { signal: c.signal, onText() {}, callTool });
+      await q.dispose();
+    }
+  }
   const out = await turn('Pon Lucía como nombre y guarda', () => ({}));
   assert.ok(calls.some(([n, a]) => n === 'act' && JSON.stringify(a).includes('Luc')), 'no usó act');
   assert.ok(out.trim(), 'no respondió');
+  if (process.env.SKYDESK_SIM) {
+    let t;
+    await turn('Pon Eva y cierra', () => ({ onCall: () => { t = performance.now(); } }));
+    const ms = Math.round(performance.now() - t);
+    console.log(`CIERRE EN UNA VUELTA: ${ms} ms desde la acción (el servidor simulado tarda 1500 ms en cada respuesta)`);
+    assert.ok(calls.at(-1)[1].final, 'no envió final');
+    assert.ok(ms < 1300, 'esperó otra vuelta');
+    assert.ok((await turn('Pon Ana como nombre y guarda', () => ({}))).trim(), 'tras cerrar en una vuelta no siguió la conversación');
+  }
   const n = calls.length;
   await turn('Ahora pon Marta como nombre y guarda', (c) => ({ onCall: () => { c.abort(); } }));
   console.log(at(), 'interrumpido tras', calls.length - n, 'llamada(s)');

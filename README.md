@@ -31,16 +31,20 @@ Agente de escritorio para Windows: le hablas o le escribes, ve la ventana en la 
 | Opción | Cómo se conecta | Qué necesitas |
 |---|---|---|
 | ChatGPT | `codex app-server`, el programa oficial de OpenAI | App de ChatGPT o Codex con la sesión iniciada |
-| Claude | Tu propio `claude`, sin modificar | Claude Code con la sesión iniciada (`claude auth login`) |
+| Claude | Tu propio `claude`, sin modificar | Claude Code con la sesión iniciada; la de la app de Claude es aparte y no sirve |
 | Google AI Studio | API de Gemini, también en directo | Clave gratuita de aistudio.google.com/apikey |
 | OpenCode | Servidor local de `opencode` | OpenCode 2; sirve cualquier modelo que tengas en él |
 | Otro servidor | API compatible con OpenAI | Ollama, LM Studio, OpenRouter… |
 
-SkyDesk no lee ni guarda las credenciales de ChatGPT, Claude u OpenCode. Las claves de API se cifran con tu usuario de Windows.
+Si falta la sesión de ChatGPT o de Claude, en Ajustes hay un botón que abre su programa oficial para iniciarla. SkyDesk no lee ni guarda las credenciales de ChatGPT, Claude u OpenCode. Las claves de API se cifran con tu usuario de Windows.
 
 **Claude:** Anthropic no permite que apps de terceros ofrezcan el inicio de sesión de Claude y pide clave de API para productos. Esta opción es para tu uso personal; no distribuyas SkyDesk con ella.
 
 **Planes gratuitos:** Google puede revisar lo que envías en el nivel gratuito, y algunos modelos gratuitos de OpenCode guardan datos. SkyDesk envía el contenido de la ventana activa.
+
+## Rapidez
+
+Casi todo el tiempo se va en esperar al modelo. En Ajustes, **Rapidez: Máxima** le pide que piense lo mínimo; los modelos que antes contestan son GPT-6.1 Terra, Haiku 5.5 y Gemini 3.5 Flash-Lite. El «Modo rápido» de ChatGPT responde antes, pero gasta más cuota del plan. `npm run test:velocidad` mide lo que tarda SkyDesk por su cuenta.
 
 ## Seguridad
 
@@ -90,7 +94,9 @@ npm test                 # reglas, conectores y texto
 npm run test:desktop     # control real de Windows (mueve el ratón)
 npm run test:app         # app completa con un modelo simulado (mueve el ratón)
 npm run test:voice       # transcripción local
+npm run test:velocidad   # cuánto tarda en mirar y actuar, sin contar el modelo
 npm run test:claude      # conector de Claude con el programa oficial y un servidor simulado
+npm run test:codex       # lo mismo con ChatGPT
 ```
 
 | Flujo | Qué hace |

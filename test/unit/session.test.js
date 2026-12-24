@@ -48,6 +48,40 @@ test('mientras actúa, la corrección corta el lote y viaja con el resultado', a
   await p;
   assert.match(r.text, /^cortado\n\n<<usuario:[0-9a-f]{12}>> dos$/);
 });
+test('con final, la despedida se dice en el acto y el modelo no vuelve a hablar', async () => {
+  let finished = 0;
+  let end;
+  const m = make({
+    finish: () => { finished++; end(); },
+    run: async (_t, h) => {
+      const r = await h.callTool('act', { final: ' Hecho. ' });
+      assert.equal(r.final, 'Hecho.');
+      h.onText('sobra');
+      assert.match((await h.callTool('look', {})).text, /ya está terminada/);
+      await new Promise((ok) => { end = ok; });
+    },
+  }, async () => ({ text: '1. click: ok', done: true }));
+  await m.s.submit('uno');
+  assert.equal(finished, 1);
+  assert.deepEqual(m.events.filter((e) => e.type === 'text').map((e) => e.delta), ['Hecho.']);
+  assert.equal(m.events.at(-1).state, 'idle');
+});
+test('si algo falla, final no se dice y el modelo sigue', async () => {
+  let r;
+  const m = make({ run: async (_t, h) => { r = await h.callTool('act', { final: 'Hecho.' }); } }, async () => ({ text: '1. click: ERROR' }));
+  await m.s.submit('uno');
+  assert.equal(r.final, undefined);
+  assert.equal(m.events.some((e) => e.type === 'text'), false);
+});
+test('el modelo se prepara antes de la petición y se crea una sola vez', async () => {
+  let made = 0;
+  let warmed = 0;
+  const provider = { warm: async () => { warmed++; }, run: async () => {} };
+  const { s } = make(provider);
+  s.createProvider = async () => { made++; await tick(); return provider; };
+  await Promise.all([s.warm(), s.submit('uno')]);
+  assert.deepEqual([made, warmed], [1, 1]);
+});
 test('tras una acción solo se mandan los elementos que cambian', () => {
   const line = (i, t = `Botón ${i}`) => `[${i}] Button "${t}"`;
   const a = Array.from({ length: 40 }, (_, i) => line(i)).join('\n');

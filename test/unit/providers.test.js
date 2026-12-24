@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import * as claude from '../../src/main/providers/claude.js';
 import { McpServer } from '../../src/main/mcp-server.js';
 import { TOOLS } from '../../src/main/agent/tools.js';
 import * as openai from '../../src/main/providers/openai.js';
@@ -55,6 +59,64 @@ test('servidor compatible con OpenAI: une los argumentos troceados y devuelve el
   assert.deepEqual(calls, [['look', { screenshot: true }]]);
   assert.deepEqual(seen[1].messages.map((m) => m.role), ['system', 'user', 'assistant', 'tool', 'user']);
   s.close();
+});
+const drive = async (p, tool = { text: 'ok' }) => {
+  const notices = [];
+  p.system = 's';
+  await p.run({ text: 'hola' }, { signal: new AbortController().signal, onText() {}, onNotice: (t) => notices.push(t), callTool: async () => tool });
+  return notices;
+};
+test('servidor compatible con OpenAI: con final no hay segunda petición, y lo que no entiende se deja de pedir', async () => {
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (_u, o) => {
+    seen.push(JSON.parse(o.body));
+    if (seen.at(-1).reasoning) return Response.json({ error: { message: 'unknown field' } }, { status: 400 });
+    return new Response(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c', function: { name: 'act', arguments: '{}' } }] } }] })}\n\n`);
+  };
+  try {
+    await drive(await openai.create({ cfg: { baseUrl: 'https://openrouter.ai/api/v1', model: 'm', quick: true }, tools: TOOLS }), { text: 'ok', final: 'Hecho.' });
+    assert.equal(seen.length, 2);
+    assert.deepEqual([seen[0].reasoning, seen[0].provider, seen[1].reasoning], [{ effort: 'low' }, { sort: 'latency' }, undefined]);
+  } finally { globalThis.fetch = real; }
+});
+test('Gemini: piensa lo mínimo que admite cada modelo', () => {
+  const q = { quick: true };
+  assert.deepEqual(gemini.thinking(q, 'gemini-3.8-flash'), { thinkingLevel: 'low' });
+  assert.deepEqual(gemini.thinking(q, 'gemini-3.5-flash-lite'), { thinkingLevel: 'minimal' });
+  assert.deepEqual(gemini.thinking(q, 'gemini-2.5-flash'), { thinkingBudget: 0 });
+  assert.equal(gemini.thinking(q, 'gemma-4-31b-it'), null);
+  assert.deepEqual(gemini.thinking({ effort: 'high' }, 'gemini-3.8-flash'), { thinkingLevel: 'high' });
+  assert.equal(gemini.thinking({}, 'gemini-3.8-flash'), null);
+});
+test('Gemini: si está saturado, ese turno lo hace otro modelo', async () => {
+  const real = globalThis.fetch;
+  const used = [];
+  globalThis.fetch = async (u) => {
+    used.push(/models\/([^:]+)/.exec(u)[1]);
+    if (used.at(-1) === 'gemini-3.8-flash') return Response.json({ error: { message: 'high demand' } }, { status: 503 });
+    return new Response(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Listo' }] } }] })}\n\n`);
+  };
+  try {
+    const said = await drive(await gemini.create({ cfg: { model: 'gemini-3.8-flash', quick: true }, key: 'k', tools: TOOLS }));
+    assert.deepEqual(used, ['gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    assert.match(said[0], /saturado/);
+  } finally { globalThis.fetch = real; }
+});
+test('Claude: sin sesión lo explica, y «Iniciar sesión» abre el programa oficial en su ventana', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sky desk '));
+  const bin = path.join(dir, 'claude prueba.cmd');
+  const mark = path.join(dir, 'llamada.txt');
+  fs.writeFileSync(bin, `@echo off\r\nif "%2"=="status" if not exist "${mark}" (echo {"loggedIn":false}& exit /b 1)\r\nif "%2"=="status" (echo {"loggedIn":true,"subscriptionType":"max"}& exit /b 0)\r\necho %*>"${mark}"\r\n`);
+  const cfg = { bin };
+  const before = await claude.status({ cfg });
+  assert.equal(before.ok, false);
+  assert.equal(before.login, true);
+  assert.match(before.detail, /Iniciar sesión/);
+  await claude.login({ cfg });
+  assert.equal(fs.readFileSync(mark, 'utf8').trim(), 'auth login');
+  const after = await claude.status({ cfg });
+  assert.deepEqual([after.ok, after.detail], [true, 'Plan max']);
 });
 test('no envía datos a servidores remotos sin https', async () => {
   await assert.rejects(openai.create({ cfg: { baseUrl: 'http://ejemplo.com/v1', model: 'm' }, tools: [] }), /https/);

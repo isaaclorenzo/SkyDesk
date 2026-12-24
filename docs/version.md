@@ -1,5 +1,14 @@
 **SkyDesk** para Windows 10 y 11 de 64 bits.
 
+Novedades de la 0.3.0, dedicada a la rapidez:
+
+- La IA piensa lo mínimo antes de cada paso. Se cambia en Ajustes > Rapidez.
+- ChatGPT, Claude y OpenCode se ponen en marcha al abrir la barra, no al enviar la primera petición.
+- Las peticiones sencillas se resuelven en una sola vuelta, sin preguntar otra vez al modelo para despedirse.
+- El ratón, el teclado y la lectura de la pantalla esperan mucho menos.
+- Si la sesión de Claude o de ChatGPT ha caducado, Ajustes lo explica y tiene un botón para iniciarla en su programa oficial.
+- Si Gemini está saturado, contesta otro modelo rápido.
+
 Correcciones de la 0.2.1:
 
 - Lo que tecleas dentro de SkyDesk va siempre al campo, aunque vengas de Ajustes o hayas pulsado un botón.

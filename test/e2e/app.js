@@ -150,6 +150,18 @@ await test('petición completa: rellena, guarda y contesta', async () => {
   assert.equal(seen[0].tools.length, 5);
   await shot(panel, 'panel-hecho');
 });
+await test('una petición sencilla se resuelve en una sola vuelta', async () => {
+  const [before, calls] = [fx.state().saved, seen.length];
+  script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'click', id: id('Guardar') }], final: 'Listo, guardado.' }) }, 'Esto sobra.'];
+  const t = Date.now();
+  await ask('Guarda');
+  await fx.is('saved', before + 1);
+  await idle();
+  console.log(`     de pedirlo a terminar: ${Date.now() - t} ms`);
+  assert.equal(seen.length, calls + 1);
+  assert.match(await log(), /Listo, guardado\./);
+  assert.doesNotMatch(await log(), /Esto sobra/);
+});
 await test('permiso: aparece la tarjeta, «No permitir» frena', async () => {
   script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'click', id: id('Enviar') }] }) }, 'No lo he enviado.'];
   await ask('Envíalo');
@@ -301,7 +313,7 @@ await test('si Google está saturado al transcribir, prueba con otro modelo', as
   };
   try {
     assert.equal(await js("sky.invoke('transcribe', new Uint8Array([1, 2, 3]))"), 'hola');
-    assert.deepEqual(used, ['gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-otro-flash']);
+    assert.deepEqual(used, ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-otro-flash']);
   } finally { globalThis.fetch = real; }
 });
 await test('en directo: oye, ve, actúa, contesta y se detiene', async () => {
