@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fakeModel, openFixture, runner, until, sleep, OUT } from './util.js';
+import { fakeModel, openFixture, outsider, runner, until, sleep, OUT } from './util.js';
 import { wsServer } from '../ws.js';
 
 setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 120000);
@@ -51,6 +51,17 @@ const mode = () => js("document.getElementById('card').dataset.mode");
 const log = () => js("document.getElementById('log').innerText");
 const idle = () => until(async () => (await state()) === 'idle', 'terminar', 30000);
 diagnose = () => report(log, (c) => js(`sky.invoke('${c}')`), idle);
+/** Un usuario de verdad: otro proceso pulsa en el centro de un elemento de la barra, espera y teclea. */
+const hand = async (el, text, pause = 300) => {
+  const c = await js(`(()=>{const r=document.getElementById('${el}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
+  const b = panel.getBounds();
+  const [x, y] = [Math.round(b.x + c[0]), Math.round(b.y + c[1])];
+  const p = outsider(`$s='[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);'; Add-Type -MemberDefinition $s -Name M -Namespace W; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ${x}, ${y}; [W.M]::mouse_event(1,1,0,0,0); [W.M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 40; [W.M]::mouse_event(4,0,0,0,0); Start-Sleep -Milliseconds ${pause}; [System.Windows.Forms.SendKeys]::SendWait('${text}')`);
+  await new Promise((ok) => p.once('exit', ok));
+  await sleep(200);
+};
+const typed = () => js("document.getElementById('input').value");
+const wipe = () => js("{const i=document.getElementById('input');i.value='';i.dispatchEvent(new Event('input'))}");
 const allow = async (why) => {
   await until(() => js("!document.getElementById('confirm').hidden && !document.getElementById('allow').disabled"), `permiso para ${why}`, 15000);
   assert.ok((await js("document.getElementById('confirm').innerText")).includes(why));
@@ -59,6 +70,34 @@ const allow = async (why) => {
 await sleep(600);
 await shot(panel, 'panel-vacio');
 
+await test('se escribe en la barra recién abierta', async () => {
+  await hand('input', 'hola');
+  assert.equal(await typed(), 'hola');
+  await wipe();
+});
+await test('se escribe en la barra con Ajustes abierto', async () => {
+  await js("document.getElementById('gear').click()");
+  const w = await until(() => { const x = find('settings.html'); return x && !x.webContents.isLoading() && x; }, 'ajustes');
+  await sleep(800);
+  w.setBounds({ x: 0, y: 0, width: 600, height: 500 });
+  await hand('input', 'hola');
+  assert.equal(await typed(), 'hola');
+  await wipe();
+  w.close();
+});
+await test('se escribe tras activar el micrófono y abrir la insignia', async () => {
+  await js("sky.invoke('update', { stt: 'gemini' })");
+  await hand('mic', '');
+  await until(async () => (await mode()) === 'mini', 'plegarse al escuchar');
+  await sleep(500);
+  await hand('orb', 'hola', 700);
+  assert.equal(await typed(), 'hola');
+  await wipe();
+  await js("document.getElementById('mic').click()");
+  await until(async () => (await mode()) === 'full', 'volver al panel');
+  await js("sky.invoke('update', { stt: 'local' }); sky.invoke('newChat')");
+  await js("document.getElementById('new').click()");
+});
 await test('petición completa: rellena, guarda y contesta', async () => {
   script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'set_text', id: id('Nombre'), text: 'Lucía' }, { do: 'click', id: id('Guardar') }] }) }, 'He rellenado el nombre y lo he guardado.'];
   await ask('Pon Lucía como nombre y guarda');
@@ -116,6 +155,19 @@ await test('al actuar se pliega en la insignia; al pulsarla se abre y se corrige
   assert.ok(Date.now() - t < 2500, `tardó ${Date.now() - t} ms`);
   assert.match(seen.at(-1).messages.at(-1).content, /interrumpido[\s\S]*1 acciones siguientes sin ejecutar[\s\S]*>> no, no guardes/);
   assert.equal(fx.state().saved, before);
+});
+await test('mientras trabaja se puede abrir la insignia y escribir sin prisa', async () => {
+  script = [{ name: 'act', args: (id) => ({ actions: Array.from({ length: 24 }, (_, i) => (i % 2 ? { do: 'wait', amount: 300 } : { do: 'click', id: id('Activar') })) }) }, 'Vale.'];
+  await ask('Trabaja un rato');
+  await until(async () => (await mode()) === 'mini', 'plegarse');
+  await sleep(400);
+  const name = fx.state().name;
+  await hand('orb', 'mejor otra cosa', 2600);
+  assert.equal(await typed(), 'mejor otra cosa');
+  assert.equal(fx.state().name, name);
+  await js("document.getElementById('bar').requestSubmit()");
+  await idle();
+  assert.match(seen.at(-1).messages.at(-1).content, />> mejor otra cosa/);
 });
 await test('la barra se aparta si tapa el sitio donde hay que pulsar, y vuelve', async () => {
   const before = fx.state().saved;
