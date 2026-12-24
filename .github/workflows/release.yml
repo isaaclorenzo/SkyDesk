@@ -56,9 +56,19 @@ jobs:
           Start-Process (Get-Item "$dir\Uninstall*.exe") '/S' -Wait
           foreach ($i in 1..20) { if (-not (Test-Path $env:SKYDESK_EXE)) { 'Desinstalado'; exit 0 }; Start-Sleep 1 }
           throw 'El desinstalador dejó el programa'
+      # Versión portátil: los binarios oficiales de Electron sin tocar ni refirmar. Windows ya conoce su reputación.
+      - name: Versión portátil
+        shell: pwsh
+        run: |
+          Remove-Item Env:CSC_LINK, Env:CSC_KEY_PASSWORD
+          npx electron-builder --win zip --publish never -c.directories.output=dist-portatil -c.win.signAndEditExecutable=false
+          $official = (Get-FileHash node_modules/electron/dist/electron.exe).Hash
+          if ((Get-FileHash dist-portatil/win-unpacked/SkyDesk.exe).Hash -ne $official) { throw 'El ejecutable portátil no es el oficial' }
+      - uses: actions/upload-artifact@v5
+        with: { name: SkyDesk-portatil, path: dist-portatil/*.zip, retention-days: 30 }
       - name: Comprobar firma y Smart App Control
         shell: powershell
-        run: scripts/check-signature.ps1 -App dist/win-unpacked
+        run: scripts/check-signature.ps1 -App dist/win-unpacked -Portable dist-portatil/win-unpacked
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: firma, path: test-results, if-no-files-found: ignore }
