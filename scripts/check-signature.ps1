@@ -3,18 +3,24 @@
 # Parte 1: la politica tal cual. Parte 2: la misma, como si nuestro certificado fuera de una autoridad reconocida;
 # demuestra que no falta nada mas (instalador, piezas internas, desinstalador, paquete MSIX).
 # Pensado para una maquina desechable de GitHub Actions; no ejecutar en un PC personal.
-param([Parameter(Mandatory)][string]$App, [Parameter(Mandatory)][string]$Portable, [Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Msix, [string]$Report = 'test-results/firma.md')
+# Uso: -App carpeta -Portable carpeta -Installer archivo    o bien    -Msix archivo -Cert archivo.cer -Identity nombre
+param([string]$App, [string]$Portable, [string]$Installer, [string]$Msix, [string]$Cert, [string]$Identity, [string]$Report = 'test-results/firma.md')
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'Este script solo debe ejecutarse en GitHub Actions' }
 New-Item -ItemType Directory -Force (Split-Path $Report) | Out-Null
 $lines = [System.Collections.ArrayList]::new()
 function Say($t) { [void]$lines.Add($t); Write-Host $t }
 
-$bins = Get-ChildItem $App -Recurse -Include *.exe, *.dll, *.node
-$bad = @($bins | Where-Object { -not (Get-AuthenticodeSignature $_).SignerCertificate })
-$cert = (Get-AuthenticodeSignature (Join-Path $App 'SkyDesk.exe')).SignerCertificate
-Say "$($bins.Count) binarios, $($bad.Count) sin firma. Firmado por $($cert.Subject), emitido por $($cert.Issuer)."
-$bad | ForEach-Object { Say "  sin firma: $($_.Name)" }
+$bad = @()
+if ($App) {
+  $bins = Get-ChildItem $App -Recurse -Include *.exe, *.dll, *.node
+  $bad = @($bins | Where-Object { -not (Get-AuthenticodeSignature $_).SignerCertificate })
+  $signer = (Get-AuthenticodeSignature (Join-Path $App 'SkyDesk.exe')).SignerCertificate
+  Say "$($bins.Count) binarios, $($bad.Count) sin firma. Firmado por $($signer.Subject), emitido por $($signer.Issuer)."
+  $bad | ForEach-Object { Say "  sin firma: $($_.Name)" }
+  $Cert = "$env:TEMP\propio.cer"
+  [IO.File]::WriteAllBytes($Cert, $signer.Export('Cert'))
+}
 
 $src = "$env:windir\schemas\CodeIntegrity\ExamplePolicies\SmartAppControl.xml"
 if (-not (Test-Path $src)) { throw 'Esta version de Windows no incluye la politica de Smart App Control' }
@@ -73,28 +79,30 @@ $no = Test-Exe (New-Probe) 'Control 1, programa nuevo sin firma'
 $yes = Test-Exe (Get-Command node.exe).Source 'Control 2, Node.js con firma reconocida'
 $zip = "$env:ProgramFiles\7-Zip\7zG.exe"
 if (Test-Path $zip) { [void](Test-Exe $zip 'Control 3, 7-Zip, muy conocido, sin firma') }
-[void](Test-Exe (Join-Path $App 'SkyDesk.exe') 'SkyDesk con firma')
-[void](Test-Exe (Join-Path $Portable 'SkyDesk.exe') 'SkyDesk portatil')
+if ($App) { [void](Test-Exe (Join-Path $App 'SkyDesk.exe') 'SkyDesk con firma') }
+if ($Portable) { [void](Test-Exe (Join-Path $Portable 'SkyDesk.exe') 'SkyDesk portatil') }
+$pkg = if ($Msix) { Get-AppxPackage -Name $Identity }
+$pkgExe = if ($pkg) { (Get-ChildItem $pkg.InstallLocation -Recurse -Filter SkyDesk.exe | Select-Object -First 1).FullName }
+if ($pkg) { [void](Measure-Load 'Paquete MSIX' { node test/e2e/packaged.js $pkgExe $pkg.PackageFamilyName }) }
 
 Say '2. Como si el certificado fuera de una autoridad reconocida:'
-$cer = "$env:TEMP\propio.cer"
-[IO.File]::WriteAllBytes($cer, $cert.Export('Cert'))
-Use-Policy $cer
+Use-Policy $Cert
 $no2 = Test-Exe (New-Probe) 'Control, programa nuevo sin firma'
-$find = { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter SkyDesk.exe -ErrorAction SilentlyContinue | Select-Object -First 1 }
-$i1 = Measure-Load 'Instalar' { Start-Process $Installer /S -Wait }
-$exe = & $find
-$i2 = Measure-Load 'Usar el programa instalado' { node test/e2e/packaged.js $exe.FullName }
-$i3 = Measure-Load 'Desinstalar' { Start-Process (Get-Item "$($exe.DirectoryName)\Uninstall*.exe") '/S' -Wait; Start-Sleep 6 }
-Import-Certificate $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-Import-Certificate $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-$m1 = Measure-Load 'Instalar el paquete MSIX' { Add-AppxPackage $Msix }
-$pkg = Get-AppxPackage -Name isaaclorenzo.SkyDesk
-$m2 = if ($pkg) { Measure-Load 'Usar el paquete MSIX' { node test/e2e/packaged.js (Get-ChildItem $pkg.InstallLocation -Recurse -Filter SkyDesk.exe | Select-Object -First 1).FullName $pkg.PackageFamilyName } } else { Say 'El paquete MSIX no se instalo'; 1 }
+$left = 0
+if ($Installer) {
+  $left += Measure-Load 'Instalar' { Start-Process $Installer /S -Wait }
+  $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter SkyDesk.exe | Select-Object -First 1
+  $left += Measure-Load 'Usar el programa instalado' { node test/e2e/packaged.js $exe.FullName }
+  $left += Measure-Load 'Desinstalar' { Start-Process (Get-Item "$($exe.DirectoryName)\Uninstall*.exe") '/S' -Wait; Start-Sleep 6 }
+}
+if ($Msix) {
+  if (-not $pkg) { throw 'El paquete MSIX no esta instalado' }
+  $left += Measure-Load 'Paquete MSIX' { node test/e2e/packaged.js $pkgExe $pkg.PackageFamilyName }
+}
 
 $valid = $no -and $no2 -and -not $yes
 Say "La prueba $(if ($valid) { 'es valida' } else { 'NO es valida: un control no dio lo esperado' })."
 $lines | Set-Content $Report -Encoding utf8
 if ($env:GITHUB_STEP_SUMMARY) { $lines | ForEach-Object { "- $_" } | Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8 }
-if (-not $valid -or $bad.Count -or $m1 -or $m2 -or $i1 -or $i2 -or $i3) { exit 1 }
+if (-not $valid -or $bad.Count -or $left) { exit 1 }
 exit 0
