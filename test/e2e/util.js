@@ -27,12 +27,12 @@ export async function openFixture() {
 export function outsider(script) {
   return spawn('powershell.exe', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms, System.Drawing; ${script}`], { stdio: 'ignore' });
 }
-export function runner(name) {
+export function runner(name, onFail) {
   const res = [];
   return {
     async test(title, fn) {
       const t = performance.now();
-      try { await fn(); res.push([true, title]); console.log(`ok   ${title} (${Math.round(performance.now() - t)} ms)`); } catch (e) { res.push([false, title]); console.log(`FALLO ${title}\n     ${e.stack}`); }
+      try { await fn(); res.push([true, title]); console.log(`ok   ${title} (${Math.round(performance.now() - t)} ms)`); } catch (e) { res.push([false, title]); console.log(`FALLO ${title}\n     ${e.stack}`); await onFail?.(); }
     },
     finish() {
       const bad = res.filter((r) => !r[0]).length;

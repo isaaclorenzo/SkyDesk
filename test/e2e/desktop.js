@@ -12,7 +12,10 @@ setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 150000);
 app.on('window-all-closed', () => {});
 // Electron no llega a «ready» mientras el módulo principal siga esperando: todo va en una función.
 app.whenReady().then(async () => {
-const { test, finish } = runner('Escritorio');
+const run = runner('Escritorio', async () => { console.log((await d.observe().catch((e) => ({ text: e.stack }))).text); });
+const { finish } = run;
+// Cada prueba empieza con la ventana delante y recién leída, para que un fallo no arrastre a las demás.
+const test = (title, fn) => run.test(title, async () => { await focus(); await fn(fx.state()); });
 const fx = await openFixture();
 const settings = { ...DEFAULTS, excluded: [...DEFAULTS.excluded] };
 let answer = false;
@@ -33,7 +36,6 @@ const act = async (...actions) => { d.watch(true); try { const r = await d.act({
 const focus = async () => { const { text } = await d.act({ actions: [{ do: 'focus_window', target: 'SkyDesk Fixture' }] }, signal()); assert.ok(text.includes(': ok'), text); };
 
 await test('ve la ventana y sus controles', async () => {
-  await focus();
   const { text } = await d.observe();
   console.log(text);
   for (const n of ['Nombre', 'Notas', 'Guardar', 'Enviar', 'Activar', 'Lista']) assert.ok(text.includes(`"${n}"`), n);
@@ -41,14 +43,14 @@ await test('ve la ventana y sus controles', async () => {
   assert.ok(!text.includes('hunter2'));
 });
 await test('ids estables entre lecturas', async () => { const a = id('Guardar'); await d.observe(); assert.equal(id('Guardar'), a); });
-await test('clic', async () => { await act({ do: 'click', id: id('Guardar') }); await fx.is('saved', 1); });
-await test('lote: rellenar, escribir con acentos y emoji, marcar y guardar', async () => {
+await test('clic', async (s) => { await act({ do: 'click', id: id('Guardar') }); await fx.is('saved', s.saved + 1); });
+await test('lote: rellenar, escribir con acentos y emoji, marcar y guardar', async (s) => {
   const r = await act({ do: 'set_text', id: id('Nombre'), text: 'Begoña' }, { do: 'type', id: id('Notas'), text: '¿Qué tal, Íñigo? 🚀\nSegunda línea' }, { do: 'click', id: id('Activar') }, { do: 'click', id: id('Guardar') });
   assert.ok(!r.text.includes('ERROR'), r.text);
   await fx.is('name', 'Begoña');
   await fx.is('notes', '¿Qué tal, Íñigo? 🚀\r\nSegunda línea');
   await fx.is('check', true);
-  await fx.is('saved', 2);
+  await fx.is('saved', s.saved + 1);
 });
 await test('teclas: seleccionar todo y sustituir', async () => {
   await act({ do: 'click', id: id('Nombre') }, { do: 'key', keys: 'ctrl+a' }, { do: 'type', text: 'Otro' });
@@ -58,19 +60,19 @@ await test('doble clic y clic derecho', async () => {
   await act({ do: 'double_click', id: id('Zona') }, { do: 'wait', amount: 600 }, { do: 'right_click', id: id('Zona') });
   await fx.is('double', 1); await fx.is('context', 1);
 });
-await test('clic por coordenadas de la vista', async () => {
+await test('clic por coordenadas de la vista', async (s) => {
   const r = d.rows.get(id('Guardar'));
   const p = d.toView(r.x + r.w / 2, r.y + r.h / 2);
   await act({ do: 'click', ...p });
-  await fx.is('saved', 3);
+  await fx.is('saved', s.saved + 1);
 });
-await test('clic por coordenadas 0-1000 (Gemini)', async () => {
+await test('clic por coordenadas 0-1000 (Gemini)', async (s) => {
   d.norm = true;
   await d.observe();
   const r = d.rows.get(id('Guardar'));
   await act({ do: 'click', ...d.toView(r.x + r.w / 2, r.y + r.h / 2) });
   d.norm = false;
-  await fx.is('saved', 4);
+  await fx.is('saved', s.saved + 1);
 });
 await test('lleva a la vista un elemento fuera de la lista y desplaza con la rueda', async () => {
   const r = await act({ do: 'scroll', id: id('Elemento 3'), direction: 'down', amount: 30 });
@@ -84,14 +86,14 @@ await test('no escribe contraseñas', async () => {
   assert.match(r.text, /ERROR Es un campo de contraseña/);
   assert.equal(fx.state().password, 'hunter2');
 });
-await test('enviar pide permiso, y sin permiso no envía', async () => {
+await test('enviar pide permiso, y sin permiso no envía', async (s) => {
   answer = false;
   const r = await act({ do: 'click', id: id('Enviar') }, { do: 'click', id: id('Guardar') });
   assert.match(r.text, /no ha dado permiso/);
   assert.match(r.text, /1 acciones siguientes sin ejecutar/);
   await sleep(300);
   assert.equal(fx.state().sent, 0);
-  assert.equal(fx.state().saved, 4);
+  assert.equal(fx.state().saved, s.saved);
   assert.deepEqual(asked, ['enviar algo']);
 });
 await test('por coordenadas también pide permiso', async () => {
@@ -122,23 +124,23 @@ await test('captura con la contraseña tapada', async () => {
   const o = (c.y * img.getSize().width + c.x) * 4;
   assert.ok(bmp[o] < 24 && bmp[o + 1] < 24 && bmp[o + 2] < 24, `no está en negro: ${bmp.subarray(o, o + 3).join()}`);
 });
-await test('app excluida: ni se ve ni se toca', async () => {
-  settings.excluded.push('powershell.exe');
+await test('app excluida: ni se ve ni se toca', async (s) => {
   const g = id('Guardar');
+  settings.excluded.push('powershell.exe');
+  try {
   const o = await d.observe();
   assert.ok(!o.text.includes('Guardar') && !o.image);
   assert.match((await act({ do: 'click', id: g })).text, /ERROR/);
   await sleep(200);
-  assert.equal(fx.state().saved, 4);
-  settings.excluded.pop();
-  await d.observe();
+  assert.equal(fx.state().saved, s.saved);
+  } finally { settings.excluded.pop(); }
 });
-await test('cede el control si el usuario mueve el ratón', async () => {
+await test('cede el control si el usuario mueve el ratón', async (s) => {
   const p = outsider("Start-Sleep -Milliseconds 300; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 900, 600; $s='[DllImport(\"user32.dll\")] public static extern void mouse_event(int f,int x,int y,int d,int e);'; Add-Type -MemberDefinition $s -Name M -Namespace W; [W.M]::mouse_event(1,40,0,0,0)");
   const r = await act({ do: 'wait', amount: 5000 }, { do: 'wait', amount: 5000 }, { do: 'click', id: id('Guardar') });
   p.kill();
   assert.match(r.text, /interrumpido, el usuario/);
-  assert.equal(fx.state().saved, 4);
+  assert.equal(fx.state().saved, s.saved);
 });
 await test('Esc dos veces detiene', async () => {
   const c = new AbortController();
@@ -158,10 +160,10 @@ await test('abre una app del menú Inicio', async () => {
   assert.ok(name, apps.map((a) => a.Name).join(', '));
   const r = await act({ do: 'open_app', target: name });
   assert.ok(!r.text.includes('ERROR'), r.text);
-  console.log(r.text.split('\n').slice(1, 5).join('\n'));
+  console.log(r.text.split('\n').slice(1, 30).join('\n'));
+  assert.ok(d.rows.size > 3, 'no se lee la app abierta');
 });
 await test('velocidad de lectura', async () => {
-  await focus();
   const ts = [];
   for (let i = 0; i < 8; i++) { const t = performance.now(); await d.readRows(); ts.push(Math.round(performance.now() - t)); }
   console.log(`     lecturas: ${ts.join(', ')} ms`);

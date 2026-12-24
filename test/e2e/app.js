@@ -8,7 +8,12 @@ import path from 'node:path';
 import { openFixture, runner, until, sleep, OUT } from './util.js';
 
 setTimeout(() => { console.log('TIEMPO TOTAL AGOTADO'); app.exit(1); }, 120000);
-const { test, finish } = runner('App completa');
+const { test, finish } = runner('App completa', async () => {
+  console.log(`--- panel\n${await log()}\n--- último mensaje al modelo\n${JSON.stringify(seen.at(-1)?.messages.at(-1), (k, v) => (typeof v === 'string' ? v.slice(0, 3000) : v), 1).replaceAll('\\n', '\n')}`);
+  await sky('stop');
+  await idle();
+});
+const sky = (c) => js(`sky.invoke('${c}')`);
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'skydesk-'));
 
 // Modelo simulado: lee los ids del árbol que le manda SkyDesk, como haría uno real.

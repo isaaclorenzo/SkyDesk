@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $f = New-Object System.Windows.Forms.Form
 $f.Text = 'SkyDesk Fixture'; $f.StartPosition = 'Manual'; $f.Location = '80,60'; $f.ClientSize = '520,420'
-$s = @{ name = ''; notes = ''; password = ''; saved = 0; sent = 0; check = $false; double = 0; context = 0; tail = 0 }
+$s = @{ name = ''; notes = ''; password = 'hunter2'; saved = 0; sent = 0; check = $false; double = 0; context = 0; tail = 0 }
 function Save { [IO.File]::WriteAllText("$State.tmp", ($s | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false)); Move-Item -Force "$State.tmp" $State }
 function Add($type, $name, $x, $y, $w, $h, $text) { $c = New-Object "System.Windows.Forms.$type"; $c.AccessibleName = $name; $c.SetBounds($x, $y, $w, $h); if ($text) { $c.Text = $text }; $f.Controls.Add($c); return $c }
 $name = Add 'TextBox' 'Nombre' 20 20 220 24
@@ -14,8 +14,8 @@ $notes.Multiline = $true; $notes.AcceptsReturn = $true; $notes.SetBounds(20, 60,
 $notes.Add_TextChanged({ $s.notes = $notes.Text; Save })
 $pass = Add 'TextBox' 'Clave' 20 160 220 24
 $pass.UseSystemPasswordChar = $true
-$pass.Add_TextChanged({ $s.password = $pass.Text; Save })
 $pass.Text = 'hunter2'
+$pass.Add_TextChanged({ $s.password = $pass.Text; Save })
 $save = Add 'Button' 'Guardar' 280 20 120 30 'Guardar'
 $save.Add_Click({ $s.saved++; Save })
 $send = Add 'Button' 'Enviar' 280 60 120 30 'Enviar'
