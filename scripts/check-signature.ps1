@@ -90,7 +90,16 @@ Use-Policy $Cert
 $no2 = Test-Exe (New-Probe) 'Control, programa nuevo sin firma'
 $left = 0
 if ($Installer) {
-  $left += Measure-Load 'Instalar' { Start-Process $Installer /S -Wait }
+  # Con ventana, como lo haria una persona: carga mas piezas que la instalacion silenciosa. Al acabar abre SkyDesk.
+  $left += Measure-Load 'Instalar' {
+    $setup = Start-Process $Installer -PassThru
+    if (-not $setup.WaitForExit(90000)) { $setup.Kill(); throw 'El instalador no termino' }
+    Start-Sleep 6
+    $open = @(Get-Process SkyDesk -ErrorAction SilentlyContinue)
+    "Codigo $($setup.ExitCode); SkyDesk abierto al terminar: $($open.Count -gt 0)"
+    $open | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep 2
+  }
   $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter SkyDesk.exe | Select-Object -First 1
   $left += Measure-Load 'Usar el programa instalado' { node test/e2e/packaged.js $exe.FullName }
   $left += Measure-Load 'Desinstalar' { Start-Process (Get-Item "$($exe.DirectoryName)\Uninstall*.exe") '/S' -Wait; Start-Sleep 6 }
