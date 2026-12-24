@@ -1,0 +1,48 @@
+name: Editar
+# Aplica una lista de cambios { path, old, new } y lanza las pruebas. Solo pueden usarlo quienes tienen permiso de escritura.
+on:
+  workflow_dispatch:
+    inputs:
+      message: { description: Mensaje del commit, required: true }
+      edits: { description: JSON con los cambios, required: true }
+      then: { description: Flujo que se lanza después, default: ci.yml }
+permissions:
+  contents: write
+  actions: write
+concurrency: editar
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - name: Aplicar
+        env:
+          EDITS: ${{ inputs.edits }}
+        run: |
+          cat > "$RUNNER_TEMP/a.cjs" <<'E'
+          const fs = require('fs');
+          const path = require('path');
+          for (const [i, e] of JSON.parse(process.env.EDITS).entries()) {
+            if (path.isAbsolute(e.path) || e.path.split('/').includes('..')) throw new Error('ruta no válida');
+            if (e.old === undefined) { fs.mkdirSync(path.dirname(e.path), { recursive: true }); fs.writeFileSync(e.path, e.new); continue; }
+            const s = fs.readFileSync(e.path, 'utf8');
+            const n = s.split(e.old).length - 1;
+            if (n !== 1) throw new Error(`cambio ${i} en ${e.path}: aparece ${n} veces: ${e.old.slice(0, 80)}`);
+            fs.writeFileSync(e.path, s.replace(e.old, () => e.new));
+          }
+          E
+          node "$RUNNER_TEMP/a.cjs"
+          git ls-files -mo --exclude-standard | grep -E '\.(js|cjs)$' | xargs -r -n1 node --check
+      - name: Guardar
+        env:
+          MESSAGE: ${{ inputs.message }}
+          THEN: ${{ inputs.then }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "$MESSAGE" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+          git push
+          if [ -n "$THEN" ]; then gh workflow run "$THEN" --ref main; fi
