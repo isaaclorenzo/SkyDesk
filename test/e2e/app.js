@@ -30,7 +30,7 @@ const panel = await until(() => { const w = find('panel.html'); return w?.isVisi
 const js = (code, w = panel) => w.webContents.executeJavaScript(code);
 const errors = [];
 panel.webContents.on('console-message', (e) => { if (e.level === 'error') errors.push(e.message); });
-const shot = async (w, name) => fs.writeFileSync(path.join(OUT, `${name}.png`), (await w.webContents.capturePage()).toPNG());
+const shot = async (w, name) => (await sleep(250), 0) || fs.writeFileSync(path.join(OUT, `${name}.png`), (await w.webContents.capturePage()).toPNG());
 const asked = () => js("document.querySelectorAll('.msg.user').length");
 const ask = async (t) => {
   const n = await asked();

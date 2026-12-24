@@ -1,4 +1,5 @@
-// Maneja la aplicación ya instalada, desde fuera y con un modelo simulado. Uso: node test/e2e/packaged.js ruta\SkyDesk.exe
+// Maneja la aplicación ya instalada, desde fuera y con un modelo simulado.
+// Uso: node test/e2e/packaged.js ruta\SkyDesk.exe [familia del paquete MSIX]
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,7 +15,10 @@ const model = await fakeModel(() => script.shift());
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify(model.settings));
 const fx = await openFixture();
 const t0 = Date.now();
-const p = spawn(process.argv[2], [`--remote-debugging-port=${PORT}`], { env: { ...process.env, SKYDESK_DATA: data }, stdio: 'inherit' });
+const [, , exe, family] = process.argv;
+const p = family
+  ? spawn('powershell.exe', ['-NoProfile', '-Command', `Invoke-CommandInDesktopPackage -PackageFamilyName '${family}' -AppId 'SkyDesk' -PreventBreakaway -Command 'cmd.exe' -Args '/c set "SKYDESK_DATA=${data}"&& "${exe}" --remote-debugging-port=${PORT}'`], { stdio: 'inherit' })
+  : spawn(exe, [`--remote-debugging-port=${PORT}`], { env: { ...process.env, SKYDESK_DATA: data }, stdio: 'inherit' });
 const target = await until(async () => {
   try { return (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.url.includes('panel.html')); } catch { return null; }
 }, 'abrir SkyDesk', 45000);
@@ -42,7 +46,8 @@ await test('arranca y muestra el panel', async () => {
   await until(() => js("typeof sky === 'object' && !!document.getElementById('input')"), 'panel');
   const s = await js("sky.invoke('settings')");
   assert.equal(s.provider, 'openai');
-  console.log(`     versión ${s.version}`);
+  assert.equal(s.store, !!family);
+  console.log(`     versión ${s.version}${s.store ? ', como paquete de Microsoft Store' : ''}`);
 });
 await test('rellena un campo, guarda y contesta', async () => {
   script = [{ name: 'act', args: (id) => ({ actions: [{ do: 'set_text', id: id('Nombre'), text: 'Lucía' }, { do: 'click', id: id('Guardar') }] }) }, 'Hecho.'];
@@ -59,5 +64,5 @@ await test('la voz local se puede cargar', async () => {
 });
 fx.close();
 model.close();
-try { execFileSync('taskkill', ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* ya cerrado */ }
+try { execFileSync('taskkill', family ? ['/im', 'SkyDesk.exe', '/T', '/F'] : ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* ya cerrado */ }
 process.exit(finish());

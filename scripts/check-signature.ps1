@@ -55,6 +55,8 @@ $probe = "$env:TEMP\sinfirma.exe"
 Add-Type -TypeDefinition 'public class P { public static void Main() { System.Threading.Thread.Sleep(3000); } }' -OutputAssembly $probe -OutputType ConsoleApplication
 $no = Test-Exe $probe 'Control 1, programa nuevo sin firma'
 $yes = Test-Exe (Get-Command node.exe).Source 'Control 2, Node.js con firma reconocida'
+$zip = "$env:ProgramFiles\7-Zip\7zG.exe"
+if (Test-Path $zip) { [void](Test-Exe $zip "Control 3, 7-Zip, muy conocido, firma $((Get-AuthenticodeSignature $zip).Status)") }
 [void](Test-Exe (Join-Path $App 'SkyDesk.exe') 'SkyDesk con firma')
 [void](Test-Exe (Join-Path $Portable 'SkyDesk.exe') 'SkyDesk portatil')
 $valid = $no.Blocked -and -not $yes.Blocked

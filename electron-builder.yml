@@ -16,6 +16,11 @@ win:
     - { target: nsis, arch: x64 }
   # Control inteligente de aplicaciones revisa cada binario, no solo el .exe principal.
   signExts: ['.exe', '.dll', '.node']
+appx:
+  applicationId: SkyDesk
+  displayName: SkyDesk
+  backgroundColor: transparent
+  languages: [es-ES, en-US]
 nsis:
   oneClick: true
   perMachine: false

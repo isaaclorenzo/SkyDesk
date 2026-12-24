@@ -16,7 +16,7 @@ export async function status({ cfg, key }) {
   const models = (r.data || []).filter((m) => !m.supported_parameters || m.supported_parameters.includes('tools'))
     .map((m) => ({ id: m.id, name: m.name || m.id, vision: m.architecture ? (m.architecture.input_modalities || []).includes('image') : /(vl|vision|llava|gemma-?[34]|qwen3\.|minicpm)/i.test(m.id), free: /:free$/.test(m.id), efforts: [] }))
     .sort((a, b) => b.free - a.free || a.id.localeCompare(b.id));
-  return { ok: true, detail: `${models.length} modelos`, models };
+  return { ok: true, detail: models.length === 1 ? '1 modelo' : `${models.length} modelos`, models };
 }
 
 export async function create({ cfg, key, tools }) {

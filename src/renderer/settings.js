@@ -93,6 +93,8 @@ async function check(id) {
   draw();
 }
 
+// La versión de Microsoft Store no puede escribir en el inicio de Windows: se activa en Configuración.
+if (s.store) $('[data-key=autostart]').closest('label').hidden = true;
 for (const n of document.querySelectorAll('[data-key]')) {
   const k = n.dataset.key;
   if (n.type === 'checkbox') n.checked = s[k]; else n.value = 'list' in n.dataset ? s[k].join('\n') : s[k];

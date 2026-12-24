@@ -180,7 +180,7 @@ function onShortcut() {
 }
 
 // ---------- IPC ----------
-const publicSettings = () => ({ ...settings.data, hasKey: { gemini: settings.hasSecret('gemini'), openai: settings.hasSecret('openai') }, version: app.getVersion() });
+const publicSettings = () => ({ ...settings.data, hasKey: { gemini: settings.hasSecret('gemini'), openai: settings.hasSecret('openai') }, version: app.getVersion(), store: !!process.windowsStore });
 const providerDir = () => { const d = path.join(app.getPath('userData'), 'agente'); fs.mkdirSync(d, { recursive: true }); return d; };
 const catalog = {};
 async function providerStatus(id) {
@@ -265,7 +265,7 @@ function serveUi() {
 }
 
 const HIDDEN = '--oculto';
-function autostart() { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: settings.data.autostart, args: [HIDDEN] }); }
+function autostart() { if (app.isPackaged && !process.windowsStore) app.setLoginItemSettings({ openAtLogin: settings.data.autostart, args: [HIDDEN] }); }
 
 async function pickProvider() {
   if (settings.data.provider) return;
