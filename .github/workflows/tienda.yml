@@ -8,7 +8,7 @@ permissions:
 jobs:
   msix:
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       IDENTITY: ${{ vars.STORE_IDENTITY || 'isaaclorenzo.SkyDesk' }}
       PUBLISHER: ${{ vars.STORE_PUBLISHER || 'CN=SkyDesk Pruebas' }}
@@ -21,13 +21,7 @@ jobs:
       - name: Empaquetar
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force build/appx | Out-Null
-          Add-Type -AssemblyName System.Drawing
-          $icon = [Drawing.Image]::FromFile((Resolve-Path build/icon.png))
-          foreach ($s in @('StoreLogo', 50, 50), @('Square44x44Logo', 44, 44), @('Square150x150Logo', 150, 150), @('Wide310x150Logo', 310, 150)) {
-            $b = [Drawing.Bitmap]::new($s[1], $s[2]); $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'
-            $side = $s[2]; $g.DrawImage($icon, [int](($s[1] - $side) / 2), 0, $side, $side); $g.Dispose(); $b.Save("$PWD/build/appx/$($s[0]).png")
-          }
+          scripts/tiles.ps1
           npx electron-builder --win appx --publish never "-c.directories.output=dist-tienda" "-c.appx.identityName=$env:IDENTITY" "-c.appx.publisher=$env:PUBLISHER" "-c.appx.publisherDisplayName=$env:PUBLISHER_NAME"
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem dist-tienda/*.appx | Rename-Item -NewName 'SkyDesk-Tienda.msix'
@@ -54,3 +48,25 @@ jobs:
       - name: Manejar el programa instalado
         run: npm run test:packaged -- "$env:SKYDESK_EXE" "$env:SKYDESK_PFN"
         timeout-minutes: 4
+      - name: Ensayar Smart App Control
+        shell: powershell
+        run: scripts/check-signature.ps1 -Msix "$env:RUNNER_TEMP\prueba.msix" -Cert "$env:RUNNER_TEMP\t.cer" -Identity $env:IDENTITY
+        timeout-minutes: 4
+      # El mismo examen que pasa Microsoft antes de publicar.
+      - name: Examen de Microsoft Store
+        if: always()
+        shell: powershell
+        run: |
+          $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          if (-not (Test-Path $kit)) { 'Esta máquina no trae el kit de certificación'; exit 0 }
+          New-Item -ItemType Directory -Force test-results | Out-Null
+          & $kit reset | Out-Null
+          & $kit test -appxpackagepath "$env:RUNNER_TEMP\prueba.msix" -reportoutputpath "$PWD\test-results\certificacion.xml" | Select-Object -Last 3
+          if (-not (Test-Path test-results\certificacion.xml)) { throw 'El examen no dejó informe' }
+          [xml]$r = Get-Content test-results\certificacion.xml
+          "Resultado global: $($r.REPORT.OVERALL_RESULT)"
+          foreach ($t in $r.SelectNodes('//TEST')) { "$($t.RESULT.InnerText)  $($t.NAME)$(if ($t.OPTIONAL -eq 'TRUE') { ' (opcional)' })"; if ($t.RESULT.InnerText -match 'FAIL|WARN') { $t.SelectNodes('.//MESSAGE') | Select-Object -First 6 | ForEach-Object { "    $($_.TEXT)" } } }
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: informes, path: test-results, if-no-files-found: ignore }
