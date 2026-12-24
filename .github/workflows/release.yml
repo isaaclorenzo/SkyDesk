@@ -34,7 +34,9 @@ jobs:
             Export-PfxCertificate $c -FilePath "$env:RUNNER_TEMP\s.pfx" -Password (ConvertTo-SecureString $pass -AsPlainText -Force) | Out-Null
             "CSC_LINK=$env:RUNNER_TEMP\s.pfx" >> $env:GITHUB_ENV; "CSC_KEY_PASSWORD=$pass" >> $env:GITHUB_ENV
           }
-      - run: npm run dist
+      - run: scripts/tiles.ps1
+        shell: pwsh
+      - run: npx electron-builder --win nsis appx --publish never "-c.appx.identityName=isaaclorenzo.SkyDesk" "-c.appx.publisherDisplayName=isaaclorenzo"
       - uses: actions/upload-artifact@v5
         with: { name: SkyDesk-Instalador, path: dist/*.exe, retention-days: 30 }
       - name: Instalar como un usuario
@@ -69,7 +71,7 @@ jobs:
         with: { name: SkyDesk-portatil, path: dist-portatil/*.zip, retention-days: 30 }
       - name: Comprobar firma y Smart App Control
         shell: powershell
-        run: scripts/check-signature.ps1 -App dist/win-unpacked -Portable dist-portatil/win-unpacked
+        run: scripts/check-signature.ps1 -App dist/win-unpacked -Portable dist-portatil/win-unpacked -Installer (Get-Item dist/SkyDesk-Instalador-*.exe).FullName -Msix (Get-Item dist/*.appx).FullName
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: firma, path: test-results, if-no-files-found: ignore }
