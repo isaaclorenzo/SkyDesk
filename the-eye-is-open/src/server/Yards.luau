@@ -17,7 +17,7 @@ local LauncherVisual = require(script.Parent.LauncherVisual)
 local Yards = {}
 local owners: { [number]: Player } = {}
 local shown: { [Player]: { [number]: Model } } = {} -- uid -> modelo
-local folder = Instance.new("Folder")
+local folder = Instance.new("Model") -- modelo y no carpeta: así admite un contorno
 folder.Name = "YardItems"
 folder.Parent = Workspace
 

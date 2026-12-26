@@ -62,7 +62,7 @@ check("lo que llevabas se guarda", #store()[key(a)].data.items == 1 and store()[
 check("bloqueo suelto al salir", store()[key(a)].lock == nil)
 check("sesión borrada", Sessions.get(player) == nil)
 check("parcela libre", Yards.owner(1) == nil)
-check("sin modelos huérfanos", #E.service("Workspace"):FindFirstChild("YardItems"):GetChildren() == 0)
+check("sin modelos huérfanos", E.service("Workspace"):FindFirstChild("YardItems"):FindFirstChildWhichIsA("Model") == nil)
 
 -- 3. Volver: progreso y dinero sin conexión
 E.now += 3600

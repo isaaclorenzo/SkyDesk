@@ -67,11 +67,11 @@ local function attach(session: Sessions.Session, carried: Sessions.Carried)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Font.new(Font.fromEnum(Enum.Font.GrenzeGotisch).Family, Enum.FontWeight.Bold)
 	label.TextScaled = true
 	label.TextColor3 = Items.RarityColor[Items.ById[carried.item.k].rarity]
 	label.TextStrokeTransparency = 0
-	label.TextStrokeColor3 = Color3.fromHex("1B2444")
+	label.TextStrokeColor3 = Color3.fromHex("2B211C")
 	local name = Items.displayName(carried.item.k, carried.item.v, carried.item.s)
 	if carried.mimic then
 		name = Horror.wrongName(name, carried.mimic)

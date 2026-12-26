@@ -50,7 +50,11 @@ for ring = 1, 3 do
 		)
 	end
 end
-place(ground, CFrame.new(), map)
+-- «Land» es un modelo para que un solo contorno de tinta rodee el terreno y las colinas.
+local land = Instance.new("Model")
+land.Name = "Land"
+land.Parent = map
+place(ground, CFrame.new(), land)
 
 ---------------------------------------------------------------- Parcelas
 local COLORS = { "red", "orange", "yellow", "lime", "teal", "sky", "purple", "pink" }
@@ -58,7 +62,7 @@ local function textLabel(parent, name, text, size, position, color)
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.BackgroundTransparency = 1
-	label.FontFace = roblox.Font.new("rbxasset://fonts/families/FredokaOne.json")
+	label.FontFace = roblox.Font.new(roblox.Font.fromEnum(Enum.Font.GrenzeGotisch).Family, Enum.FontWeight.Bold)
 	label.Text = text
 	label.TextScaled = true
 	label.TextColor3 = color or Color3.new(1, 1, 1)
@@ -66,7 +70,7 @@ local function textLabel(parent, name, text, size, position, color)
 	label.Position = position or UDim2.new()
 	label.Parent = parent
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromHex("1B2440")
+	stroke.Color = Color3.fromHex("2B211C")
 	stroke.Thickness = 3
 	stroke.Parent = label
 	return label
@@ -81,7 +85,7 @@ local function surface(part, face)
 	return gui
 end
 
-local yards = Instance.new("Folder")
+local yards = Instance.new("Model")
 yards.Name = "Yards"
 yards.Parent = map
 for index = 1, Config.MaxPlayers do
@@ -264,9 +268,13 @@ for index = 1, Config.MaxPlayers do
 end
 
 ---------------------------------------------------------------- Paisaje
-local scenery = Instance.new("Folder")
+local scenery = Instance.new("Model")
 scenery.Name = "Scenery"
 scenery.Parent = map
+-- El maíz va aparte: perfilado de lejos sería una mancha negra.
+local fields = Instance.new("Folder")
+fields.Name = "Fields"
+fields.Parent = map
 
 local HOLE = "17121A"
 -- Copa redonda, raíces y, en alguno, un hueco que de noche mira.
@@ -667,12 +675,12 @@ for i = 0, 27 do
 		{ name = "Hill" }
 	)
 end
-place(hills, CFrame.new(), scenery)
+place(hills, CFrame.new(), land)
 -- Maizales entre parcela y parcela: tapan justo lo suficiente para dudar de lo que has visto.
 for patch = 1, 8 do
 	local middle = math.rad(patch * 45 - 22.5)
 	for i = 1, 13 do
-		local a, r = middle + rng:NextNumber(-0.15, 0.15), rng:NextNumber(128, 164)
+		local a, r = middle + rng:NextNumber(-0.15, 0.15), rng:NextNumber(150, 186)
 		local x, z = math.sin(a) * r, math.cos(a) * r
 		local post = false
 		for crow = 1, 3 do
@@ -700,7 +708,7 @@ for patch = 1, 8 do
 					k.ball({ 0.85, 2, 0.85 }, { dx + 0.45, h * 0.6, dz }, "F0C23C", { rot = { 0, 0, -14 } })
 				end
 			end
-			place(k, CFrame.new(x, 0, z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), scenery)
+			place(k, CFrame.new(x, 0, z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), fields)
 		end
 	end
 end

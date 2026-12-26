@@ -16,7 +16,7 @@ local Theme = require(script.Parent.ui.Theme)
 
 local Scares = {}
 local player = Players.LocalPlayer
-local BLACK, ORANGE = Color3.fromHex("0B0A10"), Color3.fromHex("FF9A2E")
+local BLACK, RED = Color3.fromHex("17120F"), Color3.fromHex("E5322D")
 
 ---------------------------------------------------------------- Susto a pantalla completa
 local scareGui: ScreenGui
@@ -42,7 +42,7 @@ function Scares.jump(make: () -> Model, center: number, reach: number)
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Ambient = Color3.fromHex("5A4A4A"),
-		LightColor = Color3.fromHex("FFD9B0"),
+		LightColor = Color3.fromHex("FFE0BC"),
 		LightDirection = Vector3.new(0.2, 0.9, 0.6),
 		Parent = shade,
 	})
@@ -135,7 +135,7 @@ function Scares.scarecrow()
 	local template = ReplicatedStorage:WaitForChild("Monsters"):WaitForChild(kind) :: Model
 	Scares.jump(function()
 		local model = template:Clone()
-		ItemVisual.glow(model, ORANGE)
+		ItemVisual.glow(model, RED)
 		pose(model, 1, 0.5)
 		return model
 	end, template:GetAttribute("Face") :: number, template:GetAttribute("Reach") :: number)
@@ -144,7 +144,7 @@ end
 local function nightmare(item: any): Model
 	local model = ItemVisual.create(item.k, item.v, 1, 1)
 	ItemVisual.hollow(model, World.MimicColor, BLACK)
-	ItemVisual.jaws(model, Color3.fromHex("FF5A1C"))
+	ItemVisual.jaws(model, RED)
 	return model
 end
 

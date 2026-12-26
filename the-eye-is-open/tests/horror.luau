@@ -242,7 +242,17 @@ untilPhase("EF3") advance(1)
 local nightLight = lighting()
 untilPhase("Calm") advance(5)
 local dayLight = lighting()
-check("de noche hay menos luz que de día", nightLight < dayLight - 0.8, nightLight .. " / " .. dayLight)
+check("de noche hay menos luz que de día", nightLight < dayLight - 0.3, nightLight .. " / " .. dayLight)
+
+---------------------------------------------------------------- Tinta: de noche el mapa pierde el color y al amanecer lo recupera
+local function barn() return E.inside(a.c, function() local g = E.service("Workspace"):FindFirstChild("Map"):FindFirstChild("Land"):FindFirstChild("Ground"):FindFirstChild("Grass").Color return g.R - g.B, g.G - g.R end) end
+local _, dayGreen = barn()
+untilPhase("EF3") advance(8)
+local _, nightGreen = barn()
+check("la noche entinta el campo", nightGreen < 0 and dayGreen > 0, dayGreen .. " / " .. nightGreen)
+untilPhase("Calm") advance(9)
+local _, dawnGreen = barn()
+check("el amanecer devuelve el color exacto", math.abs(dawnGreen - dayGreen) < 0.001, dawnGreen .. " / " .. dayGreen)
 
 for i, e in E.errors do print(i, e) end
 print(string.format("%d comprobaciones bien, %d mal, %d errores de ejecución", passed, failed, #E.errors))

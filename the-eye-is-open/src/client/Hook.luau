@@ -106,15 +106,17 @@ function Hook.updateTarget()
 	local target = State.target
 	if target then
 		highlight.Adornee = target.model
+		World.single(target.model)
 		local level = Hook.difficulty(target.rec.weight)
 		highlight.OutlineColor = if level == "heavy"
-			then Color3.fromHex("FF4D4D")
-			elseif level == "hard" then Color3.fromHex("FFA63D")
-			else Color3.fromHex("FFFFFF")
+			then Color3.fromHex("7E6299")
+			elseif level == "hard" then Color3.fromHex("F2B632")
+			else Color3.fromHex("FFF4DA")
 		highlight.FillColor = World.rarityColor(target.rec.k)
 		highlight.Enabled = true
 	else
 		highlight.Enabled = false
+		World.single(nil)
 	end
 end
 

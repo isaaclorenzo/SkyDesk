@@ -59,7 +59,7 @@ local function label(model: Instance)
 	scaled(Format.cash(model:GetAttribute("Income") :: any) .. "/s", {
 		Position = UDim2.fromScale(0, 0.4),
 		Size = UDim2.fromScale(1, 0.34),
-		TextColor3 = Color3.fromHex("7CFF8A"),
+		TextColor3 = Color3.fromHex("C9DE86"),
 		Parent = gui,
 	})
 	if stars > 0 then
@@ -88,7 +88,7 @@ local function watchSlots(yard: Instance)
 			if pad:IsA("BasePart") and index then
 				local open = index <= slots
 				pad.Transparency = if open then 0 else 0.75
-				pad.Color = if open then Color3.fromHex("FFE9B8") else Color3.fromHex("8FA58B")
+				pad.Color = if open then Color3.fromHex("F0DDB0") else Color3.fromHex("9A9B78")
 			end
 		end
 	end
@@ -166,7 +166,7 @@ function YardView.start()
 			jarGui = billboard(jarAnchor, Vector2.new(13, 4.4), 0, 220)
 			jarText = scaled(
 				"$0",
-				{ Size = UDim2.fromScale(1, 0.6), TextColor3 = Color3.fromHex("7CFF8A"), Parent = jarGui },
+				{ Size = UDim2.fromScale(1, 0.6), TextColor3 = Color3.fromHex("C9DE86"), Parent = jarGui },
 				3
 			)
 			jarSub = scaled(
@@ -176,7 +176,7 @@ function YardView.start()
 			trainerGui = billboard(trainerAnchor, Vector2.new(13, 4.4), 0, 120)
 			trainerText = scaled(
 				"TUG-O-MATIC",
-				{ Size = UDim2.fromScale(1, 0.5), TextColor3 = Color3.fromHex("FFD94D"), Parent = trainerGui },
+				{ Size = UDim2.fromScale(1, 0.5), TextColor3 = Color3.fromHex("F2C24A"), Parent = trainerGui },
 				3
 			)
 			trainerSub = scaled(
@@ -199,8 +199,8 @@ function YardView.start()
 			end
 			jarSub.Visible = p.jar >= 1
 			trainerText.TextColor3 = if player:GetAttribute("Training")
-				then Color3.fromHex("7CFF8A")
-				else Color3.fromHex("FFD94D")
+				then Color3.fromHex("C9DE86")
+				else Color3.fromHex("F2C24A")
 		end
 	end)
 end

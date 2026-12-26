@@ -1,5 +1,6 @@
 --!strict
 -- Ventanas: equipo, parcela, álbum, regalos, rango y tienda. Se construyen al abrirse.
+local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
 local SocialService = game:GetService("SocialService")
 local Players = game:GetService("Players")
@@ -48,7 +49,7 @@ local function card(order: number, height: number, props: any?): Frame
 	local frame = new(
 		"Frame",
 		{ BackgroundColor3 = Theme.Card, Size = UDim2.new(1, -8, 0, height), LayoutOrder = order, Parent = body },
-		{ Theme.corner(14), Theme.stroke(Color3.fromHex("C7D3E8"), 2) }
+		{ Theme.corner(14), Theme.stroke(Color3.fromHex("CDBB92"), 2) }
 	)
 	for key, value in props or {} do
 		frame[key] = value
@@ -88,7 +89,7 @@ local function buyRow(
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextWrapped = true,
-		TextColor3 = Color3.fromHex("5F6F92"),
+		TextColor3 = Color3.fromHex("6E5F4C"),
 		Parent = frame,
 	}, 0)
 	Theme.button(price, if affordable then Theme.Green else Theme.Grey, {
@@ -167,7 +168,7 @@ function builders.Gear(p)
 	for i, launcher in Gear.Launchers do
 		local owned = i <= p.launcher
 		local row =
-			card(7 + i, 40, { BackgroundColor3 = if i == p.launcher then Color3.fromHex("DDF7E3") else Theme.Card })
+			card(7 + i, 40, { BackgroundColor3 = if i == p.launcher then Color3.fromHex("E3E6BC") else Theme.Card })
 		text((if owned then "✅ " else "🔒 ") .. launcher.name, 18, {
 			Position = UDim2.fromOffset(14, 0),
 			Size = UDim2.new(0.6, 0, 1, 0),
@@ -178,7 +179,7 @@ function builders.Gear(p)
 			Position = UDim2.new(0.5, -14, 0, 0),
 			Size = UDim2.new(0.5, 0, 1, 0),
 			TextXAlignment = Enum.TextXAlignment.Right,
-			TextColor3 = Color3.fromHex("5F6F92"),
+			TextColor3 = Color3.fromHex("6E5F4C"),
 			Parent = row,
 		}, 0)
 	end
@@ -247,7 +248,7 @@ function builders.Yard(p)
 			{
 				Position = UDim2.fromOffset(4, 136),
 				Size = UDim2.new(1, -8, 0, 22),
-				TextColor3 = Color3.fromHex("1E8F43"),
+				TextColor3 = Color3.fromHex("4F7A34"),
 				Parent = cell,
 			},
 			0
@@ -311,7 +312,7 @@ function builders.Album(p)
 		local known = p.index[def.id] == true
 		local color = Items.RarityColor[def.rarity]
 		local cell = new("Frame", {
-			BackgroundColor3 = if known then color:Lerp(Color3.new(1, 1, 1), 0.55) else Color3.fromHex("D3DBEA"),
+			BackgroundColor3 = if known then color:Lerp(Color3.new(1, 1, 1), 0.55) else Color3.fromHex("D8C9A3"),
 			LayoutOrder = i,
 			Parent = holder,
 		}, { Theme.corner(12), Theme.stroke(color, 3) })
@@ -345,9 +346,9 @@ function builders.Album(p)
 			local has = p.index[def.id .. ":" .. variantId] == true
 			new("Frame", {
 				Size = UDim2.fromOffset(15, 15),
-				BackgroundColor3 = if has then Items.Variants[variantId].color else Color3.fromHex("B3BED3"),
+				BackgroundColor3 = if has then Items.Variants[variantId].color else Color3.fromHex("BBA67C"),
 				Parent = dots,
-			}, { Theme.corner(8), Theme.stroke(if has then Theme.Ink else Color3.fromHex("9AA7C0"), 2) })
+			}, { Theme.corner(8), Theme.stroke(if has then Theme.Ink else Color3.fromHex("9C8660"), 2) })
 		end
 	end
 	heading(3, "Dots, in order: Golden x2, Frozen x2, Molten x2, Charged x3, Candy x3, Cosmic x6")
@@ -470,13 +471,13 @@ function builders.Rewards(p)
 	heading(15, "Codes")
 	local frame = card(16, 62)
 	local box = new("TextBox", {
-		Font = Theme.Font,
+		FontFace = Theme.Body,
 		PlaceholderText = "Type a code...",
 		Text = "",
 		TextSize = 22,
 		TextColor3 = Theme.Ink,
 		ClearTextOnFocus = false,
-		BackgroundColor3 = Color3.fromHex("E6EDF9"),
+		BackgroundColor3 = Color3.fromHex("EFE2C2"),
 		Position = UDim2.fromOffset(12, 9),
 		Size = UDim2.new(1, -200, 0, 44),
 		Parent = frame,
@@ -567,6 +568,31 @@ function builders.Rank(p)
 	)
 end
 
+-- El precio lo dice Roblox, no nosotros: cambia según el país y las ofertas.
+local prices: { [number]: string } = {}
+local function priceOf(id: number, kind: Enum.InfoType): string
+	if id == 0 then
+		return "NO ID YET"
+	end
+	if not prices[id] then
+		prices[id] = "BUY"
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(id, kind) :: any
+			end)
+			if ok and info and info.PriceInRobux then
+				prices[id] = utf8.char(0xE002) .. " " .. info.PriceInRobux
+				if current == "Shop" then
+					Panels.rebuild()
+				end
+			elseif not ok then
+				prices[id] = nil :: any
+			end
+		end)
+	end
+	return prices[id]
+end
+
 function builders.Shop(p)
 	local studio = RunService:IsStudio()
 	local order = 1
@@ -590,7 +616,7 @@ function builders.Shop(p)
 	section(
 		"Passes: yours forever",
 		Config.Passes,
-		{ "DoubleCash", "VIP", "BigBackpack", "SteadyHands", "StormRadar" },
+		{ "ExtraCandle", "DoubleCash", "VIP", "BigBackpack", "SteadyHands", "StormRadar" },
 		function(key, pass)
 			local owned = p.passes[key]
 			buyRow(
@@ -598,7 +624,7 @@ function builders.Shop(p)
 				pass.icon,
 				pass.name,
 				pass.desc,
-				if owned then "OWNED" elseif pass.id == 0 then "NO ID YET" else "BUY",
+				if owned then "OWNED" else priceOf(pass.id, Enum.InfoType.GamePass),
 				not owned and pass.id ~= 0,
 				function()
 					Net.toServer("buy", "pass", key)
@@ -613,7 +639,7 @@ function builders.Shop(p)
 			product.icon,
 			product.name,
 			product.desc .. " (now " .. Format.cash(now) .. ")",
-			if product.id == 0 then "NO ID YET" else "BUY",
+			priceOf(product.id, Enum.InfoType.Product),
 			product.id ~= 0,
 			function()
 				Net.toServer("buy", "product", key)
@@ -640,7 +666,7 @@ function builders.Shop(p)
 					product.icon,
 					product.name,
 					odds,
-					if product.id == 0 then "NO ID YET" else "BUY",
+					priceOf(product.id, Enum.InfoType.Product),
 					product.id ~= 0,
 					function()
 						Net.toServer("buy", "product", key)

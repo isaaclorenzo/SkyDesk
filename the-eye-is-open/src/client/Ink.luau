@@ -1,0 +1,341 @@
+--!strict
+-- «Almanaque de tinta roja». De día, la granja es un almanaque ilustrado coloreado a mano; al caer la noche
+-- la tinta se come el color y todo queda en papel y negro. El rojo significa una sola cosa: te está viendo.
+-- Aquí vive la cúpula de papel (cielo, sol y trazos), la luz, los contornos y el entintado del mapa.
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Ink = {}
+local rgb = Color3.fromHex
+
+Ink.Black = rgb("17120F")
+Ink.Paper = rgb("F2E6C9")
+Ink.Red = rgb("E5322D")
+Ink.Butter = rgb("F2B632")
+
+-- Las cuatro tintas de la noche, de la más oscura al papel.
+local TONES = { rgb("17120F"), rgb("3B3028"), rgb("7D6C54"), rgb("CDBC94") }
+
+---------------------------------------------------------------- Paletas
+-- sky: del horizonte al cenit. sun: color del sol directo. ambient: luz del papel. line: color del trazo.
+type Palette = { sky: { Color3 }, sun: Color3, ambient: Color3, line: Color3 }
+local function palette(sky: { string }, sun: string, ambient: string, line: string): Palette
+	local bands = {}
+	for i, hex in sky do
+		bands[i] = rgb(hex)
+	end
+	return { sky = bands, sun = rgb(sun), ambient = rgb(ambient), line = rgb(line) }
+end
+local DAY = palette({ "F6EBCB", "E9E7CE", "D3E0CD", "B9D4CB", "A2C7C7", "8FBAC2" }, "FFF1D6", "B9B6A6", "2B211C")
+local RED = palette({ "E0402E", "D23327", "BC2820", "97201A", "661613", "2C0C0B" }, "FF8A78", "A3423A", "120808")
+-- Cada noche se imprime en un papel distinto. La del Vacío es el negativo: tiza sobre papel negro.
+local NIGHTS: { [string]: Palette } = {
+	Normal = palette({ "DCCDA7", "CDBB92", "BBA67C", "9C8660", "6E5B42", "3A2E24" }, "FFEBC4", "A2957C", "17120F"),
+	Fire = palette({ "EBB678", "DD9C5C", "C67F45", "A05F32", "693C22", "331C12" }, "FFD0A0", "A88460", "1A0E08"),
+	Ice = palette({ "DDE4DE", "C6D3D2", "A9BDC2", "859DA8", "586E7C", "2A3742" }, "E6F4FF", "8E9DA3", "10171C"),
+	Candy = palette({ "EBCBBE", "DDB1AB", "C7929A", "A06F82", "6C4860", "35212F" }, "FFDFD8", "A48A8C", "1C0F18"),
+	Galaxy = palette({ "6A5A94", "54467C", "3F3463", "2D254B", "1E1835", "100C1F" }, "C9B8FF", "6E6594", "E9DFC6"),
+}
+Ink.Nights = NIGHTS
+
+---------------------------------------------------------------- Entintar piezas
+local original: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
+
+function Ink.tone(color: Color3): Color3
+	local light = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
+	return TONES[if light > 0.64 then 4 elseif light > 0.4 then 3 elseif light > 0.2 then 2 else 1]
+end
+
+-- keep: cuánto se le nota aún su color (0 = tinta pura). Los ojos, la boca y lo que brilla no se tocan.
+function Ink.wash(model: Instance, keep: number)
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and (part.Name == "Part" or part.Name == "Detail") then
+			if part.Material ~= Enum.Material.Neon then
+				local base = original[part] or part.Color
+				original[part] = base
+				part.Color = Ink.tone(base):Lerp(base, keep)
+			end
+		end
+	end
+end
+
+function Ink.restore(model: Instance)
+	for _, part in model:GetChildren() do
+		local base = original[part :: BasePart]
+		if base then
+			(part :: BasePart).Color = base
+			original[part :: BasePart] = nil :: any
+		end
+	end
+end
+
+-- El mapa se entinta en oleada: la mancha sale del tornado y llega hasta las colinas.
+type Stain = { part: BasePart, day: Color3, night: Color3, far: number }
+local stains: { Stain } = {}
+local front = 0 -- cuántas piezas están ya entintadas (van ordenadas por distancia)
+local reach = 0 -- radio de la mancha
+local REACH, SPREAD = 460, 5 -- studs y segundos
+local SKIP = { Lamp = true, Eye = true, Pupil = true, Glint = true, Spawn = true }
+
+local function gather(map: Instance)
+	for _, part in map:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 and not SKIP[part.Name] and part.Name:sub(1, 3) ~= "Pad" then
+			local night = Ink.tone(part.Color)
+			if part.Material == Enum.Material.Neon then
+				night = Ink.Butter -- lo que brilla es refugio
+			elseif part.Name == "Grass" or part.Name:sub(1, 5) == "Field" then
+				-- El suelo, papel gastado: las siluetas tienen que recortarse contra él.
+				night = rgb("A8956F"):Lerp(night, 0.18)
+			end
+			table.insert(stains, {
+				part = part,
+				day = part.Color,
+				night = night,
+				far = (part.Position * Vector3.new(1, 0, 1)).Magnitude,
+			})
+		end
+	end
+	table.sort(stains, function(a: Stain, b: Stain)
+		return a.far < b.far
+	end)
+end
+
+local function spread(night: boolean, dt: number)
+	reach = math.clamp(reach + (if night then dt else -dt) * REACH / SPREAD, 0, REACH)
+	local budget = 500 -- piezas por fotograma, como mucho
+	while budget > 0 and front < #stains and stains[front + 1].far < reach do
+		front += 1
+		stains[front].part.Color = stains[front].night
+		budget -= 1
+	end
+	while budget > 0 and front > 0 and stains[front].far >= reach do
+		stains[front].part.Color = stains[front].day
+		front -= 1
+		budget -= 1
+	end
+end
+
+---------------------------------------------------------------- Cúpula de papel
+local RADIUS, SIDES = 640, 28
+local ELEVATION = { -3, 7, 15, 25, 38, 54, 90 }
+local bands: { { BasePart } } = {}
+local strokes: { BasePart } = {}
+local sunFace: { [string]: { BasePart } } = { disc = {}, ray = {}, lid = {}, eye = {}, pupil = {} }
+
+local function sheet(folder: Instance, name: string, azimuth: number, elevation: number, size: Vector3, near: number)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Material = Enum.Material.Neon -- plano, sin sombras: es papel impreso
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	local direction = CFrame.Angles(0, azimuth, 0) * CFrame.Angles(elevation, 0, 0)
+	part.CFrame = direction * CFrame.new(0, 0, -(RADIUS - near))
+	part.Parent = folder
+	return part
+end
+
+local function buildDome()
+	local folder = Instance.new("Folder")
+	folder.Name = "Paper"
+	folder.Parent = Workspace
+	local tau = math.pi * 2
+	for b = 1, #ELEVATION - 1 do
+		local low, high = math.rad(ELEVATION[b]), math.rad(ELEVATION[b + 1])
+		local size =
+			Vector3.new(2 * RADIUS * math.cos(low) * math.tan(math.pi / SIDES) * 1.06, RADIUS * (high - low) * 1.06, 2)
+		bands[b] = {}
+		for i = 1, SIDES do
+			table.insert(bands[b], sheet(folder, "Sky", i / SIDES * tau, (low + high) / 2, size, 0))
+		end
+	end
+	-- Trazos de grabado: más juntos y más gruesos cuanto más arriba.
+	local dice = Random.new(7)
+	for i = 1, 130 do
+		local elevation = 9 + dice:NextNumber() ^ 0.8 * 52
+		local e = math.rad(elevation)
+		local size = Vector3.new(dice:NextNumber(60, 210) * math.cos(e), 1.2 + 2.4 * elevation / 55, 2)
+		local stroke = sheet(folder, "Stroke", dice:NextNumber() * tau, e, size, 16)
+		stroke.Transparency = 1
+		table.insert(strokes, stroke)
+	end
+	-- El sol del almanaque, con cara. De día duerme. De noche es negro. Cuando el Ojo se abre, él también.
+	local home = CFrame.Angles(0, math.rad(200), 0)
+		* CFrame.Angles(math.rad(27), 0, 0)
+		* CFrame.new(0, 0, -(RADIUS - 24))
+	local function mark(kind: string, x: number, y: number, z: number, size: Vector3, turn: number, round: boolean)
+		local part = sheet(folder, "Sun", 0, 0, size, 0)
+		if round then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = part
+		end
+		part.CFrame = home * CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(turn))
+		table.insert(sunFace[kind], part)
+	end
+	for i = 1, 16 do
+		local a = i / 16 * tau
+		local long = if i % 2 == 0 then 34 else 22
+		local r = 50 + long / 2
+		mark(
+			"ray",
+			math.cos(a) * r,
+			math.sin(a) * r,
+			0,
+			Vector3.new(long, if i % 2 == 0 then 9 else 5, 2),
+			math.deg(a),
+			true
+		)
+	end
+	mark("disc", 0, 0, 1, Vector3.new(92, 92, 4), 0, true)
+	for _, s in { -1, 1 } do
+		mark("lid", s * 19, 7, 4, Vector3.new(22, 3.4, 2), s * 8, true)
+		mark("lid", s * 24, 3, 4, Vector3.new(6, 2, 2), s * -50, true)
+		mark("eye", s * 19, 8, 4, Vector3.new(24, 17, 2), s * 8, true)
+		mark("pupil", s * 19, 8, 5.4, Vector3.new(5, 15, 2), 0, true)
+	end
+	mark("lid", 0, -9, 4, Vector3.new(3, 15, 2), 0, true)
+	mark("lid", 0, -25, 4, Vector3.new(30, 3.4, 2), 0, true)
+	mark("lid", -16, -22, 4, Vector3.new(7, 3, 2), -40, true)
+	mark("lid", 16, -22, 4, Vector3.new(7, 3, 2), 40, true)
+end
+
+local painted: { [any]: Color3 } = {}
+local function tint(group: { BasePart }, color: Color3)
+	local last = painted[group]
+	if last and math.abs(last.R - color.R) + math.abs(last.G - color.G) + math.abs(last.B - color.B) < 0.012 then
+		return
+	end
+	painted[group] = color
+	for _, part in group do
+		part.Color = color
+	end
+end
+local shown: { [any]: boolean } = {}
+local function show(group: { BasePart }, visible: boolean)
+	if shown[group] ~= visible then
+		shown[group] = visible
+		for _, part in group do
+			part.Transparency = if visible then 0 else 1
+		end
+	end
+end
+
+---------------------------------------------------------------- Contornos
+-- Un solo Highlight por grupo: rodea la silueta del conjunto y cuesta lo mismo tenga una pieza o mil.
+local lines: { Highlight } = {}
+function Ink.outline(model: Instance)
+	local line = Instance.new("Highlight")
+	line.Name = "Ink"
+	line.FillTransparency = 1
+	line.OutlineColor = Ink.Black
+	line.OutlineTransparency = 0.1
+	line.DepthMode = Enum.HighlightDepthMode.Occluded
+	line.Parent = model
+	table.insert(lines, line)
+	line.Destroying:Once(function()
+		local at = table.find(lines, line)
+		if at then
+			table.remove(lines, at)
+		end
+	end)
+end
+
+---------------------------------------------------------------- Cada fotograma
+local mixed: { Color3 } = {}
+-- dark: 0 día, 1 noche. red: 0 tranquilo, 1 el Ojo te mira.
+function Ink.step(dark: number, red: number, storm: string, t: number, dt: number)
+	local night = NIGHTS[storm] or NIGHTS.Normal
+	local function pick(a: Color3, b: Color3, c: Color3): Color3
+		return a:Lerp(b, dark):Lerp(c, red)
+	end
+	for b = 1, #bands do
+		mixed[b] = pick(DAY.sky[b], night.sky[b], RED.sky[b])
+		tint(bands[b], mixed[b])
+	end
+	local line = pick(DAY.line, night.line, RED.line)
+	tint(strokes, line)
+	show(strokes, dark > 0.5)
+	for _, highlight in lines do
+		if highlight.OutlineColor ~= line then
+			highlight.OutlineColor = line
+		end
+	end
+
+	-- El sol
+	local awake = red > 0.5
+	local disc = rgb("F0C65A"):Lerp(line, dark)
+	tint(sunFace.disc, disc)
+	tint(sunFace.ray, rgb("E8A94A"):Lerp(line, dark))
+	tint(sunFace.lid, DAY.line:Lerp(mixed[3] or Ink.Paper, dark))
+	tint(sunFace.eye, Ink.Paper)
+	tint(sunFace.pupil, Ink.Black)
+	show(sunFace.eye, awake)
+	show(sunFace.pupil, awake)
+
+	-- Luz: el sol baja y las sombras se alargan, pero nunca deja de verse.
+	Lighting.ClockTime = 13.4 + 3.3 * dark
+	Lighting.Brightness = 2.3 - dark * 0.5
+	Lighting.ColorShift_Top = Color3.new():Lerp(night.sun, dark * 0.16):Lerp(RED.sun, red * 0.4)
+	Lighting.OutdoorAmbient = pick(DAY.ambient, night.ambient, RED.ambient)
+	Lighting.Ambient = pick(rgb("8C897C"), night.ambient:Lerp(Ink.Black, 0.35), rgb("6E2A25"))
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atmosphere then
+		-- El mismo papel que la cúpula: si un aparato flojo no la dibuja, el cielo sigue siendo de papel.
+		atmosphere.Color = mixed[2]
+		atmosphere.Decay = mixed[2]
+		atmosphere.Density = 0.2 + dark * 0.06
+		atmosphere.Haze = 2.4
+	end
+	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if grade then
+		grade.TintColor = Color3.new(1, 1, 1):Lerp(night.sun, dark * 0.35):Lerp(rgb("FFEDE6"), red)
+		grade.Saturation = 0
+		grade.Contrast = 0.05 + dark * 0.08
+	end
+	spread(dark > 0.12, dt)
+end
+
+function Ink.start()
+	buildDome()
+	task.spawn(function()
+		local map = Workspace:WaitForChild("Map")
+		local scenery = map:WaitForChild("Scenery")
+		task.wait(2.5) -- que termine de llegar (y de aligerarse, en móviles)
+		gather(map)
+		-- En pantallas táctiles solo se perfila lo importante: monstruos y tormenta.
+		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+			Ink.outline(scenery)
+			Ink.outline(map:WaitForChild("Land"))
+			Ink.outline(map:WaitForChild("Yards"))
+			local things = Workspace:WaitForChild("YardItems", 30)
+			if things then
+				Ink.outline(things)
+			end
+			local function dress(player: Player)
+				if player.Character then
+					Ink.outline(player.Character)
+				end
+				player.CharacterAdded:Connect(Ink.outline)
+			end
+			for _, player in Players:GetPlayers() do
+				task.spawn(dress, player)
+			end
+			Players.PlayerAdded:Connect(dress)
+		end
+		local monsters = Workspace:WaitForChild("Monsters", 30)
+		if monsters then
+			for _, crow in monsters:GetChildren() do
+				Ink.outline(crow)
+			end
+			monsters.ChildAdded:Connect(Ink.outline)
+		end
+	end)
+end
+
+return Ink

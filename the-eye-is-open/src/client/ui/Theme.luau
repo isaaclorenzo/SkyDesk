@@ -8,19 +8,23 @@ local ItemVisual = require(Shared.ItemVisual)
 
 local Theme = {}
 
-Theme.Font = Enum.Font.FredokaOne
-Theme.Ink = Color3.fromHex("1B2440")
-Theme.Panel = Color3.fromHex("F4F8FF")
-Theme.Card = Color3.fromHex("FFFFFF")
-Theme.Blue = Color3.fromHex("2F8CFF")
-Theme.Green = Color3.fromHex("37C95B")
-Theme.Yellow = Color3.fromHex("FFC92E")
-Theme.Orange = Color3.fromHex("FF8A2A")
-Theme.Red = Color3.fromHex("FF4D4D")
-Theme.Purple = Color3.fromHex("8F56F0")
-Theme.Pink = Color3.fromHex("FF6FB5")
-Theme.Grey = Color3.fromHex("A9B5C9")
-Theme.White = Color3.new(1, 1, 1)
+-- Letra de imprenta. La gótica se queda en los letreros de madera: en mayúsculas y con prisa no se lee.
+local PRINT = Font.fromEnum(Enum.Font.Merriweather).Family
+Theme.Body = Font.new(PRINT, Enum.FontWeight.Bold)
+Theme.Title = Font.new(PRINT, Enum.FontWeight.Heavy)
+local TITLE_FROM = 27 -- a partir de este tamaño, titular
+Theme.Ink = Color3.fromHex("2B211C")
+Theme.Panel = Color3.fromHex("F2E6C9")
+Theme.Card = Color3.fromHex("FBF3DC")
+Theme.Blue = Color3.fromHex("557F9E")
+Theme.Green = Color3.fromHex("6F9A4E")
+Theme.Yellow = Color3.fromHex("E9B93A")
+Theme.Orange = Color3.fromHex("D47A35")
+Theme.Red = Color3.fromHex("C8322B")
+Theme.Purple = Color3.fromHex("7C5F92")
+Theme.Pink = Color3.fromHex("CC7F90")
+Theme.Grey = Color3.fromHex("A39880")
+Theme.White = Color3.fromHex("FFF8E6")
 
 type Props = { [any]: any }
 
@@ -45,7 +49,7 @@ end
 local new = Theme.new
 
 function Theme.corner(radius: number?): UICorner
-	return new("UICorner", { CornerRadius = UDim.new(0, radius or 14) })
+	return new("UICorner", { CornerRadius = UDim.new(0, math.ceil((radius or 14) * 0.4)) })
 end
 
 -- UIScale no afecta al grosor de los contornos: se ajustan aquí.
@@ -82,9 +86,9 @@ end
 function Theme.text(text: string, size: number, props: Props?, outline: number?): TextLabel
 	local label = new("TextLabel", {
 		BackgroundTransparency = 1,
-		Font = Theme.Font,
+		FontFace = if size >= TITLE_FROM then Theme.Title else Theme.Body,
 		Text = text,
-		TextSize = size,
+		TextSize = if size >= TITLE_FROM then size * 0.92 else size * 0.86,
 		TextColor3 = if outline == 0 then Theme.Ink else Theme.White,
 		Size = UDim2.new(1, 0, 0, size + 6),
 	})
@@ -119,19 +123,19 @@ function Theme.button(text: string, color: Color3, props: Props, onClick: () -> 
 	local button = new("TextButton", {
 		AutoButtonColor = false,
 		BackgroundColor3 = color,
-		Font = Theme.Font,
+		FontFace = Theme.Title,
 		Text = text,
 		TextColor3 = Theme.White,
-		TextSize = 20,
+		TextSize = 18,
 		Size = UDim2.new(1, 0, 0, 46),
 	}, { Theme.corner(12), Theme.stroke(Theme.Ink, 3), Theme.stroke(Theme.Ink, 2, true) })
 	button:FindFirstChildOfClass("UIStroke").Name = "Border"
 	new(
 		"UIGradient",
-		{ Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("D5DCEB")), Parent = button }
+		{ Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("DCCDA7")), Parent = button }
 	)
 	for key, value in props do
-		button[key] = value
+		button[key] = if key == "TextSize" then value * 0.88 else value
 	end
 	local scale = new("UIScale", { Parent = button })
 	button.MouseButton1Down:Connect(function()
@@ -158,7 +162,7 @@ function Theme.bar(color: Color3, props: Props): (Frame, (number) -> (), Frame)
 	)
 	local frame = new(
 		"Frame",
-		{ BackgroundColor3 = Color3.fromHex("33406B"), Size = UDim2.new(1, 0, 0, 20) },
+		{ BackgroundColor3 = Color3.fromHex("4A3D30"), Size = UDim2.new(1, 0, 0, 20) },
 		{ Theme.corner(10), Theme.stroke(Theme.Ink, 3), fill }
 	)
 	for key, value in props do
@@ -173,13 +177,13 @@ end
 function Theme.portrait(kind: string, variant: string?, size: number, props: Props, shadow: boolean?): ViewportFrame
 	local frame = new("ViewportFrame", {
 		BackgroundTransparency = 1,
-		Ambient = if shadow then Color3.new() else Color3.fromHex("C8CCD8"),
-		LightColor = if shadow then Color3.new() else Color3.fromHex("FFFFFF"),
+		Ambient = if shadow then Color3.new() else Color3.fromHex("CFC6B2"),
+		LightColor = if shadow then Color3.new() else Color3.fromHex("FFF4DC"),
 		LightDirection = Vector3.new(0.4, -1, 0.7),
 		Size = UDim2.fromScale(1, 1),
 	})
 	if shadow then
-		frame.ImageColor3 = Color3.fromHex("26304F")
+		frame.ImageColor3 = Color3.fromHex("3B3028")
 	end
 	local model = ItemVisual.create(kind, variant, 1, 1)
 	model:PivotTo(CFrame.new())

@@ -8,39 +8,47 @@ local Instance, Vector3, CFrame, Color3, Enum =
 local Kit = {}
 
 local PALETTE = {
-	white = "FFFFFF",
-	cream = "FFF3DC",
-	black = "1E1E28",
-	grey = "8E97A6",
-	dark = "444B5C",
-	steel = "C3CCD9",
-	red = "F2413C",
-	orange = "FF8A2A",
-	yellow = "FFCF33",
-	gold = "FFB81F",
-	lime = "9BE33B",
-	green = "3FBF5A",
-	forest = "2C8A47",
-	teal = "27C4B4",
-	sky = "5CC6FF",
-	blue = "2F7DF6",
-	navy = "26407F",
-	purple = "8F56F0",
-	pink = "FF79B8",
-	magenta = "E83E9C",
-	brown = "9A6238",
-	tan = "D9A668",
-	wood = "B9783F",
-	stone = "9AA3A8",
-	skin = "FFC79A",
-	mint = "A8F0D0",
-	ice = "D4F3FF",
-	rust = "B4552D",
-	olive = "7A8B3A",
+	white = "F7EFDC",
+	cream = "F2E6C9",
+	black = "1F1A18",
+	grey = "8F8B7E",
+	dark = "4A4640",
+	steel = "C2BCA8",
+	red = "C24E3A",
+	orange = "D9803A",
+	yellow = "E9C04C",
+	gold = "D9A02E",
+	lime = "A9BC4E",
+	green = "6FA257",
+	forest = "4C7A4A",
+	teal = "4F9C94",
+	sky = "82B8C6",
+	blue = "4C7CA8",
+	navy = "35466B",
+	purple = "7E6299",
+	pink = "DE8FA0",
+	magenta = "B8527A",
+	brown = "8C5C3A",
+	tan = "CDA06A",
+	wood = "AD7A46",
+	stone = "989685",
+	skin = "F0BE94",
+	mint = "B4D3B4",
+	ice = "D8E6E2",
+	rust = "A8542F",
+	olive = "7F8440",
 }
 
+-- Los colores sueltos pasan por el mismo «papel»: menos plástico y un punto de crema.
+local PAPER = Color3.fromHex("F2E6C9")
 function Kit.color(name)
-	return Color3.fromHex(PALETTE[name] or name)
+	if PALETTE[name] then
+		return Color3.fromHex(PALETTE[name])
+	end
+	local c = Color3.fromHex(name)
+	local grey = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	c = c:Lerp(Color3.new(grey, grey, grey), 0.2)
+	return c:Lerp(Color3.new(c.R * PAPER.R, c.G * PAPER.G, c.B * PAPER.B), 0.75)
 end
 
 local function finish(part, pos, colorName, opt)

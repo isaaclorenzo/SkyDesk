@@ -25,13 +25,13 @@ for i, r in Items.RarityOrder do
 end
 
 Items.RarityColor = {
-	Common = Color3.fromHex("C9D3DE"),
-	Uncommon = Color3.fromHex("6FE06B"),
-	Rare = Color3.fromHex("4DB8FF"),
-	Epic = Color3.fromHex("B77BFF"),
-	Legendary = Color3.fromHex("FFC933"),
-	Mythic = Color3.fromHex("FF5C8A"),
-	Secret = Color3.fromHex("5CFFE0"),
+	Common = Color3.fromHex("DDD0B0"),
+	Uncommon = Color3.fromHex("A9C95E"),
+	Rare = Color3.fromHex("7DB7D6"),
+	Epic = Color3.fromHex("B48FD0"),
+	Legendary = Color3.fromHex("F2B632"),
+	Mythic = Color3.fromHex("EE8AA0"),
+	Secret = Color3.fromHex("8FE0CC"),
 } :: { [string]: Color3 }
 
 local rows: { { any } } = {

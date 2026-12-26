@@ -1,18 +1,17 @@
 --!strict
 -- El día adorable y la noche que no lo es: luz, faroles, linternas y ojos encendidos.
 local CollectionService = game:GetService("CollectionService")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Horror = require(Shared.Horror)
-local Storms = require(Shared.Storms)
 local ItemVisual = require(Shared.ItemVisual)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
 local Fx = require(script.Parent.Fx)
+local Ink = require(script.Parent.Ink)
 
 local Night = {}
 local player = Players.LocalPlayer
@@ -28,29 +27,11 @@ end
 ---------------------------------------------------------------- Cielo
 local red = 0 -- 0..1, mientras el Ojo mira
 local function sky(dark: number, t: number, dt: number)
-	local storm = State.storm
-	local def = Storms.Types[storm.type]
-	local goal = if State.eye.state == "open" then 1 elseif State.eye.state == "stirring" then 0.35 else 0
-	red += (goal - red) * math.min(1, dt * 5)
-	Lighting.ClockTime = if t > 180 then 13.4 * (1 - dark) else 13.4 + 10.5 * dark
-	Lighting.Brightness = 2.6 - dark * 1.1
-	-- Noche azul, no negra: en un móvil a poco brillo tiene que verse por dónde andas.
-	Lighting.OutdoorAmbient = rgb("A6B4C0"):Lerp(rgb("55648F"):Lerp(def.sky, 0.3), dark):Lerp(rgb("8A3A36"), red * 0.5)
-	Lighting.Ambient = rgb("737A8C"):Lerp(rgb("38415F"), dark)
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmosphere then
-		local color = rgb("A9DDF7"):Lerp(def.sky, dark):Lerp(rgb("5E1F22"), red * 0.7)
-		atmosphere.Color = color
-		atmosphere.Decay = color
-		atmosphere.Density = 0.22 + dark * 0.12
-		atmosphere.Haze = 0.6 + dark * 1.4
-	end
-	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
-	if grade then
-		grade.TintColor = Color3.new(1, 1, 1):Lerp(rgb("CBD6FF"), dark):Lerp(rgb("FFB4A6"), red * 0.8)
-		grade.Saturation = 0.16 - dark * 0.16
-		grade.Contrast = 0.06 + dark * 0.06
-	end
+	local goal = if State.eye.state == "open" then 1 else 0
+	red += (goal - red) * math.min(1, dt * (if goal > red then 9 else 3))
+	-- Al despertar, el papel se enrojece a pulsos: es el aviso.
+	local pulse = if State.eye.state == "stirring" then 0.22 + 0.16 * math.sin(os.clock() * 7) else 0
+	Ink.step(dark, math.max(red, pulse), State.storm.type, t, dt)
 end
 
 ---------------------------------------------------------------- Faroles
@@ -64,7 +45,7 @@ local function findLamps()
 		for _, part in yard:GetDescendants() do
 			if part:IsA("BasePart") and part.Name == "Lamp" then
 				local light = Instance.new("PointLight")
-				light.Color = rgb("FFD58A")
+				light.Color = rgb("FFCB66")
 				light.Range = 42
 				light.Brightness = 0
 				light.Enabled = false
@@ -91,11 +72,38 @@ local function updateLamps(dark: number)
 			lamp.light.Brightness = 1.5 * power
 			lamp.part.Material = if power > 0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			lamp.part.Color = if power > 0
-				then rgb("5A4426"):Lerp(rgb("FFD98F"), power)
-				elseif dark > 0.35 then rgb("2B2A30")
+				then rgb("5A4426"):Lerp(Ink.Butter, power)
+				elseif dark > 0.35 then Ink.Black
 				else lamp.color
 		end
 	end
+end
+
+---------------------------------------------------------------- El color es refugio
+-- Tus cosas conservan su color mientras tu parcela tenga luz. Si se apaga, la tinta también las alcanza.
+local function drain()
+	local yards = Workspace:WaitForChild("Map"):WaitForChild("Yards")
+	local function refresh(model: Instance)
+		local owner = model:GetAttribute("Owner")
+		for index = 1, Config.MaxPlayers do
+			local yard = yards:FindFirstChild("Yard" .. index)
+			if yard and yard:GetAttribute("Owner") == owner then
+				if yard:GetAttribute("Dark") then
+					Ink.wash(model, 0)
+				else
+					Ink.restore(model)
+				end
+			end
+		end
+	end
+	for index = 1, Config.MaxPlayers do
+		yards:WaitForChild("Yard" .. index):GetAttributeChangedSignal("Dark"):Connect(function()
+			for _, model in CollectionService:GetTagged("YardItem") do
+				refresh(model)
+			end
+		end)
+	end
+	CollectionService:GetInstanceAddedSignal("YardItem"):Connect(refresh)
 end
 
 ---------------------------------------------------------------- Linternas
@@ -147,9 +155,16 @@ local function dress(night: boolean)
 	for _, place in { Workspace:FindFirstChild("Map"), Workspace:FindFirstChild("Monsters") } :: { any } do
 		for _, model in place:GetDescendants() do
 			if model:IsA("Model") and model:FindFirstChild("Eye") then
+				if place.Name == "Monsters" then
+					if night then
+						Ink.wash(model, 0.1)
+					else
+						Ink.restore(model)
+					end
+				end
 				ItemVisual.glow(
 					model,
-					if night then (if place.Name == "Monsters" then rgb("FF9A2E") else World.EyeColor) else nil
+					if night then (if place.Name == "Monsters" then Ink.Red else World.EyeColor) else nil
 				)
 			end
 		end
@@ -226,7 +241,9 @@ function Night.start()
 	torch.CanQuery = false
 	torch.Parent = Fx.folder
 	torchLight = spot(torch, 3, true)
+	Ink.start()
 	task.spawn(findLamps)
+	task.spawn(drain)
 	task.spawn(millwork)
 
 	State.on("eye", function(state: string)

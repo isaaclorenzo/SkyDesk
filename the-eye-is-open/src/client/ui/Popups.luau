@@ -20,11 +20,11 @@ local new, text = Theme.new, Theme.text
 
 local STYLE = {
 	info = Theme.White,
-	good = Color3.fromHex("8DFFA0"),
-	bad = Color3.fromHex("FF8A8A"),
-	cash = Color3.fromHex("7CFF8A"),
-	gold = Color3.fromHex("FFD94D"),
-	rare = Color3.fromHex("FF9BE8"),
+	good = Color3.fromHex("C9DE86"),
+	bad = Color3.fromHex("F08A78"),
+	cash = Color3.fromHex("C9DE86"),
+	gold = Color3.fromHex("F2C24A"),
+	rare = Color3.fromHex("F0B7C0"),
 } :: { [string]: Color3 }
 
 -- Siempre se explica por qué ha pasado: un susto que no se entiende solo enfada.
@@ -220,7 +220,7 @@ local function offline(earned: number, away: number)
 	text("+" .. Format.cash(earned), 46, {
 		Position = UDim2.fromOffset(0, 92),
 		Size = UDim2.new(1, 0, 0, 56),
-		TextColor3 = Color3.fromHex("7CFF8A"),
+		TextColor3 = Color3.fromHex("C9DE86"),
 		ZIndex = 11,
 		Parent = frame,
 	}, 4)
@@ -348,11 +348,11 @@ function Popups.start()
 	Net.on("offline", offline)
 	Net.on("yardFull", yardFull)
 	Net.on("collected", function(amount: number)
-		floating("+" .. Format.cash(amount), Color3.fromHex("7CFF8A"), 44)
+		floating("+" .. Format.cash(amount), Color3.fromHex("C9DE86"), 44)
 		Fx.play("Cash")
 	end)
 	Net.on("placed", function(info: any)
-		floating("+" .. Format.cash(info.income) .. "/s", Color3.fromHex("7CFF8A"), 34)
+		floating("+" .. Format.cash(info.income) .. "/s", Color3.fromHex("C9DE86"), 34)
 		Fx.play("Cash", 1.2)
 	end)
 	Net.on("power", function(gain: number)
@@ -406,7 +406,7 @@ function Popups.start()
 		Popups.toast("Next time it opens: DON'T MOVE and let go of the rope", "bad")
 	end)
 	Net.on("stoodStill", function(cash: number)
-		floating("NERVES OF STEEL +" .. Format.cash(cash), Color3.fromHex("8DFFA0"), 38)
+		floating("NERVES OF STEEL +" .. Format.cash(cash), Color3.fromHex("C9DE86"), 38)
 	end)
 	-- Con el Ojo despierto solo importa una cosa: se callan los demás avisos.
 	State.on("eye", function(state: string)
@@ -417,7 +417,7 @@ function Popups.start()
 	end)
 	Net.on("mimicSpotted", function(cash: number)
 		Fx.play("RareCatch")
-		floating("GOOD EYE! IT WAS A MIMIC", Color3.fromHex("8DFFA0"), 46)
+		floating("GOOD EYE! IT WAS A MIMIC", Color3.fromHex("C9DE86"), 46)
 		Popups.toast("+" .. Format.cash(cash), "cash")
 	end)
 	State.on("mimicHome", function(item: any, eaten: number)
@@ -436,7 +436,7 @@ function Popups.start()
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(560, 150),
-			BackgroundColor3 = if survived then Color3.fromHex("FFB347") else Theme.Ink,
+			BackgroundColor3 = if survived then Color3.fromHex("EBB04A") else Theme.Ink,
 			BackgroundTransparency = 0.12,
 			Parent = root,
 		}, { Theme.corner(24), Theme.stroke(Theme.Ink, 5) })
@@ -455,7 +455,7 @@ function Popups.start()
 			text("+" .. Format.cash(info.cash), 30, {
 				Position = UDim2.fromOffset(0, 102),
 				Size = UDim2.new(1, 0, 0, 36),
-				TextColor3 = Color3.fromHex("B6FFC0"),
+				TextColor3 = Color3.fromHex("DCE8AE"),
 				Parent = frame,
 			}, 3)
 		end
@@ -468,7 +468,7 @@ function Popups.start()
 	State.on("perfect", function(streak: number)
 		floating(
 			if streak > 1 then "PERFECT x" .. streak .. "!" else "PERFECT!",
-			Color3.fromHex("FF9BE8"),
+			Color3.fromHex("F0B7C0"),
 			math.min(60, 38 + streak * 4)
 		)
 	end)

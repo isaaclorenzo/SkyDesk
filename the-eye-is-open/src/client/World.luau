@@ -13,6 +13,7 @@ local ItemVisual = require(Shared.ItemVisual)
 local Net = require(Shared.Net)
 local State = require(script.Parent.State)
 local Fx = require(script.Parent.Fx)
+local Ink = require(script.Parent.Ink)
 
 export type Entity = {
 	rec: any,
@@ -40,12 +41,25 @@ local localPlayer = Players.LocalPlayer
 local folder = Instance.new("Folder")
 folder.Name = "Storm"
 folder.Parent = Workspace
+-- Todo lo que gira va en un mismo modelo: un único contorno de tinta para todos.
+local loot = Instance.new("Model")
+loot.Name = "Loot"
+loot.Parent = folder
 
 -- Lo pequeño se ve ampliado dentro del embudo para distinguirlo desde lejos.
 local BAND_SCALE = { 1.7, 1.5, 1.25, 1.1, 1.05, 1.05 }
 
-World.EyeColor = Color3.fromHex("FFE58A")
-World.MimicColor = Color3.fromHex("FF2B2B")
+-- Papel: te ignora. Rojo: te está viendo.
+World.EyeColor = Color3.fromHex("FFF4DA")
+World.MimicColor = Ink.Red
+-- Lo que gira de noche conserva un rastro de color, para reconocerlo; las variantes lo conservan entero.
+local TRACE = 0.36
+local function nightfall(model: Model, rec: any)
+	ItemVisual.glow(model, World.EyeColor)
+	if not rec.v then
+		Ink.wash(model, TRACE)
+	end
+end
 
 function World.now(): number
 	return Workspace:GetServerTimeNow()
@@ -111,13 +125,15 @@ local function buildFunnel(ef: number, stormId: string)
 			local slab = Instance.new("Part")
 			slab.Name = "Slab"
 			slab.Size = Vector3.new(radius * 2 * math.pi / SLABS * 0.8, slabHeight, 1.4 + f * 3)
-			slab.Material = if (stormId == "Fire" or stormId == "Galaxy") and s % 3 == 2
+			-- Tiras de tinta, y una de cada cinco con el color de esa noche.
+			local accent = (s * 2 + i) % 5 == 0
+			slab.Material = if accent and (stormId == "Fire" or stormId == "Galaxy")
 				then Enum.Material.Neon
 				else Enum.Material.SmoothPlastic
-			slab.Color = def.funnel:Lerp(def.funnel2, (s % 3) / 2 * 0.8 + f * 0.2)
+			slab.Color = if accent then def.funnel2 elseif (s + i) % 3 == 0 then def.funnel else Ink.Black
 			ghost(slab)
 			slab.Massless = true
-			local tr = (if stormId == "Fire" or stormId == "Galaxy" then 0.3 else 0.16) + f * 0.12 + (s % 2) * 0.1
+			local tr = 0.04 + f * 0.08 + (s % 2) * 0.05
 			slab.Transparency = 1
 			local weld = Instance.new("Weld")
 			weld.Part0 = root
@@ -188,8 +204,8 @@ local function applyClouds(stormId: string, ef: number)
 	local info = TweenInfo.new(5, Enum.EasingStyle.Sine)
 	for _, cloud in clouds do
 		TweenService:Create(cloud, info, {
-			Color = if ef == 0 then Color3.fromHex("E9F1F7") else def.funnel:Lerp(def.sky, 0.35),
-			Transparency = if ef == 0 then 0.6 else 0.05,
+			Color = if ef == 0 then Color3.fromHex("FBF3DC") else def.funnel,
+			Transparency = if ef == 0 then 0.25 else 0.02,
 		}):Play()
 	end
 end
@@ -222,15 +238,15 @@ local function add(rec: any)
 	end
 	local root = model.PrimaryPart :: BasePart
 	if rec.boss then
-		ItemVisual.hollow(model, Color3.fromHex("FFF3D0"), Color3.fromHex("0A0A12"))
-		ItemVisual.jaws(model, Color3.fromHex("FF3A14"))
+		ItemVisual.hollow(model, Ink.Red, Ink.Black)
+		ItemVisual.jaws(model, Ink.Red)
 		local ember = Instance.new("PointLight")
 		ember.Color = Color3.fromHex("FF5A2A")
 		ember.Range = 60
 		ember.Brightness = 3
 		ember.Parent = root
 	elseif World.phase().ef > 0 then
-		ItemVisual.glow(model, World.EyeColor)
+		nightfall(model, rec)
 	end
 	local extent = (model:GetAttribute("Extent") :: Vector3).Magnitude / 2
 	local entity: Entity = {
@@ -252,7 +268,7 @@ local function add(rec: any)
 	if rec.rescue == localPlayer.UserId or rec.boss then
 		local highlight = Instance.new("Highlight")
 		highlight.FillTransparency = 1
-		highlight.OutlineColor = if rec.boss then Color3.fromHex("FF4D4D") else Color3.fromHex("FFD23F")
+		highlight.OutlineColor = if rec.boss then Ink.Red else Ink.Butter
 		highlight.Parent = model
 	end
 	if Items.isSpecial(rec) and not rec.boss and not rec.rescue then
@@ -266,18 +282,19 @@ local function add(rec: any)
 		local label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
 		label.Size = UDim2.fromScale(1, 1)
-		label.Font = Enum.Font.FredokaOne
-		label.TextSize = 22
+		label.FontFace = Font.new(Font.fromEnum(Enum.Font.GrenzeGotisch).Family, Enum.FontWeight.Bold)
+		label.TextSize = 28
 		label.TextColor3 = rarityColor(rec.k)
 		label.Text = "✨ " .. string.upper(Items.nameOf(rec)) .. "\n▼"
 		local outline = Instance.new("UIStroke")
-		outline.Color = Color3.fromHex("1B2444")
+		outline.Color = Ink.Black
 		outline.Thickness = 2.5
 		outline.Parent = label
 		label.Parent = beacon
 		beacon.Parent = root
 	end
-	model.Parent = folder
+	-- Los que llevan su propio contorno van fuera del grupo: dos contornos a la vez se estorban.
+	model.Parent = if model:FindFirstChildOfClass("Highlight") then folder else loot
 	entities[rec.id] = entity
 	if rec.ground then
 		World.fall(rec.id, rec.ground, rec.landsAt)
@@ -348,7 +365,7 @@ local function step(dt: number)
 		applyClouds(storm.type, phase.ef)
 		for _, entity in entities do
 			if phase.ef > 0 and not entity.rec.boss and not entity.rec.ground then
-				ItemVisual.glow(entity.model, World.EyeColor)
+				nightfall(entity.model, entity.rec)
 			end
 		end
 		appear = if phase.ef <= 1 then 0 else 0.6
@@ -391,6 +408,7 @@ local function step(dt: number)
 				if not entity.landed then
 					entity.landed = true
 					ItemVisual.glow(entity.model, nil) -- al amanecer vuelven a ser adorables
+					Ink.restore(entity.model)
 					entity.pillar = pillarFor(entity)
 					Fx.burst(rest, rarityColor(rec.k), 5, 16)
 				end
@@ -501,6 +519,20 @@ local function wind(dt: number)
 	end
 end
 
+-- Saca a uno del grupo mientras lleva un contorno propio (el del gancho) y lo devuelve después.
+local apart: Model? = nil
+function World.single(model: Model?)
+	if apart ~= model then
+		if apart and apart.Parent == folder and not apart:FindFirstChildOfClass("Highlight") then
+			apart.Parent = loot
+		end
+		apart = model
+		if model and model.Parent == loot then
+			model.Parent = folder
+		end
+	end
+end
+
 function World.start()
 	buildClouds()
 	Net.on("storm", function(state)
@@ -533,8 +565,9 @@ function World.start()
 		entity.model = model
 		entity.root = model.PrimaryPart :: BasePart
 		ItemVisual.glow(model, World.EyeColor)
-		model.Parent = folder
+		model.Parent = loot
 	end)
+	Ink.outline(loot)
 	RunService.PreRender:Connect(step)
 	RunService.Heartbeat:Connect(wind)
 end

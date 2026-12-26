@@ -76,7 +76,7 @@ function Hud.start(openPanel: (string) -> ())
 	local nextLabel = text("", 17, {
 		Position = UDim2.fromOffset(0, 51),
 		Size = UDim2.new(1, 0, 0, 22),
-		TextColor3 = Color3.fromHex("CFE0FF"),
+		TextColor3 = Color3.fromHex("E6D9B8"),
 		Parent = forecast,
 	}, 1.5)
 	bar.Name = "PhaseBar"
@@ -193,20 +193,20 @@ function Hud.start(openPanel: (string) -> ())
 	}, { Theme.list(4) })
 	local cash = text("$0", 40, {
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromHex("7CFF8A"),
+		TextColor3 = Color3.fromHex("C9DE86"),
 		LayoutOrder = 1,
 		Parent = left,
 	}, 3.5)
 	local income = text("", 19, { TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = left })
 	local power = text("", 28, {
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromHex("FFD94D"),
+		TextColor3 = Color3.fromHex("F2C24A"),
 		LayoutOrder = 3,
 		Parent = left,
 	}, 3)
 	local streak = text("", 21, {
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromHex("FFB36B"),
+		TextColor3 = Color3.fromHex("EBA85C"),
 		LayoutOrder = 3,
 		Parent = left,
 	}, 2.5)
@@ -359,7 +359,7 @@ function Hud.start(openPanel: (string) -> ())
 	)
 	-- La zona PERFECTA está dibujada: es toda la explicación que hace falta.
 	new("Frame", {
-		BackgroundColor3 = Color3.fromHex("FF9BE8"),
+		BackgroundColor3 = Color3.fromHex("F0B7C0"),
 		BackgroundTransparency = 0.45,
 		Position = UDim2.fromScale(0.7, 0),
 		Size = UDim2.fromScale(0.3, 1),
@@ -399,7 +399,7 @@ function Hud.start(openPanel: (string) -> ())
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 120),
 		Size = UDim2.fromOffset(520, 62),
-		BackgroundColor3 = Color3.fromHex("7A1027"),
+		BackgroundColor3 = Color3.fromHex("5A120E"),
 		BackgroundTransparency = 0.1,
 		Visible = false,
 		Parent = root,
@@ -495,7 +495,7 @@ function Hud.start(openPanel: (string) -> ())
 			elseif State.eye.state == "stirring" then "WAKING"
 			else "NOISE"
 		setBar(t / Storms.CycleLength)
-		barFill.BackgroundColor3 = def.funnel
+		barFill.BackgroundColor3 = def.funnel2
 		local first = Storms.Types[storm.upcoming[1]]
 		local upcoming = first.icon .. " " .. first.name .. " in " .. Format.time(Storms.CycleLength - t)
 		if phase.ef > 0 and phase.ef < 5 then
@@ -573,7 +573,7 @@ function Hud.start(openPanel: (string) -> ())
 		local menace = math.max(State.danger, if watched and not sheltered then 0.7 else 0)
 		local night = if phase.ef > 0 then 0.45 else 0
 		for _, edge in edges do
-			edge.BackgroundColor3 = Color3.new(0, 0, 0.02):Lerp(Color3.fromHex("8A0A12"), menace)
+			edge.BackgroundColor3 = Color3.new(0, 0, 0.02):Lerp(Color3.fromHex("A8140F"), menace)
 			edge.BackgroundTransparency += ((1 - math.max(night, menace * (0.75 + math.sin(os.clock() * 7) * 0.1))) - edge.BackgroundTransparency) * math.min(
 				1,
 				dt * 5
@@ -613,7 +613,7 @@ function Hud.start(openPanel: (string) -> ())
 				prompt.TextColor3 = Theme.Red
 			elseif danger and tug.pulling then
 				prompt.Text = if tug.tension >= 1 then "LET GO NOW!!!" else "RELEASE!"
-				prompt.TextColor3 = Color3.fromHex("FF9BE8")
+				prompt.TextColor3 = Color3.fromHex("F0B7C0")
 			elseif not tug.pulling then
 				prompt.Text = if tug.tension > 0.35 then "WAIT..." else "HOLD TO PULL!"
 				prompt.TextColor3 = Theme.White

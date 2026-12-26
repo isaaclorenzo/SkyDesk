@@ -22,7 +22,7 @@ local function part(inst, cf, list, tint)
 		if s:find("Cylinder") then shape = "Cylinder" elseif s:find("Ball") then shape = "Sphere" end
 	end
 	local size = inst.Size
-	table.insert(list, { shape = shape, size = { size.X, size.Y, size.Z }, cf = { cf:GetComponents() }, color = rgb(inst.Color), tr = inst.Transparency, neon = tostring(inst.Material):find("Neon") ~= nil })
+	table.insert(list, { shape = shape, size = { size.X, size.Y, size.Z }, cf = { cf:GetComponents() }, color = rgb(inst.Color), tr = inst.Transparency, neon = tostring(inst.Material):find("Neon") ~= nil, n = inst.Name, g = S.group, o = S.line })
 end
 
 local SKIN = { "FFCC99", "C98A5B", "8D5A3B", "F2B98A" }
@@ -79,6 +79,7 @@ local function gui(inst, out, viewports)
 			node.ts, node.tc, node.scaled, node.wrap = inst.TextSize, rgb(inst.TextColor3), inst.TextScaled, inst.TextWrapped
 			node.tx, node.ty = tostring(inst.TextXAlignment):match("(%a+)%)?>?$"), tostring(inst.TextYAlignment):match("(%a+)%)?>?$")
 			node.tt = inst.TextTransparency
+			node.font = if inst.FontFace then tostring(inst.FontFace.Family):match("(%a+)%.json") else nil
 		end
 		if inst:IsA("ScrollingFrame") then node.clip = true end
 		if r.class == "ViewportFrame" then
@@ -108,9 +109,23 @@ function S.take(context, name)
 	return E.inside(context, function()
 		local workspace = E.service("Workspace")
 		local parts, beams = {}, {}
+		local lines, inks = 0, {}
+		S.line = nil
 		local function walk(inst)
 			for _, c in inst:GetChildren() do
+				local path = c:GetFullName()
+				S.group = path
+				-- Contorno: el Highlight encendido más cercano hacia arriba (solo los de este cliente).
+				local above = S.line
+				for _, h in c:GetChildren() do
+					if h.ClassName == "Highlight" and h.Enabled and raw(h).context == context then
+						lines += 1
+						S.line = lines
+						inks[lines] = rgb(h.OutlineColor)
+					end
+				end
 				if c:FindFirstChildOfClass("Humanoid") then
+
 					local owner
 					for _, p in E.service("Players"):GetPlayers() do if p.Character == c then owner = p end end
 					avatar(c, owner and owner.UserId or 1, parts)
@@ -143,6 +158,7 @@ function S.take(context, name)
 				elseif c:IsA("Folder") or c:IsA("Model") then
 					if not (raw(c).context ~= context and raw(c).context ~= E.server) then walk(c) end
 				end
+				S.line = above
 			end
 		end
 		walk(workspace)
@@ -185,7 +201,8 @@ function S.take(context, name)
 		local grade = lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 		return { name = name, view = { v.X, v.Y }, cam = { context.camera.CFrame:GetComponents() }, fov = context.camera.FieldOfView, parts = parts, beams = beams, screens = screens, boards = boards, signs = signs,
 			sky = rgb(lighting:FindFirstChildOfClass("Atmosphere").Color), bright = lighting.Brightness,
-			lights = lights, ambient = rgb(lighting.OutdoorAmbient), indoor = rgb(lighting.Ambient), density = lighting:FindFirstChildOfClass("Atmosphere").Density, tint = grade and rgb(grade.TintColor), night = lighting.ClockTime < 5 or lighting.ClockTime > 19 }
+			lights = lights, ambient = rgb(lighting.OutdoorAmbient), indoor = rgb(lighting.Ambient), density = lighting:FindFirstChildOfClass("Atmosphere").Density, tint = grade and rgb(grade.TintColor), night = lighting.ClockTime > 15,
+			clock = lighting.ClockTime, inks = inks, contrast = grade and grade.Contrast, shift = rgb(lighting.ColorShift_Top) }
 	end)
 end
 S.model = model
