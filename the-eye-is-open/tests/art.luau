@@ -12,6 +12,10 @@ local c = E.join(1, "Ana")
 for _ = 1, 20 * 197 do E.step(1 / 20) end
 local ItemVisual = E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild("ItemVisual"))
 local EyeShape = E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild("EyeShape"))
+local Ink = E.require(c, E.clientSource:FindFirstChild("Ink"))
+local line = 200 -- número de contorno de cada figura añadida
+local function inked() line += 1 Snapshot.line = line return line end
+local function wash(m, keep) E.inside(c, function() Ink.wash(m, keep) end) end
 local StormMath = E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild("StormMath"))
 local center = StormMath.center(Storm.now(), Storm.seed, nil)
 local O = CF.new(center.X, 0, center.Z) * CF.Angles(0, math.pi / 8, 0) -- entre dos parcelas
@@ -23,8 +27,22 @@ c.camera.CFrame = CF.new()
 local base = Snapshot.take(c, "base")
 if type(base) == "string" then error(base) end
 base.beams, base.screens, base.boards = {}, {}, {}
+-- La misma escena con el Ojo abierto: papel rojo. El ojo del juego se quita; aquí se pone a mano.
+E.inside(E.server, function() E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild("Net")).all("eye", "open", Storm.now() + 6, 1) end)
+for _ = 1, 30 do E.step(1 / 20) end
+c.camera.CFrame = CF.new()
+local red = Snapshot.take(c, "red")
+red.beams, red.screens, red.boards = {}, {}, {}
+do
+	local kept = {}
+	for _, part in red.parts do
+		if not (part.g and part.g:find("Workspace%.Eye")) and not (part.g and part.g:find("Item%d")) then table.insert(kept, part) end
+	end
+	red.parts = kept
+end
 
-local function scene(name, view, fov, cam, fill)
+local function scene(name, view, fov, cam, fill, open)
+	local base = if open then red else base
 	local s = table.clone(base)
 	s.name, s.view, s.fov = name, view, fov
 	s.cam = { (O * cam):GetComponents() }
@@ -49,7 +67,7 @@ local function scene(name, view, fov, cam, fill)
 	end
 	local function ball(cf, size, color, neon)
 		local col = C3.fromHex(color)
-		table.insert(s.parts, { shape = "Sphere", size = size, cf = { (O * cf):GetComponents() }, color = { col.R, col.G, col.B }, tr = 0, neon = neon })
+		table.insert(s.parts, { shape = "Sphere", size = size, cf = { (O * cf):GetComponents() }, color = { col.R, col.G, col.B }, tr = 0, neon = neon, o = 199 })
 	end
 	function api.eye(face, size, gx, gy)
 		EyeShape.draw(function(name, dimensions, cf)
@@ -63,7 +81,9 @@ local function scene(name, view, fov, cam, fill)
 			local weld = m:FindFirstChild(name):FindFirstChild("RootWeld")
 			weld.C0 = weld.C0 * CF.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3]))
 		end
-		ItemVisual.glow(m, C3.fromHex("FF9A2E"))
+		ItemVisual.glow(m, C3.fromHex("E5322D"))
+		wash(m, 0.1)
+		inked()
 		local low, first = math.huge, #s.parts + 1
 		Snapshot.model(m, s.parts, CF.new())
 		for i = first, #s.parts do low = math.min(low, s.parts[i].cf[2] - s.parts[i].size[2] / 2) end
@@ -78,11 +98,13 @@ local function scene(name, view, fov, cam, fill)
 	end
 	function api.item(kind, variant, cf, size, mood)
 		local m = ItemVisual.create(kind, variant, 1, 1000, size)
+		inked()
 		if mood == "mimic" then
-			ItemVisual.hollow(m, C3.fromHex("FF2B2B"), C3.fromHex("0B0A10"))
-			ItemVisual.jaws(m, C3.fromHex("FF5A1C"))
+			ItemVisual.hollow(m, C3.fromHex("E5322D"), C3.fromHex("17120F"))
+			ItemVisual.jaws(m, C3.fromHex("E5322D"))
 		elseif mood == "glow" then
-			ItemVisual.glow(m, C3.fromHex("FFE58A"))
+			ItemVisual.glow(m, C3.fromHex("FFF4DA"))
+			wash(m, 0.36)
 		end
 		Snapshot.model(m, s.parts, O * cf)
 	end
@@ -98,9 +120,10 @@ local function scene(name, view, fov, cam, fill)
 	-- Personaje de bloques. pose: "pull" (echado atrás), "fly", "carry"
 	function api.avatar(cf, skin, shirt, pose, hair, legs, turn)
 		cf = O * cf
+		local mine = inked()
 		local function add(size, offset, color, shape)
 			local col = C3.fromHex(color)
-			table.insert(s.parts, { shape = shape or "Block", size = size, cf = { (cf * offset):GetComponents() }, color = { col.R, col.G, col.B }, tr = 0, neon = false })
+			table.insert(s.parts, { shape = shape or "Block", size = size, cf = { (cf * offset):GetComponents() }, color = { col.R, col.G, col.B }, tr = 0, neon = false, o = mine })
 		end
 		legs = legs or "2B3A67"
 		add({ 2, 2, 1 }, CF.new(), shirt)
@@ -142,7 +165,7 @@ local function scene(name, view, fov, cam, fill)
 	print(name, #s.parts)
 end
 local look, rad = CF.lookAt, math.rad
-local HERO = { "F2B98A", "FF4D6D", "pull", "6B3A1E" }
+local HERO = { "F2B98A", "F2B632", "pull", "6B3A1E" }
 local function flock(api, list)
 	for i, it in list do
 		local a = i * 2.399
@@ -163,8 +186,7 @@ scene("miniatura1", { 1920, 1080 }, 58, look(V(0, 5, -134), V(0, 28, -50)), func
 	api.avatar(look(V(-8, 3.8, -119), V(0, 3.8, -134)), HERO[1], HERO[2], "lantern", HERO[4], nil, rad(18))
 	flock(api, crowd)
 	api.light(V(-5, 6, -126), "FFC46B", 0.22, 18)
-	api.light(V(0, 36, -80), "FF5A2A", 2.4, 110)
-end)
+end, true)
 -- 2. Detrás de ti.
 scene("miniatura2", { 1920, 1080 }, 52, look(V(0, 6, -132), V(1, 9.5, -108)), function(api)
 	api.clear(V(0, 0, -128), 13)
@@ -188,5 +210,4 @@ scene("icono", { 1024, 1024 }, 44, look(V(0, 6, -132), V(0, 29, -50)), function(
 	api.clear(V(0, 0, -128), 40)
 	api.eye(look(V(0, 34, -50), V(0, 6, -132)), 66, 0, 0)
 	api.avatar(look(V(0, 5.6, -115), V(0, 5.6, -40)), HERO[1], HERO[2], "lantern", HERO[4])
-	api.light(V(0, 14, -104), "FF7A3A", 0.7, 40)
-end)
+end, true)

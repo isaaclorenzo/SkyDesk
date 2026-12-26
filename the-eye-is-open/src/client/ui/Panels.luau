@@ -581,7 +581,7 @@ local function priceOf(id: number, kind: Enum.InfoType): string
 				return MarketplaceService:GetProductInfoAsync(id, kind) :: any
 			end)
 			if ok and info and info.PriceInRobux then
-				prices[id] = utf8.char(0xE002) .. " " .. info.PriceInRobux
+				prices[id] = info.PriceInRobux .. " Robux"
 				if current == "Shop" then
 					Panels.rebuild()
 				end

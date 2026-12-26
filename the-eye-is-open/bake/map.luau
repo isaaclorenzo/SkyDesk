@@ -713,8 +713,10 @@ for patch = 1, 8 do
 	end
 end
 -- Pacas de heno en el borde del campo
+-- Entre parcelas y fuera del campo: dentro taparían la cámara y el paso.
 for i = 1, 11 do
-	local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(112, 152)
+	local gap = (i % Config.MaxPlayers + 0.5) / Config.MaxPlayers * math.pi * 2
+	local a, r = math.pi / 2 - gap + rng:NextNumber(-0.1, 0.1), rng:NextNumber(163, 192)
 	local k = Kit.new("Hay")
 	k.cyl(5, 5, { 0, 2.5, 0 }, "E3BE5A", { axis = "x" })
 	k.cyl(4.4, 5.4, { 0, 2.5, 0 }, "D9AE3E", { axis = "x" })

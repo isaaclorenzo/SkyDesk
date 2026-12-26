@@ -16,6 +16,17 @@ El único sitio seguro es tu parcela, **mientras haya luz**. Nadie pierde nunca 
 
 La versión alegre sigue intacta en `rob-a-tornado`. Son dos juegos distintos y guardan partidas distintas. El juego está en inglés; esta guía y los comentarios del código, en español.
 
+### El estilo: almanaque de tinta roja
+
+De día es un almanaque de granja coloreado a mano. A las 9 la tinta sale del tornado y se come el color: queda papel claro y siluetas negras. Las reglas del juego se leen en los colores:
+
+- **Rojo = te está viendo.** No se usa en nada más del mundo: el Ojo abierto, los ojos de los espantapájaros y los impostores. Tenlo en cuenta si añades cosas.
+- **Amarillo = refugio**: farolas, linterna, tu parcela.
+- **El color solo sobrevive donde hay luz.** Si se apagan tus faroles, tus cosas también se vuelven tinta.
+- Cada noche especial se imprime en otro papel: naranja, azul hielo, rosa de feria y, en la del Vacío, negro con tiza blanca.
+
+Todo sale de `src/client/Ink.luau`. Las paletas están al principio del archivo.
+
 ## 1. Abrirlo en Roblox Studio (5 minutos)
 
 1. Descarga `TheEyeIsOpen.rbxlx` y ábrelo con doble clic (o *File → Open from File*). Lo trae todo menos los sonidos.
@@ -27,7 +38,9 @@ La versión alegre sigue intacta en `rob-a-tornado`. Son dos juegos distintos y 
 ### Lista de prueba en Studio
 El juego está probado en un simulador que imita a Roblox, no en Roblox de verdad. Dedica 10 minutos a confirmarlo:
 
-- [ ] De noche **se ve bien**: oscuro, pero distingues a los espantapájaros. Si está demasiado oscuro o claro, se cambia en `src/client/Night`.
+- [ ] **El cielo de papel** se ve en franjas planas, con un sol dormido de día. Pruébalo también con la calidad gráfica al mínimo. Si las franjas salen lavadas, baja `atmosphere.Density` en `src/client/Ink.luau`.
+- [ ] **Los contornos negros** salen alrededor de árboles, parcelas, objetos y monstruos, y el juego sigue fluido.
+- [ ] De noche las siluetas se distinguen bien. Las paletas y la luz están en `src/client/Ink.luau`.
 - [ ] La linterna y las farolas de las parcelas alumbran.
 - [ ] Haces ruido, el Ojo avisa y se abre. Si te mueves, te lleva (la primera vez solo te avisa).
 - [ ] Un espantapájaros se para cuando lo miras y avanza cuando no. Son tres distintos (saco, calabaza y cráneo) y, cuanto más cerca, más extienden los brazos.
@@ -56,7 +69,25 @@ Todo lo que vale `0` está apagado y los jugadores no lo ven.
 | Tu grupo | Roblox → *Communities* | `Config.GroupId` |
 | Códigos: `DONTMOVE`, `NINEPM`, `DCUK` | Los inventas tú | `Config.Codes` |
 
-`suggested` es un precio orientativo en Robux; el real se pone en Creator Hub.
+`suggested` es un precio orientativo en Robux; el real se pone en Creator Hub, y la tienda del juego enseña siempre el real. Los 13 iconos están en `marketing/tienda`.
+
+**Servidores privados:** otra fuente de Robux que ya funciona con este juego. Se activan en Creator Hub → *Audience → Advanced Settings*, con el juego público.
+
+### Subirlo todo con una orden
+
+`tools/roblox.py` crea los pases y productos con su icono, sube sonidos e imágenes, guarda el juego y apunta cada número en `Config`. Se puede repetir: no duplica nada. **Solo publica si añades `--publicar`.**
+
+```
+python3 tools/roblox.py plan                              # qué falta, sin conectarse
+python3 tools/roblox.py tienda   --universo U
+python3 tools/roblox.py sonidos  --usuario N --maximo 10  # sin verificar tu identidad: 10 al mes
+rojo build -o TheEyeIsOpen.rbxlx                          # para que el juego lleve los números nuevos
+python3 tools/roblox.py juego    --lugar L                # guarda sin publicar
+python3 tools/roblox.py probar   --universo U --lugar L   # carga el código en el motor real
+python3 tools/roblox.py imagenes --usuario N --lugar L
+```
+
+Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la variable `ROBLOX_API_KEY`. No la escribas en ningún archivo ni la pegues en un chat.
 
 ## 4. Edades: esto cambia respecto al juego alegre
 
@@ -120,5 +151,8 @@ lune run tests/play 7                  # partida de 7 minutos con jugadores robo
 lune run tests/arrival 0 100 330 352   # cuánto tarda alguien nuevo en conseguir algo
 lune run tests/place                   # comprobar el archivo final
 lune run tests/weight                  # cuántas piezas ve un ordenador y cuántas un móvil
+lune run tests/tormentas carpeta Ice    # captura de una noche especial (Normal: sol, tienda y álbum)
+lune run tests/tienda salida.json      # los dibujos de los iconos de la tienda
+python3 tests/tienda_falsa.py          # prueba tools/roblox.py contra un Roblox de mentira
 lune run tests/gallery salida.json     # monstruos, impostores y el Ojo, para el visor 3D
 ```

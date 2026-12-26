@@ -105,7 +105,8 @@ function EyeShape.draw(put: Put, face: CFrame, size: number, open: number, gx: n
 		return Vector3.new(x, y, -1 - 5 * math.sqrt(1 - r) - 0.1)
 	end
 	for i = 1, VEINS do
-		local a = i / VEINS * tau + 0.25 * sin(i * 3.7)
+		-- Salen de los dos lagrimales: arriba y abajo no hay blanco donde pintarlas.
+		local a = i % 2 * math.pi + (i // 2 / (VEINS // 2) - 0.5) * 1.9 + 0.12 * sin(i * 3.7)
 		local outer = onWhite(cos(a) * halfW * 0.9, sin(a) * halfH * 0.88)
 		local bent = a + 0.13 * (if i % 2 == 0 then 1 else -1)
 		local middle = onWhite(cos(bent) * halfW * 0.72, sin(bent) * halfH * 0.7)

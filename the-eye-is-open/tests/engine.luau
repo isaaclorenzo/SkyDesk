@@ -739,6 +739,7 @@ Methods.AnalyticsService = { LogOnboardingFunnelStepEvent = analytics, LogCustom
 	end }
 Methods.PolicyService = { GetPolicyInfoForPlayerAsync = function() task.wait(0.2); return { ArePaidRandomItemsRestricted = E.restricted == true } end }
 Methods.MarketplaceService = {
+	GetProductInfoAsync = function(_, id) task.wait(0.1); return { AssetId = id, PriceInRobux = 149, IsForSale = true } end,
 	UserOwnsGamePassAsync = function(_, userId, id) task.wait(0.1); return E.owned ~= nil and E.owned[userId .. ":" .. id] == true end,
 	PromptGamePassPurchase = function(self, player, id) fire(self.PromptGamePassPurchaseFinished, nil, player, id, true) end,
 	PromptProductPurchase = function(self, player, id)

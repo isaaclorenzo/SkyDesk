@@ -269,9 +269,9 @@ function Ink.step(dark: number, red: number, storm: string, t: number, dt: numbe
 
 	-- El sol
 	local awake = red > 0.5
-	local disc = rgb("F0C65A"):Lerp(line, dark)
+	local disc = rgb("EDB33C"):Lerp(line, dark)
 	tint(sunFace.disc, disc)
-	tint(sunFace.ray, rgb("E8A94A"):Lerp(line, dark))
+	tint(sunFace.ray, rgb("E09A34"):Lerp(line, dark))
 	tint(sunFace.lid, DAY.line:Lerp(mixed[3] or Ink.Paper, dark))
 	tint(sunFace.eye, Ink.Paper)
 	tint(sunFace.pupil, Ink.Black)
@@ -289,8 +289,8 @@ function Ink.step(dark: number, red: number, storm: string, t: number, dt: numbe
 		-- El mismo papel que la cúpula: si un aparato flojo no la dibuja, el cielo sigue siendo de papel.
 		atmosphere.Color = mixed[2]
 		atmosphere.Decay = mixed[2]
-		atmosphere.Density = 0.2 + dark * 0.06
-		atmosphere.Haze = 2.4
+		atmosphere.Density = 0.1 + dark * 0.05 -- poca: la cúpula tiene que verse nítida
+		atmosphere.Haze = 2
 	end
 	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	if grade then

@@ -37,7 +37,7 @@ Storms.Types = {
 		variant = "Molten",
 		variantChance = 0.35,
 		funnel = Color3.fromHex("2A100C"),
-		funnel2 = Color3.fromHex("E0481A"),
+		funnel2 = Color3.fromHex("E88A2E"),
 		sky = Color3.fromHex("5A2A22"),
 		weight = 20,
 	},

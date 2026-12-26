@@ -136581,7 +136581,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -136731,7 +136731,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">10364964</Color3uint8>
+            <Color3uint8 name="Color3uint8">9852714</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -138930,7 +138930,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -139374,7 +139374,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -152772,7 +152772,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -152844,7 +152844,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -152916,7 +152916,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -152988,7 +152988,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -153060,7 +153060,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -153132,7 +153132,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -154455,7 +154455,7 @@
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">12203310</Color3uint8>
+            <Color3uint8 name="Color3uint8">12481851</Color3uint8>
             <bool name="Massless">true</bool>
             <token name="Material">272</token>
             <float name="Reflectance">0</float>
@@ -194158,7 +194158,8 @@ function EyeShape.draw(put: Put, face: CFrame, size: number, open: number, gx: n
 		return Vector3.new(x, y, -1 - 5 * math.sqrt(1 - r) - 0.1)
 	end
 	for i = 1, VEINS do
-		local a = i / VEINS * tau + 0.25 * sin(i * 3.7)
+		-- Salen de los dos lagrimales: arriba y abajo no hay blanco donde pintarlas.
+		local a = i % 2 * math.pi + (i // 2 / (VEINS // 2) - 0.5) * 1.9 + 0.12 * sin(i * 3.7)
 		local outer = onWhite(cos(a) * halfW * 0.9, sin(a) * halfH * 0.88)
 		local bent = a + 0.13 * (if i % 2 == 0 then 1 else -1)
 		local middle = onWhite(cos(bent) * halfW * 0.72, sin(bent) * halfH * 0.7)
@@ -195251,7 +195252,7 @@ Storms.Types = {
 		variant = "Molten",
 		variantChance = 0.35,
 		funnel = Color3.fromHex("2A100C"),
-		funnel2 = Color3.fromHex("E0481A"),
+		funnel2 = Color3.fromHex("E88A2E"),
 		sky = Color3.fromHex("5A2A22"),
 		weight = 20,
 	},
@@ -200496,9 +200497,9 @@ function Ink.step(dark: number, red: number, storm: string, t: number, dt: numbe
 
 	-- El sol
 	local awake = red > 0.5
-	local disc = rgb("F0C65A"):Lerp(line, dark)
+	local disc = rgb("EDB33C"):Lerp(line, dark)
 	tint(sunFace.disc, disc)
-	tint(sunFace.ray, rgb("E8A94A"):Lerp(line, dark))
+	tint(sunFace.ray, rgb("E09A34"):Lerp(line, dark))
 	tint(sunFace.lid, DAY.line:Lerp(mixed[3] or Ink.Paper, dark))
 	tint(sunFace.eye, Ink.Paper)
 	tint(sunFace.pupil, Ink.Black)
@@ -200516,8 +200517,8 @@ function Ink.step(dark: number, red: number, storm: string, t: number, dt: numbe
 		-- El mismo papel que la cúpula: si un aparato flojo no la dibuja, el cielo sigue siendo de papel.
 		atmosphere.Color = mixed[2]
 		atmosphere.Decay = mixed[2]
-		atmosphere.Density = 0.2 + dark * 0.06
-		atmosphere.Haze = 2.4
+		atmosphere.Density = 0.1 + dark * 0.05 -- poca: la cúpula tiene que verse nítida
+		atmosphere.Haze = 2
 	end
 	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	if grade then
@@ -203312,7 +203313,7 @@ local function priceOf(id: number, kind: Enum.InfoType): string
 				return MarketplaceService:GetProductInfoAsync(id, kind) :: any
 			end)
 			if ok and info and info.PriceInRobux then
-				prices[id] = utf8.char(0xE002) .. " " .. info.PriceInRobux
+				prices[id] = info.PriceInRobux .. " Robux"
 				if current == "Shop" then
 					Panels.rebuild()
 				end
@@ -324880,9 +324881,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-121.295135</X>
+                <X>158.17664</X>
                 <Y>2.5</Y>
-                <Z>19.380493</Z>
+                <Z>64.58624</Z>
                 <R00>0.12184143</R00>
                 <R01>0</R01>
                 <R02>-0.9925537</R02>
@@ -324917,9 +324918,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-121.295135</X>
+                <X>158.17664</X>
                 <Y>2.5</Y>
-                <Z>19.380493</Z>
+                <Z>64.58624</Z>
                 <R00>0.12184143</R00>
                 <R01>0</R01>
                 <R02>-0.9925537</R02>
@@ -324954,9 +324955,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-121.295135</X>
+                <X>158.17664</X>
                 <Y>2.5</Y>
-                <Z>19.380493</Z>
+                <Z>64.58624</Z>
                 <R00>0.12184143</R00>
                 <R01>0</R01>
                 <R02>-0.9925537</R02>
@@ -324991,9 +324992,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-121.295135</X>
+                <X>158.17664</X>
                 <Y>2.5</Y>
-                <Z>19.380493</Z>
+                <Z>64.58624</Z>
                 <R00>0.12184143</R00>
                 <R01>0</R01>
                 <R02>-0.9925537</R02>
@@ -325028,9 +325029,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-121.4657</X>
+                <X>158.00607</X>
                 <Y>2.5</Y>
-                <Z>17.990921</Z>
+                <Z>63.196686</Z>
                 <R00>0.12184143</R00>
                 <R01>0</R01>
                 <R02>-0.9925537</R02>
@@ -325065,9 +325066,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-121.12456</X>
+                <X>158.3472</X>
                 <Y>2.5</Y>
-                <Z>20.77005</Z>
+                <Z>65.975815</Z>
                 <R00>0.12184143</R00>
                 <R01>0</R01>
                 <R02>-0.9925537</R02>
@@ -325102,9 +325103,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-121.295135</X>
+                <X>158.17664</X>
                 <Y>0.1000061</Y>
-                <Z>19.380493</Z>
+                <Z>64.58624</Z>
                 <R00>0.12184143</R00>
                 <R01>0</R01>
                 <R02>-0.9925537</R02>
@@ -325152,9 +325153,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-107.75372</X>
+                <X>158.40852</X>
                 <Y>2.5</Y>
-                <Z>-57.588043</Z>
+                <Z>-62.733887</Z>
                 <R00>-0.97013855</R00>
                 <R01>0</R01>
                 <R02>0.24256897</R02>
@@ -325189,9 +325190,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-107.75372</X>
+                <X>158.40852</X>
                 <Y>2.5</Y>
-                <Z>-57.588043</Z>
+                <Z>-62.733887</Z>
                 <R00>-0.97013855</R00>
                 <R01>0</R01>
                 <R02>0.24256897</R02>
@@ -325226,9 +325227,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-107.75372</X>
+                <X>158.40852</X>
                 <Y>2.5</Y>
-                <Z>-57.588043</Z>
+                <Z>-62.733887</Z>
                 <R00>-0.97013855</R00>
                 <R01>0</R01>
                 <R02>0.24256897</R02>
@@ -325263,9 +325264,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-107.75372</X>
+                <X>158.40852</X>
                 <Y>2.5</Y>
-                <Z>-57.588043</Z>
+                <Z>-62.733887</Z>
                 <R00>-0.97013855</R00>
                 <R01>0</R01>
                 <R02>0.24256897</R02>
@@ -325300,9 +325301,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-106.39554</X>
+                <X>159.76671</X>
                 <Y>2.5</Y>
-                <Z>-57.248444</Z>
+                <Z>-62.394302</Z>
                 <R00>-0.97013855</R00>
                 <R01>0</R01>
                 <R02>0.24256897</R02>
@@ -325337,9 +325338,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-109.11191</X>
+                <X>157.05034</X>
                 <Y>2.5</Y>
-                <Z>-57.927628</Z>
+                <Z>-63.073486</Z>
                 <R00>-0.97013855</R00>
                 <R01>0</R01>
                 <R02>0.24256897</R02>
@@ -325374,9 +325375,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-107.75372</X>
+                <X>158.40852</X>
                 <Y>0.1000061</Y>
-                <Z>-57.588043</Z>
+                <Z>-62.733887</Z>
                 <R00>-0.97013855</R00>
                 <R01>0</R01>
                 <R02>0.24256897</R02>
@@ -325424,9 +325425,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-143.00868</X>
+                <X>70.85103</X>
                 <Y>2.5</Y>
-                <Z>3.75589</Z>
+                <Z>-171.45468</Z>
                 <R00>0.9962616</R00>
                 <R01>0</R01>
                 <R02>0.0864563</R02>
@@ -325461,9 +325462,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-143.00868</X>
+                <X>70.85103</X>
                 <Y>2.5</Y>
-                <Z>3.75589</Z>
+                <Z>-171.45468</Z>
                 <R00>0.9962616</R00>
                 <R01>0</R01>
                 <R02>0.0864563</R02>
@@ -325498,9 +325499,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-143.00868</X>
+                <X>70.85103</X>
                 <Y>2.5</Y>
-                <Z>3.75589</Z>
+                <Z>-171.45468</Z>
                 <R00>0.9962616</R00>
                 <R01>0</R01>
                 <R02>0.0864563</R02>
@@ -325535,9 +325536,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-143.00868</X>
+                <X>70.85103</X>
                 <Y>2.5</Y>
-                <Z>3.75589</Z>
+                <Z>-171.45468</Z>
                 <R00>0.9962616</R00>
                 <R01>0</R01>
                 <R02>0.0864563</R02>
@@ -325572,9 +325573,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-144.40343</X>
+                <X>69.45627</X>
                 <Y>2.5</Y>
-                <Z>3.8769226</Z>
+                <Z>-171.33365</Z>
                 <R00>0.9962616</R00>
                 <R01>0</R01>
                 <R02>0.0864563</R02>
@@ -325609,9 +325610,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-141.61394</X>
+                <X>72.24577</X>
                 <Y>2.5</Y>
-                <Z>3.634842</Z>
+                <Z>-171.57571</Z>
                 <R00>0.9962616</R00>
                 <R01>0</R01>
                 <R02>0.0864563</R02>
@@ -325646,9 +325647,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-143.00868</X>
+                <X>70.85103</X>
                 <Y>0.1000061</Y>
-                <Z>3.75589</Z>
+                <Z>-171.45468</Z>
                 <R00>0.9962616</R00>
                 <R01>0</R01>
                 <R02>0.0864563</R02>
@@ -325696,9 +325697,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-135.5066</X>
+                <X>-76.04726</X>
                 <Y>2.5</Y>
-                <Z>68.40498</Z>
+                <Z>-176.1345</Z>
                 <R00>0.49360657</R00>
                 <R01>0</R01>
                 <R02>-0.8696747</R02>
@@ -325733,9 +325734,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-135.5066</X>
+                <X>-76.04726</X>
                 <Y>2.5</Y>
-                <Z>68.40498</Z>
+                <Z>-176.1345</Z>
                 <R00>0.49360657</R00>
                 <R01>0</R01>
                 <R02>-0.8696747</R02>
@@ -325770,9 +325771,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-135.5066</X>
+                <X>-76.04726</X>
                 <Y>2.5</Y>
-                <Z>68.40498</Z>
+                <Z>-176.1345</Z>
                 <R00>0.49360657</R00>
                 <R01>0</R01>
                 <R02>-0.8696747</R02>
@@ -325807,9 +325808,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-135.5066</X>
+                <X>-76.04726</X>
                 <Y>2.5</Y>
-                <Z>68.40498</Z>
+                <Z>-176.1345</Z>
                 <R00>0.49360657</R00>
                 <R01>0</R01>
                 <R02>-0.8696747</R02>
@@ -325844,9 +325845,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-136.19766</X>
+                <X>-76.73831</X>
                 <Y>2.5</Y>
-                <Z>67.18744</Z>
+                <Z>-177.35205</Z>
                 <R00>0.49360657</R00>
                 <R01>0</R01>
                 <R02>-0.8696747</R02>
@@ -325881,9 +325882,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-134.81555</X>
+                <X>-75.3562</X>
                 <Y>2.5</Y>
-                <Z>69.62253</Z>
+                <Z>-174.91696</Z>
                 <R00>0.49360657</R00>
                 <R01>0</R01>
                 <R02>-0.8696747</R02>
@@ -325918,9 +325919,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-135.5066</X>
+                <X>-76.04726</X>
                 <Y>0.1000061</Y>
-                <Z>68.40498</Z>
+                <Z>-176.1345</Z>
                 <R00>0.49360657</R00>
                 <R01>0</R01>
                 <R02>-0.8696747</R02>
@@ -325968,9 +325969,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.959183</X>
+                <X>-163.41727</X>
                 <Y>2.5</Y>
-                <Z>117.59067</Z>
+                <Z>-56.21408</Z>
                 <R00>0.33442688</R00>
                 <R01>0</R01>
                 <R02>0.9424286</R02>
@@ -326005,9 +326006,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.959183</X>
+                <X>-163.41727</X>
                 <Y>2.5</Y>
-                <Z>117.59067</Z>
+                <Z>-56.21408</Z>
                 <R00>0.33442688</R00>
                 <R01>0</R01>
                 <R02>0.9424286</R02>
@@ -326042,9 +326043,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.959183</X>
+                <X>-163.41727</X>
                 <Y>2.5</Y>
-                <Z>117.59067</Z>
+                <Z>-56.21408</Z>
                 <R00>0.33442688</R00>
                 <R01>0</R01>
                 <R02>0.9424286</R02>
@@ -326079,9 +326080,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.959183</X>
+                <X>-163.41727</X>
                 <Y>2.5</Y>
-                <Z>117.59067</Z>
+                <Z>-56.21408</Z>
                 <R00>0.33442688</R00>
                 <R01>0</R01>
                 <R02>0.9424286</R02>
@@ -326116,9 +326117,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.490982</X>
+                <X>-163.88547</X>
                 <Y>2.5</Y>
-                <Z>118.91005</Z>
+                <Z>-54.8947</Z>
                 <R00>0.33442688</R00>
                 <R01>0</R01>
                 <R02>0.9424286</R02>
@@ -326153,9 +326154,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>44.42737</X>
+                <X>-162.94907</X>
                 <Y>2.5</Y>
-                <Z>116.271286</Z>
+                <Z>-57.533463</Z>
                 <R00>0.33442688</R00>
                 <R01>0</R01>
                 <R02>0.9424286</R02>
@@ -326190,9 +326191,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.959183</X>
+                <X>-163.41727</X>
                 <Y>0.1000061</Y>
-                <Z>117.59067</Z>
+                <Z>-56.21408</Z>
                 <R00>0.33442688</R00>
                 <R01>0</R01>
                 <R02>0.9424286</R02>
@@ -326240,9 +326241,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>103.4915</X>
+                <X>-156.15565</X>
                 <Y>2.5</Y>
-                <Z>-45.479935</Z>
+                <Z>49.312286</Z>
                 <R00>-0.427536</R00>
                 <R01>0</R01>
                 <R02>-0.90400696</R02>
@@ -326277,9 +326278,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>103.4915</X>
+                <X>-156.15565</X>
                 <Y>2.5</Y>
-                <Z>-45.479935</Z>
+                <Z>49.312286</Z>
                 <R00>-0.427536</R00>
                 <R01>0</R01>
                 <R02>-0.90400696</R02>
@@ -326314,9 +326315,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>103.4915</X>
+                <X>-156.15565</X>
                 <Y>2.5</Y>
-                <Z>-45.479935</Z>
+                <Z>49.312286</Z>
                 <R00>-0.427536</R00>
                 <R01>0</R01>
                 <R02>-0.90400696</R02>
@@ -326351,9 +326352,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>103.4915</X>
+                <X>-156.15565</X>
                 <Y>2.5</Y>
-                <Z>-45.479935</Z>
+                <Z>49.312286</Z>
                 <R00>-0.427536</R00>
                 <R01>0</R01>
                 <R02>-0.90400696</R02>
@@ -326388,9 +326389,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>104.09004</X>
+                <X>-155.55711</X>
                 <Y>2.5</Y>
-                <Z>-46.74553</Z>
+                <Z>48.04669</Z>
                 <R00>-0.427536</R00>
                 <R01>0</R01>
                 <R02>-0.90400696</R02>
@@ -326425,9 +326426,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>102.89296</X>
+                <X>-156.7542</X>
                 <Y>2.5</Y>
-                <Z>-44.21434</Z>
+                <Z>50.57788</Z>
                 <R00>-0.427536</R00>
                 <R01>0</R01>
                 <R02>-0.90400696</R02>
@@ -326462,9 +326463,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>103.4915</X>
+                <X>-156.15565</X>
                 <Y>0.1000061</Y>
-                <Z>-45.479935</Z>
+                <Z>49.312286</Z>
                 <R00>-0.427536</R00>
                 <R01>0</R01>
                 <R02>-0.90400696</R02>
@@ -326512,9 +326513,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>119.47783</X>
+                <X>-81.81198</X>
                 <Y>2.5</Y>
-                <Z>-56.555252</Z>
+                <Z>157.67448</Z>
                 <R00>-0.5808716</R00>
                 <R01>0</R01>
                 <R02>0.81399536</R02>
@@ -326549,9 +326550,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>119.47783</X>
+                <X>-81.81198</X>
                 <Y>2.5</Y>
-                <Z>-56.555252</Z>
+                <Z>157.67448</Z>
                 <R00>-0.5808716</R00>
                 <R01>0</R01>
                 <R02>0.81399536</R02>
@@ -326586,9 +326587,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>119.47783</X>
+                <X>-81.81198</X>
                 <Y>2.5</Y>
-                <Z>-56.555252</Z>
+                <Z>157.67448</Z>
                 <R00>-0.5808716</R00>
                 <R01>0</R01>
                 <R02>0.81399536</R02>
@@ -326623,9 +326624,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>119.47783</X>
+                <X>-81.81198</X>
                 <Y>2.5</Y>
-                <Z>-56.555252</Z>
+                <Z>157.67448</Z>
                 <R00>-0.5808716</R00>
                 <R01>0</R01>
                 <R02>0.81399536</R02>
@@ -326660,9 +326661,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>120.291046</X>
+                <X>-80.99875</X>
                 <Y>2.5</Y>
-                <Z>-55.41568</Z>
+                <Z>158.81407</Z>
                 <R00>-0.5808716</R00>
                 <R01>0</R01>
                 <R02>0.81399536</R02>
@@ -326697,9 +326698,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>118.6646</X>
+                <X>-82.6252</X>
                 <Y>2.5</Y>
-                <Z>-57.69484</Z>
+                <Z>156.5349</Z>
                 <R00>-0.5808716</R00>
                 <R01>0</R01>
                 <R02>0.81399536</R02>
@@ -326734,9 +326735,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>119.47783</X>
+                <X>-81.81198</X>
                 <Y>0.1000061</Y>
-                <Z>-56.555252</Z>
+                <Z>157.67448</Z>
                 <R00>-0.5808716</R00>
                 <R01>0</R01>
                 <R02>0.81399536</R02>
@@ -326784,9 +326785,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>19.689606</X>
+                <X>62.662323</X>
                 <Y>2.5</Y>
-                <Z>-146.17558</Z>
+                <Z>178.02837</Z>
                 <R00>-0.3671875</R00>
                 <R01>0</R01>
                 <R02>0.93014526</R02>
@@ -326821,9 +326822,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>19.689606</X>
+                <X>62.662323</X>
                 <Y>2.5</Y>
-                <Z>-146.17558</Z>
+                <Z>178.02837</Z>
                 <R00>-0.3671875</R00>
                 <R01>0</R01>
                 <R02>0.93014526</R02>
@@ -326858,9 +326859,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>19.689606</X>
+                <X>62.662323</X>
                 <Y>2.5</Y>
-                <Z>-146.17558</Z>
+                <Z>178.02837</Z>
                 <R00>-0.3671875</R00>
                 <R01>0</R01>
                 <R02>0.93014526</R02>
@@ -326895,9 +326896,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>19.689606</X>
+                <X>62.662323</X>
                 <Y>2.5</Y>
-                <Z>-146.17558</Z>
+                <Z>178.02837</Z>
                 <R00>-0.3671875</R00>
                 <R01>0</R01>
                 <R02>0.93014526</R02>
@@ -326932,9 +326933,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>20.20366</X>
+                <X>63.17639</X>
                 <Y>2.5</Y>
-                <Z>-144.87338</Z>
+                <Z>179.33057</Z>
                 <R00>-0.3671875</R00>
                 <R01>0</R01>
                 <R02>0.93014526</R02>
@@ -326969,9 +326970,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>19.175537</X>
+                <X>62.14827</X>
                 <Y>2.5</Y>
-                <Z>-147.47778</Z>
+                <Z>176.72617</Z>
                 <R00>-0.3671875</R00>
                 <R01>0</R01>
                 <R02>0.93014526</R02>
@@ -327006,9 +327007,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>19.689606</X>
+                <X>62.662323</X>
                 <Y>0.1000061</Y>
-                <Z>-146.17558</Z>
+                <Z>178.02837</Z>
                 <R00>-0.3671875</R00>
                 <R01>0</R01>
                 <R02>0.93014526</R02>
@@ -327056,9 +327057,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.375565</X>
+                <X>173.48079</X>
                 <Y>2.5</Y>
-                <Z>133.46721</Z>
+                <Z>59.944748</Z>
                 <R00>-0.56277466</R00>
                 <R01>0</R01>
                 <R02>0.8266144</R02>
@@ -327093,9 +327094,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.375565</X>
+                <X>173.48079</X>
                 <Y>2.5</Y>
-                <Z>133.46721</Z>
+                <Z>59.944748</Z>
                 <R00>-0.56277466</R00>
                 <R01>0</R01>
                 <R02>0.8266144</R02>
@@ -327130,9 +327131,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.375565</X>
+                <X>173.48079</X>
                 <Y>2.5</Y>
-                <Z>133.46721</Z>
+                <Z>59.944748</Z>
                 <R00>-0.56277466</R00>
                 <R01>0</R01>
                 <R02>0.8266144</R02>
@@ -327167,9 +327168,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.375565</X>
+                <X>173.48079</X>
                 <Y>2.5</Y>
-                <Z>133.46721</Z>
+                <Z>59.944748</Z>
                 <R00>-0.56277466</R00>
                 <R01>0</R01>
                 <R02>0.8266144</R02>
@@ -327204,9 +327205,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>44.163437</X>
+                <X>174.26866</X>
                 <Y>2.5</Y>
-                <Z>134.62447</Z>
+                <Z>61.102005</Z>
                 <R00>-0.56277466</R00>
                 <R01>0</R01>
                 <R02>0.8266144</R02>
@@ -327241,9 +327242,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>42.587692</X>
+                <X>172.69292</X>
                 <Y>2.5</Y>
-                <Z>132.30995</Z>
+                <Z>58.78749</Z>
                 <R00>-0.56277466</R00>
                 <R01>0</R01>
                 <R02>0.8266144</R02>
@@ -327278,9 +327279,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>43.375565</X>
+                <X>173.48079</X>
                 <Y>0.1000061</Y>
-                <Z>133.46721</Z>
+                <Z>59.944748</Z>
                 <R00>-0.56277466</R00>
                 <R01>0</R01>
                 <R02>0.8266144</R02>
@@ -327328,9 +327329,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>49.360046</X>
+                <X>150.99841</X>
                 <Y>2.5</Y>
-                <Z>108.480545</Z>
+                <Z>-74.1158</Z>
                 <R00>-0.99993896</R00>
                 <R01>0</R01>
                 <R02>-0.011306763</R02>
@@ -327365,9 +327366,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>49.360046</X>
+                <X>150.99841</X>
                 <Y>2.5</Y>
-                <Z>108.480545</Z>
+                <Z>-74.1158</Z>
                 <R00>-0.99993896</R00>
                 <R01>0</R01>
                 <R02>-0.011306763</R02>
@@ -327402,9 +327403,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>49.360046</X>
+                <X>150.99841</X>
                 <Y>2.5</Y>
-                <Z>108.480545</Z>
+                <Z>-74.1158</Z>
                 <R00>-0.99993896</R00>
                 <R01>0</R01>
                 <R02>-0.011306763</R02>
@@ -327439,9 +327440,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>49.360046</X>
+                <X>150.99841</X>
                 <Y>2.5</Y>
-                <Z>108.480545</Z>
+                <Z>-74.1158</Z>
                 <R00>-0.99993896</R00>
                 <R01>0</R01>
                 <R02>-0.011306763</R02>
@@ -327476,9 +327477,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>50.75995</X>
+                <X>152.39832</X>
                 <Y>2.5</Y>
-                <Z>108.46472</Z>
+                <Z>-74.13162</Z>
                 <R00>-0.99993896</R00>
                 <R01>0</R01>
                 <R02>-0.011306763</R02>
@@ -327513,9 +327514,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>47.960144</X>
+                <X>149.59851</X>
                 <Y>2.5</Y>
-                <Z>108.49637</Z>
+                <Z>-74.099976</Z>
                 <R00>-0.99993896</R00>
                 <R01>0</R01>
                 <R02>-0.011306763</R02>
@@ -327550,9 +327551,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>49.360046</X>
+                <X>150.99841</X>
                 <Y>0.1000061</Y>
-                <Z>108.480545</Z>
+                <Z>-74.1158</Z>
                 <R00>-0.99993896</R00>
                 <R01>0</R01>
                 <R02>-0.011306763</R02>
@@ -327600,9 +327601,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-99.478745</X>
+                <X>64.91884</X>
                 <Y>2.5</Y>
-                <Z>-52.978638</Z>
+                <Z>-150.07262</Z>
                 <R00>-0.91845703</R00>
                 <R01>0</R01>
                 <R02>-0.39552307</R02>
@@ -327637,9 +327638,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-99.478745</X>
+                <X>64.91884</X>
                 <Y>2.5</Y>
-                <Z>-52.978638</Z>
+                <Z>-150.07262</Z>
                 <R00>-0.91845703</R00>
                 <R01>0</R01>
                 <R02>-0.39552307</R02>
@@ -327674,9 +327675,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-99.478745</X>
+                <X>64.91884</X>
                 <Y>2.5</Y>
-                <Z>-52.978638</Z>
+                <Z>-150.07262</Z>
                 <R00>-0.91845703</R00>
                 <R01>0</R01>
                 <R02>-0.39552307</R02>
@@ -327711,9 +327712,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-99.478745</X>
+                <X>64.91884</X>
                 <Y>2.5</Y>
-                <Z>-52.978638</Z>
+                <Z>-150.07262</Z>
                 <R00>-0.91845703</R00>
                 <R01>0</R01>
                 <R02>-0.39552307</R02>
@@ -327748,9 +327749,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-98.19292</X>
+                <X>66.204666</X>
                 <Y>2.5</Y>
-                <Z>-53.532364</Z>
+                <Z>-150.62634</Z>
                 <R00>-0.91845703</R00>
                 <R01>0</R01>
                 <R02>-0.39552307</R02>
@@ -327785,9 +327786,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-100.76457</X>
+                <X>63.63301</X>
                 <Y>2.5</Y>
-                <Z>-52.424896</Z>
+                <Z>-149.51889</Z>
                 <R00>-0.91845703</R00>
                 <R01>0</R01>
                 <R02>-0.39552307</R02>
@@ -327822,9 +327823,9 @@ return Theme
               <BinaryString name="AttributesSerialize"></BinaryString>
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
-                <X>-99.478745</X>
+                <X>64.91884</X>
                 <Y>0.1000061</Y>
-                <Z>-52.978638</Z>
+                <Z>-150.07262</Z>
                 <R00>-0.91845703</R00>
                 <R01>0</R01>
                 <R02>-0.39552307</R02>
