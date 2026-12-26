@@ -723,7 +723,9 @@ Methods.CollectionService = {
 }
 Methods.UserInputService = { GetMouseLocation = function() return current.mouse or Vector2.new(640, 300) end }
 Methods.StarterGui = { SetCoreGuiEnabled = function() end }
-Methods.SocialService = { PromptGameInvite = function() E.invites = (E.invites or 0) + 1 end }
+Methods.SocialService = { PromptGameInvite = function() E.invites = (E.invites or 0) + 1 end,
+	GetUpcomingExperienceEventsAsync = function() task.wait(0.3); return { { Id = "1", DisplayTitle = "Volcano Update", HasStarted = false } } end,
+	PromptRsvpToEventAsync = function(_, id) assert(type(id) == "string"); E.rsvp = (E.rsvp or 0) + 1 end }
 Methods.CaptureService = { CaptureScreenshot = function(_, fn) task.spawn(fn, "rbxtemp://1") end, PromptShareCapture = function() E.shares = (E.shares or 0) + 1 end }
 local function analytics(_, player) assert(isInstance(player)); E.analytics = (E.analytics or 0) + 1 end
 E.economy = {}

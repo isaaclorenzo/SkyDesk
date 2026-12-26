@@ -47,7 +47,7 @@ function Hud.start(openPanel: (string) -> ())
 	local root = Theme.canvas("Hud", 1, function(_, height)
 		-- En pantallas bajas la columna sube para dejar sitio al joystick.
 		if left then
-			left.Position = UDim2.fromOffset(14, math.max(2, (height - 330) * (if height < 600 then 0.12 else 0.4)))
+			left.Position = UDim2.fromOffset(14, math.max(2, (height - 372) * (if height < 600 then 0.12 else 0.4)))
 		end
 	end)
 
@@ -62,11 +62,19 @@ function Hud.start(openPanel: (string) -> ())
 	bar.Name = "PhaseBar"
 
 	---------------------------------------------------------------- Recursos
-	left = new("Frame", { Position = UDim2.fromOffset(14, 130), Size = UDim2.fromOffset(230, 330), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
+	left = new("Frame", { Position = UDim2.fromOffset(14, 130), Size = UDim2.fromOffset(230, 372), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
 	local cash = text("$0", 40, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("7CFF8A"), LayoutOrder = 1, Parent = left }, 3.5)
 	local income = text("", 19, { TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = left })
 	local power = text("", 28, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("FFD94D"), LayoutOrder = 3, Parent = left }, 3)
-	local grid = new("Frame", { Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left }, {
+	-- La siguiente meta, siempre a la vista: nadie debería preguntarse "¿y ahora qué?"
+	local goal = new("TextButton", { Name = "Goal", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(222, 38), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left })
+	local goalText = text("", 16, { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = goal }, 2)
+	local _, setGoal, goalFill = Theme.bar(Theme.Blue, { Position = UDim2.fromOffset(2, 23), Size = UDim2.new(1, -4, 0, 11), Parent = goal })
+	local goalPanel = "Gear"
+	goal.Activated:Connect(function()
+		openPanel(goalPanel)
+	end)
+	local grid = new("Frame", { Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 5, Parent = left }, {
 		new("UIGridLayout", { CellSize = UDim2.fromOffset(68, 68), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }),
 		new("UIPadding", { PaddingTop = UDim.new(0, 6) }),
 	})
@@ -89,7 +97,7 @@ function Hud.start(openPanel: (string) -> ())
 	end
 
 	---------------------------------------------------------------- Invitar
-	Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 5, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
+	Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 6, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
 		pcall(function()
 			SocialService:PromptGameInvite(Players.LocalPlayer)
 		end)
@@ -157,6 +165,12 @@ function Hud.start(openPanel: (string) -> ())
 		if (nextGear and p.cash >= nextGear.cost) or (nextTrainer and p.cash >= nextTrainer.cost) or (p.slots < Config.MaxSlots and p.cash >= Gear.slotCost(p.slots, Config.StartSlots)) then
 			badges.Gear.Visible = true
 		end
+		local ranking = p.launcher >= Gear.rankLauncher(p.rank)
+		local cost = if ranking then p.rankCost elseif nextGear then nextGear.cost else p.rankCost
+		goalPanel = if ranking then "Rank" else "Gear"
+		goalText.Text = (if ranking or not nextGear then "⭐ Storm Rank " .. (p.rank + 1) else "🎯 " .. nextGear.name) .. ": " .. Format.cash(cost)
+		setGoal(p.cash / cost)
+		goalFill.BackgroundColor3 = if p.cash >= cost then Theme.Green else Theme.Blue
 		badges.Rank.Visible = p.launcher >= Gear.rankLauncher(p.rank) and p.cash >= p.rankCost
 		income.Text = "+" .. Format.cash(p.income) .. "/s"
 	end)

@@ -138,4 +138,10 @@ function Items.displayName(kind: string, variant: string?, size: number?): strin
 	return name
 end
 
+-- Lo que merece que todo el servidor levante la vista.
+function Items.isSpecial(item: { k: string, v: string?, s: number }): boolean
+	local def = Items.ById[item.k]
+	return def.rarity == "Secret" or (def.band >= 5 and (item.s == 3 or item.v == "Cosmic" or item.v == "Golden"))
+end
+
 return Items

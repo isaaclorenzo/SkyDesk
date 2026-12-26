@@ -52,6 +52,24 @@ local function attach(session: Sessions.Session, carried: Sessions.Carried)
 	weld.Part0 = root
 	weld.Part1 = primary
 	weld.Parent = primary
+	-- Todo el mundo ve lo que llevas y lo que vale: presumir también es jugar.
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "Tag"
+	tag.Size = UDim2.fromScale(11, 2.6)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, (model:GetAttribute("Half") :: number) + 2, 0)
+	tag.MaxDistance = 150
+	tag.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Items.RarityColor[Items.ById[carried.item.k].rarity]
+	label.TextStrokeTransparency = 0
+	label.TextStrokeColor3 = Color3.fromHex("1B2444")
+	label.Text = Items.displayName(carried.item.k, carried.item.v, carried.item.s) .. "\n" .. Format.cash(Economy.itemIncome(carried.item) * Sessions.mult(session)) .. "/s"
+	label.Parent = tag
+	tag.Parent = primary
 	model.Name = "Carried"
 	model.Parent = character
 	carried.model = model

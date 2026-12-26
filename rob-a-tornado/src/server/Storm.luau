@@ -195,7 +195,7 @@ local function populate()
 			local size, variant = Storm.rollSize(), Storm.rollVariant()
 			Storm.spawn({ k = def.id, v = variant, s = size, band = band, rescue = nil })
 			respawnAt[band] = now + 0.25
-			if def.rarity == "Secret" or (band >= 5 and (size == 3 or variant == "Cosmic")) then
+			if Items.isSpecial({ k = def.id, v = variant, s = size }) then
 				Net.all("announce", "✨ " .. string.upper(Items.displayName(def.id, variant, size)) .. " is in the storm!", "rare")
 			end
 		end
@@ -375,6 +375,18 @@ function Storm.drop(info: { k: string, v: string?, s: number }, at: Vector3?)
 	Net.all("fall", item.id, item.ground, item.landsAt)
 end
 
+-- Si alguien juega por primera vez cuando no hay tornado, le cae un pato justo delante:
+-- nadie debería pasar sus primeros segundos sin nada que hacer.
+function Storm.welcome(session: Sessions.Session)
+	local data = session.data
+	if Storm.ef > 0 or data.stats.pulls > 0 or #data.items > 0 or data.flags.welcomed then
+		return
+	end
+	data.flags.welcomed = true
+	local spot = (Layout.firstSpawn(session.yard) * CFrame.new(0, 0, -22)).Position
+	Storm.drop({ k = "Duck", v = nil, s = 1 }, Vector3.new(spot.X, 0, spot.Z))
+end
+
 local function rain()
 	for _, item in table.clone(items) do
 		if item.boss or item.rescue then
@@ -455,7 +467,9 @@ local function newCycle(index: number)
 		if item.rescue then
 			endRescue(item, false)
 		end
-		Storm.remove(item, "home")
+		if not item.ground then
+			Storm.remove(item, "home")
+		end
 	end
 	Storm.cycle = index
 	Storm.seed = index
@@ -494,9 +508,12 @@ function Storm.step()
 		Storm.ef = phase.ef
 		if phase.name == "Rain" then
 			rain()
-		elseif phase.name == "Calm" then
+		elseif phase.name == "EF1" then
+			-- Lo que quedó en el suelo se puede recoger hasta que vuelve el viento.
 			for _, item in table.clone(items) do
-				Storm.remove(item, "faded")
+				if item.ground then
+					Storm.remove(item, "faded")
+				end
 			end
 		end
 	end

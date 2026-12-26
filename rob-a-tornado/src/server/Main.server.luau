@@ -90,6 +90,7 @@ Net.on("ready", function(player: Player)
 	local session = Sessions.get(player)
 	if session then
 		session.dirty = true
+		Storm.welcome(session)
 	end
 end)
 

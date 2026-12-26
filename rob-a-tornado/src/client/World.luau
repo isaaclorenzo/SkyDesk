@@ -226,6 +226,28 @@ local function add(rec: any)
 		highlight.OutlineColor = if rec.boss then Color3.fromHex("FF4D4D") else Color3.fromHex("FFD23F")
 		highlight.Parent = model
 	end
+	if Items.isSpecial(rec) and not rec.boss and not rec.rescue then
+		-- Baliza: se ve desde cualquier parcela.
+		local beacon = Instance.new("BillboardGui")
+		beacon.Name = "Beacon"
+		beacon.Size = UDim2.fromOffset(260, 50)
+		beacon.StudsOffsetWorldSpace = Vector3.new(0, extent + 4, 0)
+		beacon.AlwaysOnTop = true
+		beacon.LightInfluence = 0
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.FredokaOne
+		label.TextSize = 22
+		label.TextColor3 = rarityColor(rec.k)
+		label.Text = "✨ " .. string.upper(Items.displayName(rec.k, rec.v, rec.s)) .. "\n▼"
+		local outline = Instance.new("UIStroke")
+		outline.Color = Color3.fromHex("1B2444")
+		outline.Thickness = 2.5
+		outline.Parent = label
+		label.Parent = beacon
+		beacon.Parent = root
+	end
 	model.Parent = folder
 	entities[rec.id] = entity
 	if rec.ground then
@@ -381,7 +403,7 @@ local function step(dt: number)
 		Fx.loop("Wind", 0.05)
 	end
 	Fx.loop("Music", 0.35)
-	Fx.loop("Siren", if storm.rescue then 0.4 else 0)
+	Fx.loop("Siren", if storm.rescue then 0.16 else 0)
 end
 
 ---------------------------------------------------------------- Viento que te empuja

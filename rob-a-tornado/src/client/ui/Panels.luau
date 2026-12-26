@@ -27,6 +27,7 @@ local title: TextLabel
 local body: ScrollingFrame
 local current: string? = nil
 local signature = ""
+local upcomingEvent: any = nil
 local live: { () -> () } = {} -- se ejecutan cada medio segundo con la ventana abierta
 
 local function card(order: number, height: number, props: any?): Frame
@@ -235,6 +236,15 @@ function builders.Rewards(p)
 		end)
 	end
 
+	-- Próxima actualización: sale solo si has creado un evento en Creator Hub.
+	if upcomingEvent then
+		buyRow(14, "🗓️", upcomingEvent.DisplayTitle or upcomingEvent.Title or "Next update", "Tell me when it starts", "REMIND ME", true, function()
+			pcall(function()
+				SocialService:PromptRsvpToEventAsync(upcomingEvent.Id)
+			end)
+		end)
+	end
+
 	heading(15, "Codes")
 	local frame = card(16, 62)
 	local box = new("TextBox", {
@@ -403,6 +413,17 @@ function Panels.open(name: string)
 end
 
 function Panels.start()
+	task.spawn(function()
+		local ok, events = pcall(function()
+			return (SocialService :: any):GetUpcomingExperienceEventsAsync()
+		end)
+		for _, event in if ok and events then events else {} do
+			if not event.HasStarted then
+				upcomingEvent = event
+				break
+			end
+		end
+	end)
 	root = Theme.canvas("Panels", 5, function(_, height)
 		if window then
 			window.Size = UDim2.fromOffset(740, math.min(560, height - 14))

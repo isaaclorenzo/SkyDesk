@@ -84,7 +84,22 @@ function Guide.start()
 		elseif State.tug then
 			point(nil, if p.stats.pulls < 1 then "HOLD TO PULL IT OUT!" else nil, root)
 		elseif p.stats.pulls == 0 then
+			local loot: any = nil
 			if phase.ef == 0 then
+				local nearest = 1e9
+				for _, entity in World.entities do
+					local rec = entity.rec
+					if rec.ground and rec.weight <= p.power * 2.5 then
+						local distance = (rec.ground - root.Position).Magnitude
+						if distance < nearest then
+							loot, nearest = entity, distance
+						end
+					end
+				end
+			end
+			if loot then
+				point(loot.rec.ground, "GRAB IT!", root)
+			elseif phase.ef == 0 then
 				point(nil, "THE STORM IS ABOUT TO HIT. GET READY!", root)
 			elseif State.target then
 				point(nil, "HOOK IT!", root)
