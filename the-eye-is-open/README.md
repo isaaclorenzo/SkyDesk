@@ -30,7 +30,8 @@ El juego está probado en un simulador que imita a Roblox, no en Roblox de verda
 - [ ] De noche **se ve bien**: oscuro, pero distingues a los espantapájaros. Si está demasiado oscuro o claro, se cambia en `src/client/Night`.
 - [ ] La linterna y las farolas de las parcelas alumbran.
 - [ ] Haces ruido, el Ojo avisa y se abre. Si te mueves, te lleva (la primera vez solo te avisa).
-- [ ] Un espantapájaros se para cuando lo miras y avanza cuando no.
+- [ ] Un espantapájaros se para cuando lo miras y avanza cuando no. Son tres distintos (saco, calabaza y cráneo) y, cuanto más cerca, más extienden los brazos.
+- [ ] En un **móvil** va fluido en plena noche. El juego ya quita adornos en pantallas táctiles (`World.lite` y `ItemVisual.strip`); si aún va justo, sube el `0.105` de `ItemVisual.strip` a `0.13`.
 - [ ] El susto se quita solo y puedes seguir jugando.
 - [ ] Amanece, sale la tarjeta de la noche y la racha se guarda al volver a entrar.
 - [ ] *Test → Device Emulator* con un móvil: los botones no tapan el joystick.
@@ -96,7 +97,7 @@ Todo lo que vale `0` está apagado y los jugadores no lo ven.
 
 Que se haga viral no lo puede garantizar nadie. Lo que sí tiene es una regla que se entiende en un segundo y momentos que dan ganas de grabar.
 
-**Ideas para actualizar:** la noche 10 con un final secreto, una casa abandonada, un segundo Ojo, el espantapájaros que imita a un amigo, un modo difícil de una sola vela.
+**Ideas para actualizar:** la noche 10 con un final secreto, entrar en la casa abandonada, un segundo Ojo, el espantapájaros que imita a un amigo, un modo difícil de una sola vela.
 
 ## 6. Ajustar la dificultad
 
@@ -118,4 +119,6 @@ lune run tests/scenarios               # situaciones límite (guardado, compras,
 lune run tests/play 7                  # partida de 7 minutos con jugadores robot
 lune run tests/arrival 0 100 330 352   # cuánto tarda alguien nuevo en conseguir algo
 lune run tests/place                   # comprobar el archivo final
+lune run tests/weight                  # cuántas piezas ve un ordenador y cuántas un móvil
+lune run tests/gallery salida.json     # monstruos, impostores y el Ojo, para el visor 3D
 ```

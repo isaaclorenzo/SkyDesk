@@ -125,9 +125,12 @@ function Scarecrows.start()
 	local folder = Instance.new("Folder")
 	folder.Name = "Monsters"
 	folder.Parent = Workspace
-	local template = ReplicatedStorage:WaitForChild("Monsters"):WaitForChild("Scarecrow") :: Model
+	-- En cada poste, uno distinto.
+	local templates = ReplicatedStorage:WaitForChild("Monsters")
 	for i = 1, Horror.CrowPosts do
-		local model = template:Clone()
+		local kind = if i > 1 and templates:FindFirstChild("Scarecrow" .. i) then "Scarecrow" .. i else "Scarecrow"
+		local model = templates:WaitForChild(kind):Clone() :: Model
+		model:SetAttribute("Kind", kind)
 		model.Name = "Scarecrow" .. i
 		model:SetAttribute("Target", 0)
 		local root = model.PrimaryPart :: BasePart

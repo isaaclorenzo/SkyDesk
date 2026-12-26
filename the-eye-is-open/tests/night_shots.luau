@@ -56,8 +56,17 @@ local face = crow.post.Position
 crow.root.CFrame = CF.lookAt(field + (face - field).Unit * 16, field) * CF.new(0, crow.half, 0)
 crow.model:SetAttribute("Target", 1)
 aim(a, field, crow.root.Position + V(0, 2, 0), 9, 4) run(0.8, function() aim(a, field, crow.root.Position + V(0, 2, 0), 9, 4) end)
-shot(a, "n4_espantapajaros")
-E.inside(a.c, function() a:client("Scares").scarecrow() end) run(0.35) shot(a, "n5_susto") run(1)
+
+for i, other in Crows.crows do
+	-- Cada uno, a su distancia, y su susto
+	local spot = field + (other.post.Position - field).Unit * 15
+	aim(a, field, spot + V(0, other.half + 2, 0), 9, 4)
+	other.root.CFrame = CF.lookAt(spot, field) * CF.new(0, other.half, 0)
+	run(0.5, function() aim(a, field, spot + V(0, other.half + 2, 0), 9, 4) end)
+	shot(a, "n4_espantapajaros" .. i)
+	E.inside(a.c, function() a:client("Scares").scarecrow() end) run(0.35) shot(a, "n5_susto" .. i) run(1)
+	other.root.CFrame = other.post * CF.new(0, other.half, 0)
+end
 crow.root.CFrame = crow.post * CF.new(0, crow.half, 0) crow.model:SetAttribute("Target", 0)
 -- Impostor en la cabeza
 E.inside(E.server, function() Carry.give(S(a), { k = "Cow", v = "Golden", s = 1, mimic = 7 }) end)
@@ -71,6 +80,14 @@ root(a).CFrame = yard * CF.new(0, 3.5, -18)
 a.c.camera.CFrame = CF.lookAt((yard * CF.new(24, 20, 34)).Position, (yard * CF.new(-4, 3, -24)).Position)
 run(0.3) shot(a, "n8_parcela")
 a.c.camera.CFrame = CF.lookAt((yard * CF.new(-15, 8, -17)).Position, (yard * CF.new(-19, 6, -35)).Position) run(0.1) shot(a, "n9_normas")
+-- La granja de noche: qué hay entre parcela y parcela
+for name, spot in { granero = { 67.5, 150, 236, 12 }, molino = { 112.5, 150, 232, 16 }, torre = { 157.5, 160, 236, 20 }, pozo = { 247.5, 120, 190, 5 }, casa = { 292.5, 165, 236, 11 }, tumbas = { 337.5, 172, 212, 3 } } do
+	local r = math.rad(spot[1])
+	local d = V(math.sin(r), 0, math.cos(r))
+	root(a).CFrame = CF.new(d * (spot[2] + 10) + V(0, 3, 0))
+	a.c.camera.CFrame = CF.lookAt(d * spot[2] + V(0, 9, 0), d * spot[3] + V(0, spot[4], 0))
+	run(0.2) shot(a, "g_" .. name)
+end
 -- THE HOLLOW
 while not Storm.bigOne do run(1) end
 local boss = Storm.items[Storm.bigOne.id]

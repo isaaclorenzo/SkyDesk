@@ -60,7 +60,8 @@ local function model(m, list, rootFrame)
 	for _, d in m:GetChildren() do
 		if d:IsA("BasePart") then
 			local weld = d:FindFirstChild("RootWeld")
-			part(d, if weld then base * weld.C0 else d.CFrame, list)
+			local parent = weld and weld.Part0 ~= primary and weld.Part0 and weld.Part0:FindFirstChild("RootWeld")
+			part(d, if weld then base * (if parent then parent.C0 else CFrame.new()) * weld.C0 else d.CFrame, list)
 		end
 	end
 end

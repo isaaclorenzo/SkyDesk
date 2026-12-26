@@ -156,6 +156,42 @@ local function dress(night: boolean)
 	end
 end
 
+---------------------------------------------------------------- El molino
+-- Gira a tirones, más deprisa cuanto peor es la noche. Diez veces por segundo bastan: está lejos.
+local function millwork()
+	local scenery = Workspace:WaitForChild("Map"):WaitForChild("Scenery")
+	local blades = scenery:WaitForChild("Blades", 30)
+	local hub = blades and blades:FindFirstChild("Hub") :: BasePart?
+	if not blades or not hub then
+		return
+	end
+	local axis = hub.CFrame
+	local parts: { BasePart } = {}
+	local rest: { CFrame } = {}
+	local frames: { CFrame } = {}
+	for _, part in blades:GetChildren() do
+		if part:IsA("BasePart") then
+			table.insert(parts, part)
+			table.insert(rest, axis:Inverse() * part.CFrame)
+		end
+	end
+	local angle, clock = 0, 0
+	RunService.Heartbeat:Connect(function(dt)
+		clock += dt
+		if clock < 0.1 or not State.storm then
+			return
+		end
+		local gust = 0.6 + math.noise(os.clock() * 0.5, 3) * 0.8
+		angle += clock * (0.35 + World.phase().ef * 0.3) * math.max(0.05, gust)
+		clock = 0
+		local turned = axis * CFrame.Angles(0, 0, angle)
+		for i, offset in rest do
+			frames[i] = turned * offset
+		end
+		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end)
+end
+
 ---------------------------------------------------------------- Tus cosas se giran a mirar
 local turned: { [Model]: CFrame } = {}
 local function stare(on: boolean)
@@ -191,6 +227,7 @@ function Night.start()
 	torch.Parent = Fx.folder
 	torchLight = spot(torch, 3, true)
 	task.spawn(findLamps)
+	task.spawn(millwork)
 
 	State.on("eye", function(state: string)
 		if state == "open" then

@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Items = require(Shared.Items)
@@ -194,6 +195,11 @@ local function applyClouds(stormId: string, ef: number)
 end
 
 ---------------------------------------------------------------- Objetos
+-- En móviles, lo que se ve de lejos va sin adornos: una cuarta parte menos de piezas y no se nota.
+function World.lite(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+
 local function rarityColor(kind: string): Color3
 	return Items.RarityColor[Items.ById[kind].rarity]
 end
@@ -211,6 +217,9 @@ local function add(rec: any)
 		then ItemVisual.create(rec.k, rec.v, 1, 1000, 62)
 		else ItemVisual.create(rec.k, rec.v, rec.s, BAND_SCALE[def.band])
 	model.Name = "Item" .. rec.id
+	if not rec.boss and World.lite() then
+		ItemVisual.strip(model)
+	end
 	local root = model.PrimaryPart :: BasePart
 	if rec.boss then
 		ItemVisual.hollow(model, Color3.fromHex("FFF3D0"), Color3.fromHex("0A0A12"))

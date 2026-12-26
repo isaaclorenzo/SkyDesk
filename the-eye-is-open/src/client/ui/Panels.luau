@@ -57,17 +57,12 @@ local function card(order: number, height: number, props: any?): Frame
 end
 
 local function heading(order: number, label: string)
-	text(
-		label,
-		22,
-		{
-			LayoutOrder = order,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Size = UDim2.new(1, -8, 0, 30),
-			Parent = body,
-		},
-		0
-	)
+	text(label, 22, {
+		LayoutOrder = order,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, -8, 0, 30),
+		Parent = body,
+	}, 0)
 end
 
 local function buyRow(

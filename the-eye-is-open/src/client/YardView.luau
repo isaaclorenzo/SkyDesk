@@ -6,12 +6,14 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Items = require(Shared.Items)
+local ItemVisual = require(Shared.ItemVisual)
 local Gear = require(Shared.Gear)
 local Layout = require(Shared.Layout)
 local Format = require(Shared.Format)
 local State = require(script.Parent.State)
 local Theme = require(script.Parent.ui.Theme)
 local Fx = require(script.Parent.Fx)
+local World = require(script.Parent.World)
 
 local YardView = {}
 local new, text = Theme.new, Theme.text
@@ -100,6 +102,28 @@ function YardView.start()
 		task.spawn(label, model)
 	end
 	CollectionService:GetInstanceAddedSignal("YardItem"):Connect(label)
+	-- Las colecciones ajenas, más ligeras en el móvil; la tuya, entera.
+	local function lighten(model: Instance)
+		if World.lite() and model:GetAttribute("Owner") ~= player.UserId then
+			ItemVisual.strip(model)
+		end
+	end
+	-- El mapa también tiene adornos de los que un teléfono puede prescindir.
+	task.spawn(function()
+		local map = Workspace:WaitForChild("Map")
+		task.wait(2)
+		if World.lite() then
+			for _, part in map:GetDescendants() do
+				if part.Name == "Detail" then
+					part:Destroy()
+				end
+			end
+		end
+	end)
+	for _, model in CollectionService:GetTagged("YardItem") do
+		lighten(model)
+	end
+	CollectionService:GetInstanceAddedSignal("YardItem"):Connect(lighten)
 	CollectionService:GetInstanceRemovedSignal("YardItem"):Connect(function(model)
 		if labels[model] then
 			labels[model]:Destroy()

@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
 local StormMath = require(Shared.StormMath)
+local EyeShape = require(Shared.EyeShape)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
 local Fx = require(script.Parent.Fx)
@@ -29,7 +30,7 @@ local function ball(name: string, color: string, neon: boolean): BasePart
 	part.CastShadow = false
 	part.Color = Color3.fromHex(color)
 	part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	part.Transparency = 1
+	part.Transparency = 0
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Sphere
 	mesh.Parent = part
@@ -39,6 +40,7 @@ end
 
 local open = 0 -- 0 cerrado, 1 abierto del todo
 local gaze = Vector2.zero
+local shown = false
 
 function EyeView.openness(): number
 	return open
@@ -46,14 +48,25 @@ end
 
 function EyeView.start()
 	folder.Parent = Workspace
-	-- De dentro afuera: párpado, blanco, iris, pupila y brillo.
-	local lid = ball("Lid", "07070D", false)
-	local white = ball("White", "F2E3B8", true)
-	local ring = ball("Ring", "7A1408", true)
-	local iris = ball("Iris", "FF4A1C", true)
-	local pupil = ball("Slit", "050508", false)
-	local glint = ball("Glint", "FFFFFF", true)
-	local all = { lid, white, ring, iris, pupil, glint }
+	local parts: { [string]: BasePart } = {}
+	local order: { BasePart } = {}
+	local frames: { CFrame } = {}
+	local count = 0
+	local function put(name: string, size: Vector3, cf: CFrame)
+		local part = parts[name]
+		if not part then
+			local kind = name:match("^%a+") :: string
+			local look = EyeShape.Look[kind]
+			part = ball(kind, look[1], look[2])
+			parts[name] = part
+		end
+		-- El tamaño solo se toca cuando cambia de verdad: casi siempre, solo al parpadear.
+		if (part.Size - size).Magnitude > 0.03 then
+			part.Size = size
+		end
+		count += 1
+		order[count], frames[count] = part, cf
+	end
 
 	Net.on("noise", function(value: number)
 		State.eye.noise = value
@@ -98,8 +111,11 @@ function EyeView.start()
 		end
 		open += (goal - open) * math.min(1, dt * (if eye.state == "open" then 14 else 6))
 		local visible = open > 0.015
-		for _, part in all do
-			part.Transparency = if visible then 0 else 1
+		if visible ~= shown then
+			shown = visible
+			for _, part in parts do
+				part.Transparency = if visible then 0 else 1
+			end
 		end
 		if not visible then
 			return
@@ -118,22 +134,9 @@ function EyeView.start()
 			Vector2.new(math.clamp(aim.X, -0.5, 0.5), math.clamp(aim.Y, -0.5, 0.5)) * 0.7 + jitter,
 			math.min(1, dt * 12)
 		)
-		local offset = CFrame.new(gaze.X * SIZE * 0.35, gaze.Y * SIZE * 0.08 * open, -1.6)
-		local height = math.max(0.02, open)
-		lid.Size = Vector3.new(SIZE * 1.18, SIZE * (0.12 + 0.62 * height), 9)
-		lid.CFrame = face
-		white.Size = Vector3.new(SIZE, SIZE * 0.56 * height, 10)
-		white.CFrame = face * CFrame.new(0, 0, -1)
-		local pupilSize = SIZE * 0.42
-		ring.Size = Vector3.new(pupilSize * 1.12, math.min(pupilSize * 1.12, SIZE * 0.55 * height), 7)
-		ring.CFrame = face * offset * CFrame.new(0, 0, -3.2)
-		iris.Size = Vector3.new(pupilSize, math.min(pupilSize, SIZE * 0.53 * height), 7)
-		iris.CFrame = face * offset * CFrame.new(0, 0, -3.7)
-		pupil.Size =
-			Vector3.new(pupilSize * (0.2 + 0.14 * (1 - open)), math.min(pupilSize * 0.92, SIZE * 0.5 * height), 7)
-		pupil.CFrame = face * offset * CFrame.new(0, 0, -4.3)
-		glint.Size = Vector3.new(4, 4 * open, 3)
-		glint.CFrame = face * offset * CFrame.new(-pupilSize * 0.26, pupilSize * 0.24 * open, -6.4)
+		count = 0
+		EyeShape.draw(put, face, SIZE, open, gaze.X * 0.35, gaze.Y * 0.08, now)
+		Workspace:BulkMoveTo(order, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end)
 end
 

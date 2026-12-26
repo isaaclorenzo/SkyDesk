@@ -19,7 +19,7 @@ for _, name in names do
 	ItemModels[name](k)
 	local model = k.model
 
-	parts += Kit.assemble(model)
+	parts += Kit.assemble(model, k)
 	model.Parent = folder
 end
 

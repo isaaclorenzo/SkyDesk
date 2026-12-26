@@ -75,12 +75,70 @@ function Scares.jump(make: () -> Model, center: number, reach: number)
 	end)
 end
 
+---------------------------------------------------------------- Posturas de los espantapájaros
+-- Solo cambian de postura al moverse, y solo se mueven cuando nadie mira: nunca los pillas haciéndolo.
+local bones: { [Instance]: { [string]: CFrame } } = {}
+local stood: { [Instance]: CFrame } = {}
+local dice = Random.new()
+
+-- near: 0 lejos (en cruz, como un espantapájaros cualquiera) … 1 encima de ti (brazos extendidos).
+local function pose(model: Instance, near: number, wild: number)
+	local rest = bones[model]
+	if not rest then
+		rest = {}
+		for _, name in { "Head", "ArmL", "ArmR" } do
+			local joint = model:FindFirstChild(name)
+			local weld = joint and joint:FindFirstChild("RootWeld") :: Weld?
+			if weld then
+				rest[name] = weld.C0
+			end
+		end
+		bones[model] = rest
+		model.Destroying:Once(function()
+			bones[model], stood[model] = nil :: any, nil :: any
+		end)
+	end
+	local function turn(name: string, x: number, y: number, z: number)
+		local joint = model:FindFirstChild(name)
+		local weld = joint and joint:FindFirstChild("RootWeld") :: Weld?
+		if weld and rest[name] then
+			weld.C0 = rest[name] * CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
+		end
+	end
+	local function roll(range: number): number
+		return dice:NextNumber(-range, range) * wild
+	end
+	turn("Head", roll(8) - near * 6, roll(26), roll(14 + near * 22))
+	for i, name in { "ArmL", "ArmR" } do
+		local side = i * 2 - 3
+		-- Un brazo siempre va más adelantado que el otro.
+		local lead = near * dice:NextNumber(0.65, 1)
+		turn(name, lead * 62 + roll(10), side * lead * 46 + roll(12), roll(10 + 8 * near))
+	end
+end
+Scares.pose = pose
+
 function Scares.scarecrow()
+	-- El susto te lo da el que te ha cogido.
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local kind, closest = "Scarecrow", math.huge
+	local monsters = Workspace:FindFirstChild("Monsters")
+	for _, crow in if monsters and root then monsters:GetChildren() else {} do
+		if crow:IsA("Model") and crow.PrimaryPart then
+			local distance = ((crow.PrimaryPart :: BasePart).Position - (root :: BasePart).Position).Magnitude
+			if distance < closest then
+				kind, closest = (crow:GetAttribute("Kind") :: string?) or kind, distance
+			end
+		end
+	end
+	local template = ReplicatedStorage:WaitForChild("Monsters"):WaitForChild(kind) :: Model
 	Scares.jump(function()
-		local model = (ReplicatedStorage:WaitForChild("Monsters"):WaitForChild("Scarecrow") :: Model):Clone()
+		local model = template:Clone()
 		ItemVisual.glow(model, ORANGE)
+		pose(model, 1, 0.5)
 		return model
-	end, 3.0, 6.4)
+	end, template:GetAttribute("Face") :: number, template:GetAttribute("Reach") :: number)
 end
 
 local function nightmare(item: any): Model
@@ -185,8 +243,17 @@ function Scares.start()
 		local monsters = Workspace:FindFirstChild("Monsters")
 		if phase.ef > 0 and monsters and not State.flying then
 			for _, crow in monsters:GetChildren() do
-				if crow:IsA("Model") and crow:GetAttribute("Target") == player.UserId and crow.PrimaryPart then
-					local position = (crow.PrimaryPart :: BasePart).Position
+				if not crow:IsA("Model") or not crow.PrimaryPart then
+					continue
+				end
+				local cf = (crow.PrimaryPart :: BasePart).CFrame
+				if stood[crow] ~= cf then
+					stood[crow] = cf
+					local gap = (cf.Position - root.Position).Magnitude
+					pose(crow, 1 - math.clamp((gap - 12) / 60, 0, 1), 1)
+				end
+				if crow:GetAttribute("Target") == player.UserId then
+					local position = cf.Position
 					local distance = (position - root.Position).Magnitude
 					danger = math.max(danger, math.clamp(1 - (distance - 8) / 60, 0, 1))
 					if

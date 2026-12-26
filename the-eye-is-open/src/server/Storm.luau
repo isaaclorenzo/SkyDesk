@@ -534,17 +534,13 @@ function Storm.celebrate(session: Sessions.Session, item: any)
 		return
 	end
 	local isNew = Sessions.discover(session, item)
-	Net.to(
-		session.player,
-		"caught",
-		{
-			k = item.k,
-			v = item.v,
-			s = item.s,
-			isNew = isNew,
-			income = Economy.itemIncome(item) * Sessions.mult(session),
-		}
-	)
+	Net.to(session.player, "caught", {
+		k = item.k,
+		v = item.v,
+		s = item.s,
+		isNew = isNew,
+		income = Economy.itemIncome(item) * Sessions.mult(session),
+	})
 	if item.v then
 		Sessions.quest(session, "variant", 1)
 	end

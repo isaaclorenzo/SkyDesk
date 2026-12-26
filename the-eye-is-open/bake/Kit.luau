@@ -52,12 +52,13 @@ local function finish(part, pos, colorName, opt)
 	if opt.post then
 		cf = cf * opt.post
 	end
-	part.CFrame = cf
+	part.CFrame = opt.cf or cf
 	part.Color = Kit.color(colorName)
 	part.Material = Enum.Material[opt.mat or "SmoothPlastic"]
 	part.Transparency = opt.tr or 0
 	part.Reflectance = opt.refl or 0
-	part.Name = opt.name or "Part"
+	-- "Detail" son los adornos: en móviles se quitan de los objetos lejanos.
+	part.Name = opt.name or (opt.d and "Detail" or "Part")
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Anchored = true
@@ -70,7 +71,7 @@ end
 Kit.finish = finish
 
 -- Suelda todas las piezas a una raíz invisible y apunta sus medidas. Devuelve el número de piezas.
-function Kit.assemble(model)
+function Kit.assemble(model, kit)
 	-- Caja envolvente en ejes del mundo.
 	local V3 = Vector3
 	local parts = 0
@@ -91,12 +92,22 @@ function Kit.assemble(model)
 	local root = Instance.new("Part")
 	root.Size = V3.new(1, 1, 1)
 	Kit.finish(root, { 0, (hi.Y + lo.Y) / 2, 0 }, "white", { tr = 1, name = "Root" })
+	-- Articulaciones: piezas invisibles de las que cuelga un grupo (cabeza, brazos…).
+	local joints, groups = {}, kit and kit.groups or {}
+	for name, cf in kit and kit.joints or {} do
+		local joint = Instance.new("Part")
+		joint.Size = V3.new(0.4, 0.4, 0.4)
+		Kit.finish(joint, { 0, 0, 0 }, "white", { tr = 1, name = name, cf = cf })
+		joint.Parent = model
+		joints[name] = joint
+	end
 	for _, p in model:GetChildren() do
+		local parent = joints[groups[p] or ""] or root
 		local weld = Instance.new("Weld")
 		weld.Name = "RootWeld"
-		weld.Part0 = root
+		weld.Part0 = parent
 		weld.Part1 = p
-		weld.C0 = root.CFrame:Inverse() * p.CFrame
+		weld.C0 = parent.CFrame:Inverse() * p.CFrame
 		weld.C1 = CFrame.new()
 		weld.Parent = p
 		p.Anchored = false
@@ -110,10 +121,14 @@ function Kit.assemble(model)
 end
 
 function Kit.new(name)
-	local self = { model = Instance.new("Model") }
+	local self = { model = Instance.new("Model"), frame = CFrame.new(), groups = {}, joints = {}, group = nil }
 	self.model.Name = name
 
 	local function add(part)
+		part.CFrame = self.frame * part.CFrame
+		if self.group then
+			self.groups[part] = self.group
+		end
 		part.Parent = self.model
 		return part
 	end
@@ -126,7 +141,7 @@ function Kit.new(name)
 
 	-- axis: eje del cilindro ("x" por defecto en Roblox)
 	function self.cyl(diameter, length, pos, color, opt)
-		opt = opt or {}
+		opt = table.clone(opt or {})
 		local p = Instance.new("Part")
 		p.Shape = Enum.PartType.Cylinder
 		p.Size = Vector3.new(length, diameter, diameter)
@@ -158,6 +173,135 @@ function Kit.new(name)
 		return add(finish(p, pos, color, opt))
 	end
 
+	-- Todo lo que se añada dentro de fn queda colocado y girado respecto a este punto.
+	function self.at(pos, rot, fn)
+		local before = self.frame
+		rot = rot or { 0, 0, 0 }
+		self.frame = before
+			* CFrame.new(pos[1], pos[2], pos[3])
+			* CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
+		fn()
+		self.frame = before
+	end
+
+	-- Lo que se añada dentro cuelga de una articulación que luego se puede girar.
+	function self.joint(jointName, pos, fn)
+		self.joints[jointName] = self.frame * CFrame.new(pos[1], pos[2], pos[3])
+		local before = self.group
+		self.group = jointName
+		fn()
+		self.group = before
+	end
+
+	function self.mirror(fn)
+		fn(1)
+		fn(-1)
+	end
+
+	-- Caja con las cuatro aristas de un eje redondeadas: 2 cajas y 4 cilindros.
+	function self.rbox(size, pos, color, opt)
+		opt = opt or {}
+		local r, axis = opt.r or 0.5, opt.axis or "y"
+		local function o(extra)
+			local t = { mat = opt.mat, tr = opt.tr, refl = opt.refl, d = opt.d, collide = opt.collide, query = opt.query, name = opt.name }
+			for key, v in extra or {} do
+				t[key] = v
+			end
+			return t
+		end
+		self.at(pos, opt.rot, function()
+			local x, y, z = size[1], size[2], size[3]
+			if axis == "y" then
+				self.box({ x - 2 * r, y, z }, { 0, 0, 0 }, color, o())
+				self.box({ x, y, z - 2 * r }, { 0, 0, 0 }, color, o())
+				for sx = -1, 1, 2 do
+					for sz = -1, 1, 2 do
+						self.cyl(2 * r, y, { sx * (x / 2 - r), 0, sz * (z / 2 - r) }, color, o())
+					end
+				end
+			elseif axis == "z" then
+				self.box({ x - 2 * r, y, z }, { 0, 0, 0 }, color, o())
+				self.box({ x, y - 2 * r, z }, { 0, 0, 0 }, color, o())
+				for sx = -1, 1, 2 do
+					for sy = -1, 1, 2 do
+						self.cyl(2 * r, z, { sx * (x / 2 - r), sy * (y / 2 - r), 0 }, color, o({ axis = "z" }))
+					end
+				end
+			else
+				self.box({ x, y - 2 * r, z }, { 0, 0, 0 }, color, o())
+				self.box({ x, y, z - 2 * r }, { 0, 0, 0 }, color, o())
+				for sy = -1, 1, 2 do
+					for sz = -1, 1, 2 do
+						self.cyl(2 * r, x, { 0, sy * (y / 2 - r), sz * (z / 2 - r) }, color, o({ axis = "x" }))
+					end
+				end
+			end
+		end)
+	end
+
+	local function toward(a, b)
+		local up = math.abs((b - a).Unit.Y) > 0.98 and Vector3.xAxis or Vector3.yAxis
+		return CFrame.lookAt((a + b) / 2, b, up)
+	end
+	local function vec(p)
+		return typeof(p) == "Vector3" and p or Vector3.new(p[1], p[2], p[3])
+	end
+
+	-- Barra redonda de un punto a otro.
+	function self.rod(a, b, d, color, opt)
+		a, b = vec(a), vec(b)
+		opt = table.clone(opt or {})
+		opt.cf = toward(a, b) * CFrame.Angles(0, math.rad(90), 0)
+		opt.axis = "x"
+		return self.cyl(d, (b - a).Magnitude, { 0, 0, 0 }, color, opt)
+	end
+	-- Lo mismo, plana: tablas, varillas, hojas.
+	function self.plank(a, b, w, h, color, opt)
+		a, b = vec(a), vec(b)
+		opt = table.clone(opt or {})
+		opt.cf = toward(a, b) * CFrame.Angles(0, 0, math.rad(opt.roll or 0))
+		return self.box({ w, h, (b - a).Magnitude }, { 0, 0, 0 }, color, opt)
+	end
+	-- Rama o brazo: tramos cada vez más finos, con codos redondos.
+	function self.limb(points, d0, d1, color, opt)
+		local n = #points - 1
+		for i = 1, n do
+			local d = d0 + (d1 - d0) * (i - 1) / math.max(1, n - 1)
+			self.rod(points[i], points[i + 1], d, color, opt)
+			if i < n then
+				self.ball(d * 1.02, points[i + 1], color, opt)
+			end
+		end
+	end
+	-- Cuerno, cola, colmillo o sombrero: esferas solapadas que se afinan siguiendo una curva.
+	function self.horn(a, b, d0, d1, color, opt)
+		opt = opt or {}
+		local n, bend = opt.n or 4, vec(opt.bend or { 0, 0, 0 })
+		a, b = vec(a), vec(b)
+		local function point(t)
+			return a:Lerp(b, t) + bend * (4 * t * (1 - t))
+		end
+		for i = 1, n do
+			local t = (i - 0.5) / n
+			local p, q = point(t - 0.5 / n), point(t + 0.5 / n)
+			local d = d0 + (d1 - d0) * (n == 1 and 0.5 or (i - 1) / (n - 1))
+			local o = { cf = toward(p, q), mat = opt.mat, d = opt.d, name = opt.name, tr = opt.tr, refl = opt.refl }
+			self.ball({ d * (opt.flat or 1), d, (q - p).Magnitude * (opt.over or 2.1) }, { 0, 0, 0 }, color, o)
+		end
+	end
+
+	-- Rueda con flanco redondeado, llanta y tapacubos.
+	function self.wheel(pos, d, w, rim, opt)
+		opt = opt or {}
+		local s = pos[1] < 0 and -1 or 1
+		self.cyl(d, w * 0.72, pos, opt.tire or "2A2A35", { axis = "x" })
+		self.cyl(d * 0.9, w, pos, opt.tire or "2A2A35", { axis = "x" })
+		self.cyl(d * 0.56, w * 0.2, { pos[1] + s * w * 0.46, pos[2], pos[3] }, rim, { axis = "x" })
+		if opt.hub then
+			self.ball({ w * 0.3, d * 0.2, d * 0.2 }, { pos[1] + s * w * 0.56, pos[2], pos[3] }, opt.hub, { d = true })
+		end
+	end
+
 	-- Dos piezas simétricas en X. "cyl" lleva además la longitud: pair("cyl", diámetro, largo, pos, color, opt).
 	function self.pair(kind, ...)
 		local args = { ... }
@@ -178,32 +322,41 @@ function Kit.new(name)
 	end
 
 	-- Ojos saltones: la firma visual del juego.
+	-- lid = color del párpado; drop = cuánto baja (0 a 1); tilt = grados (positivo, enfadado; negativo, triste).
 	function self.eyes(pos, size, gap, opt)
 		opt = opt or {}
-		local look = opt.look or { 0.12, 0.05 }
+		local look = opt.look or { 0.1, 0.02 }
 		for side = -1, 1, 2 do
 			local x = pos[1] + side * gap / 2
-			self.ball({ size, size, size * 0.6 }, { x, pos[2], pos[3] }, "white", { name = "Eye" })
-			self.ball(
-				{ size * 0.5, size * 0.5, size * 0.3 },
-				{ x + look[1] * size * (opt.cross and -side or 1), pos[2] + look[2] * size, pos[3] - size * 0.2 },
-				"black",
-				{ name = "Pupil" }
-			)
+			local s = size * (opt.odd and side > 0 and opt.odd or 1)
+			local px = x + look[1] * s * (opt.cross and -side or 1)
+			local py = pos[2] + look[2] * s
+			self.ball({ s, s, s * 0.6 }, { x, pos[2], pos[3] }, "white", { name = "Eye" })
+			self.ball({ s * 0.54, s * 0.58, s * 0.3 }, { px, py, pos[3] - s * 0.2 }, "black", { name = "Pupil" })
+			self.ball({ s * 0.18, s * 0.18, s * 0.12 }, { px - s * 0.12, py + s * 0.15, pos[3] - s * 0.33 }, "white", { name = "Glint" })
+			if opt.lid then
+				local drop = opt.drop or 0.3
+				self.at({ x, pos[2], pos[3] + s * 0.05 }, { 0, 0, side * (opt.tilt or 0) }, function()
+					self.ball({ s * 1.1, s * 0.62, s * 0.74 }, { 0, s * (0.56 - drop * 0.62), 0 }, opt.lid)
+				end)
+			end
 		end
 	end
 
+	-- kind: "smile" (por defecto), "o", "flat". teeth añade dos dientes de conejo.
 	function self.mouth(pos, width, opt)
 		opt = opt or {}
-		self.ball({ width, width * (opt.open or 0.4), width * 0.25 }, pos, opt.color or "black", { name = "Mouth" })
+		local h = width * (opt.open or 0.4)
+		self.ball({ width, h, width * 0.25 }, pos, opt.color or "4A1424", { name = "Mouth" })
 		if opt.tongue then
-			self.ball(
-				{ width * 0.55, width * 0.28, width * 0.25 },
-				{ pos[1], pos[2] - width * (opt.open or 0.4) * 0.25, pos[3] - width * 0.05 },
-				"FF6B7F",
-				{ name = "Tongue" }
-			)
+			self.ball({ width * 0.6, h * 0.55, width * 0.24 }, { pos[1], pos[2] - h * 0.2, pos[3] - width * 0.03 }, "FF6B7F", { name = "Tongue" })
 		end
+		if opt.teeth then
+			self.box({ width * 0.34, h * 0.32, width * 0.1 }, { pos[1], pos[2] + h * 0.3, pos[3] - width * 0.09 }, "white", { name = "Tooth" })
+		end
+	end
+	function self.cheeks(pos, size, gap, color)
+		self.pair("ball", { size, size * 0.62, size * 0.3 }, { gap / 2, pos[2], pos[3] }, color or "FF9DA8", { d = true })
 	end
 
 	return self
