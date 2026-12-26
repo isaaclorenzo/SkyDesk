@@ -72,7 +72,6 @@ local funnelEf = -1
 local funnelType = ""
 local appear = 0 -- 0 invisible, 1 completo
 local funnelParts: { { part: BasePart, tr: number } } = {}
-local dust: ParticleEmitter? = nil
 local dustPart: BasePart? = nil
 
 local function ghost(part: BasePart)
@@ -86,7 +85,7 @@ local function buildFunnel(ef: number, stormId: string)
 	funnelFolder:ClearAllChildren()
 	table.clear(funnel)
 	table.clear(funnelParts)
-	dust, dustPart = nil, nil
+	dustPart = nil
 	if ef == 0 then
 		return
 	end
@@ -146,7 +145,7 @@ local function buildFunnel(ef: number, stormId: string)
 	emitter.Rotation = NumberRange.new(0, 360)
 	emitter.Parent = base
 	base.Parent = funnelFolder
-	dust, dustPart = emitter, base
+	dustPart = base
 end
 
 ---------------------------------------------------------------- Cielo

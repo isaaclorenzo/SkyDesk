@@ -79,7 +79,7 @@ function Hud.start(openPanel: (string) -> ())
 		new("UIPadding", { PaddingTop = UDim.new(0, 6) }),
 	})
 	local badges: { [string]: TextLabel } = {}
-	for i, info in {
+	for i, info: any in {
 		{ "Gear", "🔫", "GEAR", Theme.Blue }, { "Yard", "🏡", "YARD", Theme.Green }, { "Album", "📖", "ALBUM", Theme.Purple },
 		{ "Rewards", "🎁", "GIFTS", Theme.Pink }, { "Rank", "⭐", "RANK", Theme.Orange }, { "Shop", "🛒", "SHOP", Theme.Yellow },
 	} do
@@ -247,11 +247,11 @@ function Hud.start(openPanel: (string) -> ())
 			setHeat(tug.tension)
 			heatFill.BackgroundColor3 = Theme.Yellow:Lerp(Theme.Red, tug.tension)
 			prompt.Visible = true
-			if tug.ratio < 0.3 and tug.pulling then
+			if tug.pulling and tug.ratio < (if tug.boss then 0.5 else 0.3) then
 				prompt.Text = if tug.boss then "GET MORE PLAYERS PULLING!" else "TOO HEAVY! LET GO!!"
 				prompt.TextColor3 = Theme.Red
 			elseif danger and tug.pulling then
-				prompt.Text = "RELEASE!"
+				prompt.Text = if tug.tension >= 1 then "LET GO NOW!!!" else "RELEASE!"
 				prompt.TextColor3 = Color3.fromHex("FF9BE8")
 			elseif not tug.pulling then
 				prompt.Text = if tug.tension > 0.35 then "WAIT..." else "HOLD TO PULL!"

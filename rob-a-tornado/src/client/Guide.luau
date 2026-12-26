@@ -48,9 +48,8 @@ function Guide.start()
 				if a0 then
 					a0:Destroy()
 				end
-				a0 = new("Attachment", { Position = Vector3.new(0, -2.6, 0), Parent = root })
-				-- Tumbada en el suelo
-				a0.CFrame = CFrame.new(0, -2.6, 0) * CFrame.Angles(0, 0, math.rad(90))
+				-- Girada para que la flecha quede tumbada en el suelo
+				a0 = new("Attachment", { CFrame = CFrame.new(0, -2.6, 0) * CFrame.Angles(0, 0, math.rad(90)), Parent = root })
 			end
 			a1.CFrame = CFrame.Angles(0, 0, math.rad(90))
 			target.CFrame = CFrame.new(goal.X, 0.5, goal.Z)
@@ -81,7 +80,7 @@ function Guide.start()
 		local yard = Layout.yardCFrame(p.yard)
 		if State.flying then
 			point(nil, nil, root)
-		elseif (player:GetAttribute("Carrying") or 0) > 0 and not State.tug then
+		elseif ((player:GetAttribute("Carrying") :: any) or 0) > 0 and not State.tug then
 			point(yard:PointToWorldSpace(Vector3.new(0, 0, -22)), if p.stats.pulls <= 3 then "TAKE IT TO YOUR YARD!" else nil, root)
 		elseif State.tug then
 			point(nil, if p.stats.pulls < 1 then "HOLD TO PULL IT OUT!" else nil, root)

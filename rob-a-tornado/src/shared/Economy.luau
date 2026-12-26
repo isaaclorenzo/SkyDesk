@@ -5,7 +5,7 @@ local Config = require(script.Parent.Config)
 
 local Economy = {}
 
-function Economy.itemIncome(item: { k: string, v: string?, s: number?, r: number? }): number
+function Economy.itemIncome(item: any): number
 	local def = Items.ById[item.k]
 	if not def then
 		return 0
@@ -17,12 +17,12 @@ function Economy.itemIncome(item: { k: string, v: string?, s: number?, r: number
 	return value * (1 + 0.25 * (item.r or 0))
 end
 
-function Economy.itemWeight(item: { k: string, s: number? }): number
+function Economy.itemWeight(item: any): number
 	local def = Items.ById[item.k]
 	return def.weight * Items.Sizes[item.s or 1].weight
 end
 
-function Economy.sellValue(item: { k: string, v: string?, s: number?, r: number? }): number
+function Economy.sellValue(item: any): number
 	return math.floor(Economy.itemIncome(item) * 40)
 end
 

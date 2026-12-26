@@ -36,16 +36,16 @@ local function label(model: Instance)
 		return
 	end
 	local primary = model.PrimaryPart
-	local kind = model:GetAttribute("Kind")
+	local kind: any = model:GetAttribute("Kind")
 	local def = kind and Items.ById[kind]
 	if not primary or not def then
 		return
 	end
-	local variant = model:GetAttribute("Variant")
-	local stars = model:GetAttribute("Stars") or 0
+	local variant: any = model:GetAttribute("Variant")
+	local stars: number = (model:GetAttribute("Stars") :: any) or 0
 	local gui = billboard(primary, Vector2.new(8.5, 3), (model:GetAttribute("Half") :: number) + 1.9, 70)
-	scaled(Items.displayName(kind, if variant ~= "" then variant else nil, model:GetAttribute("SizeTier")), { Size = UDim2.fromScale(1, 0.42), TextColor3 = Items.RarityColor[def.rarity], Parent = gui })
-	scaled(Format.cash(model:GetAttribute("Income")) .. "/s", { Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.34), TextColor3 = Color3.fromHex("7CFF8A"), Parent = gui })
+	scaled(Items.displayName(kind, if variant ~= "" then variant else nil, model:GetAttribute("SizeTier") :: any), { Size = UDim2.fromScale(1, 0.42), TextColor3 = Items.RarityColor[def.rarity], Parent = gui })
+	scaled(Format.cash(model:GetAttribute("Income") :: any) .. "/s", { Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.34), TextColor3 = Color3.fromHex("7CFF8A"), Parent = gui })
 	if stars > 0 then
 		scaled(string.rep("⭐", stars), { Position = UDim2.fromScale(0, 0.72), Size = UDim2.fromScale(1, 0.28), Parent = gui })
 	end
@@ -63,9 +63,9 @@ local function watchSlots(yard: Instance)
 		return
 	end
 	local function refresh()
-		local slots = yard:GetAttribute("Slots") or 0
+		local slots: number = (yard:GetAttribute("Slots") :: any) or 0
 		for _, pad in pads:GetChildren() do
-			local index = pad:GetAttribute("Slot")
+			local index: any = pad:GetAttribute("Slot")
 			if pad:IsA("BasePart") and index then
 				local open = index <= slots
 				pad.Transparency = if open then 0 else 0.75
@@ -100,8 +100,8 @@ function YardView.start()
 	end)
 
 	-- Tarro y máquina de tu parcela
-	local jarAnchor, trainerAnchor: BasePart, BasePart
-	local jarText, jarSub, trainerText, trainerSub
+	local jarAnchor: BasePart, trainerAnchor: BasePart
+	local jarText: any, jarSub: any, trainerText: any, trainerSub: any
 	local function anchor(): BasePart
 		return new("Part", { Size = Vector3.one, Transparency = 1, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Parent = Fx.folder })
 	end

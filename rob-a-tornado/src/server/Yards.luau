@@ -91,7 +91,7 @@ function Yards.refresh(session: Sessions.Session)
 	for uid, model in models do
 		if not alive[uid] then
 			model:Destroy()
-			models[uid] = nil
+			models[uid] = nil :: any
 		end
 	end
 	-- Los huecos comprados se ven; el resto quedan apagados.
@@ -125,7 +125,7 @@ function Yards.release(player: Player, index: number)
 end
 
 -- Añade un objeto a la partida. Devuelve false si no cabe.
-function Yards.add(session: Sessions.Session, item: { k: string, v: string?, s: number, r: number? }): boolean
+function Yards.add(session: Sessions.Session, item: any): boolean
 	local data = session.data
 	if #data.items >= data.slots then
 		return false
@@ -187,7 +187,7 @@ local function fuse(session: Sessions.Session, uid: any)
 		Sessions.toast(session, "You need 3 of the same to fuse", "bad")
 		return
 	end
-	table.sort(matches, function(a, b)
+	table.sort(matches, function(a: any, b: any)
 		return a.r < b.r
 	end)
 	local stars = 0
@@ -266,7 +266,7 @@ local actions = { sell = sell, fuse = fuse, launcher = buyLauncher, trainer = bu
 function Yards.start()
 	Net.on("yard", function(player: Player, action: any, arg: any)
 		local session = Sessions.get(player)
-		local fn = if type(action) == "string" then actions[action] else nil
+		local fn = if type(action) == "string" then (actions :: any)[action] :: any else nil
 		local now = os.clock()
 		if not session or not fn or now - (lastAction[player] or 0) < 0.08 then
 			return

@@ -190,7 +190,7 @@ local function hook(player: Player, itemId: any)
 	current.helpers[player] = current.helpers[player] or 0
 	session.tug = current
 	session.training = false
-	Net.all("hooked", item.id, player.UserId, if current.owner then current.owner.UserId else 0, Tug.ratio(current.state))
+	Net.all("hooked", item.id, player.UserId, if current.owner then current.owner.UserId else 0, Tug.teamRatio(current.state))
 	Sessions.funnel(session, 2, "First hook")
 end
 
@@ -256,7 +256,7 @@ function Tugs.step(dt: number)
 			for player, p in tug.state.pullers do
 				table.insert(pullers, { player.UserId, math.floor(p.tension * 100), p.pulling, Tug.gust(tug.state.time, p.seed) })
 			end
-			table.insert(packed, { id, math.floor(tug.state.progress * 1000) / 1000, pullers, math.floor(Tug.ratio(tug.state) * 100) / 100 })
+			table.insert(packed, { id, math.floor(tug.state.progress * 1000) / 1000, pullers, math.floor(Tug.teamRatio(tug.state) * 100) / 100 })
 		end
 		if #packed > 0 then
 			Net.fastAll("tugs", packed)

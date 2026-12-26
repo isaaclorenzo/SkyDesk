@@ -195,7 +195,9 @@ function Data.start(beforeSave: (Player, boolean) -> ())
 			task.wait(AUTOSAVE)
 			for player in table.clone(loaded) do
 				beforeSave(player, false)
-				task.spawn(Data.save, player)
+				task.spawn(function()
+					Data.save(player)
+				end)
 				task.wait(0.5)
 			end
 		end

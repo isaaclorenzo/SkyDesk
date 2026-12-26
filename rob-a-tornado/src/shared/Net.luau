@@ -8,10 +8,15 @@ local fast = remotes:WaitForChild("Fast") :: UnreliableRemoteEvent
 
 local Net = {}
 local handlers: { [string]: (...any) -> () } = {}
+local early: { [string]: { { any } } } = {} -- lo que llegó al cliente antes de que hubiera quien lo atendiera
 
 function Net.on(name: string, fn: (...any) -> ())
 	assert(not handlers[name], "Mensaje ya registrado: " .. name)
 	handlers[name] = fn
+	for _, args in early[name] or {} do
+		task.spawn(fn, table.unpack(args, 1, args.n :: any))
+	end
+	early[name] = nil
 end
 
 if RunService:IsServer() then
@@ -41,6 +46,9 @@ else
 		local fn = handlers[name]
 		if fn then
 			fn(...)
+		else
+			early[name] = early[name] or {}
+			table.insert(early[name], table.pack(...) :: any)
 		end
 	end
 	reliable.OnClientEvent:Connect(dispatch)

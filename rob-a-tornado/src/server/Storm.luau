@@ -203,7 +203,7 @@ local function populate()
 end
 
 -- Un objeto que alguien soltó vuelve a girar abajo, reservado un rato para él.
-function Storm.giveBack(item: { k: string, v: string?, s: number }, userId: number)
+function Storm.giveBack(item: any, userId: number)
 	if Storm.ef == 0 then
 		return
 	end
@@ -217,7 +217,7 @@ local function lightning(now: number)
 		return
 	end
 	nextZap = now + rng:NextNumber(12, 20)
-	local pool = {}
+	local pool: { StormItem } = {}
 	for _, item in items do
 		if not item.v and not item.tug and not item.boss and not item.rescue and not item.ground then
 			table.insert(pool, item)
@@ -302,7 +302,7 @@ local function rescues(now: number, t: number)
 		pendingLift = nil
 		local session = lift.session
 		if Sessions.get(session.player) == session then
-			local pool = {}
+			local pool: { any } = {}
 			for _, item in session.data.items do
 				if item.r < Items.MaxStars then
 					table.insert(pool, item)
@@ -345,7 +345,7 @@ local function bigOne(now: number, t: number)
 		end
 		local item = Storm.spawn({
 			k = BIG_ONES[rng:NextInteger(1, #BIG_ONES)], v = Storms.Types[Storm.type].variant, s = 1, band = 3, h = 82,
-			weight = math.max(10, total * 0.8), boss = true, rescue = nil,
+			weight = math.max(10, total * 0.5), boss = true, rescue = nil,
 		})
 		Storm.bigOne = { id = item.id, ends = now + Storms.BigOneLength }
 		Net.all("bigone", item.id, now + Storms.BigOneLength)
@@ -433,7 +433,7 @@ local function pickup(now: number)
 end
 
 -- Aviso de captura: al jugador siempre; a todo el servidor si es algo especial.
-function Storm.celebrate(session: Sessions.Session, item: { k: string, v: string?, s: number })
+function Storm.celebrate(session: Sessions.Session, item: any)
 	local def = Items.ById[item.k]
 	local isNew = Sessions.discover(session, item)
 	Net.to(session.player, "caught", { k = item.k, v = item.v, s = item.s, isNew = isNew, income = Economy.itemIncome(item) * Sessions.mult(session) })

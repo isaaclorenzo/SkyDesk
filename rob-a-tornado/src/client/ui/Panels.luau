@@ -117,7 +117,7 @@ function builders.Yard(p)
 		copies[key(item)] = (copies[key(item)] or 0) + 1
 	end
 	local sorted = table.clone(p.items)
-	table.sort(sorted, function(a, b)
+	table.sort(sorted, function(a: any, b: any)
 		local ia, ib = Economy.itemIncome(a), Economy.itemIncome(b)
 		return if ia == ib then a.uid < b.uid else ia > ib
 	end)
@@ -273,7 +273,7 @@ function builders.Rank(p)
 		p.rank + 1, 1 + 0.5 * (p.rank + 1), Format.short(Gear.startPower(p.rank + 1)), keep
 	), 21, { Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -36, 1, -20), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = info }, 0)
 	heading(3, "You need")
-	for i, row in {
+	for i, row: any in {
 		{ p.launcher >= need, Gear.Launchers[need].name },
 		{ p.cash >= cost, Format.cash(cost) .. " cash" },
 	} do

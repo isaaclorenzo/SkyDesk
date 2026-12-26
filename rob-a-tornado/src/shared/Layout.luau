@@ -31,7 +31,7 @@ end
 
 -- Punto delante de la parcela donde se planta el tornado durante un rescate.
 function Layout.rescuePoint(index: number): Vector3
-	return Layout.yardCFrame(index):PointToWorldSpace(Vector3.new(0, 0, -62))
+	return (Layout.yardCFrame(index) * CFrame.new(0, 0, -62)).Position
 end
 
 -- Los jugadores nuevos aparecen ya en el campo, frente al tornado.

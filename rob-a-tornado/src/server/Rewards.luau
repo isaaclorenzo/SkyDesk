@@ -78,7 +78,7 @@ function claims.code(session, text)
 	if type(text) ~= "string" or #text > 30 then
 		return
 	end
-	local id = string.upper(string.gsub(text, "%s", ""))
+	local id = string.upper((string.gsub(text, "%s", "")))
 	local code = (Config.Codes :: { [string]: any })[id]
 	if not code then
 		Sessions.toast(session, "That code doesn't exist", "bad")
@@ -146,7 +146,7 @@ function Rewards.referral(session: Sessions.Session)
 	local ok, joinData = pcall(function()
 		return session.player:GetJoinData()
 	end)
-	local inviterId = ok and joinData and joinData.ReferredByPlayerId
+	local inviterId = ok and joinData and (joinData :: any).ReferredByPlayerId
 	if not inviterId or inviterId == 0 or inviterId == session.player.UserId or session.data.flags.referred or session.data.stats.pulls > 0 then
 		return
 	end

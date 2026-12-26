@@ -4,17 +4,22 @@ local load = require("./load")
 local Items, Tug, Gear, Economy, Storms, Math, F = load("Items"), load("Tug"), load("Gear"), load("Economy"), load("Storms"), load("StormMath"), load("Format")
 
 print("== Tirón: segundos hasta conseguirlo según fuerza/peso ==")
--- jugador torpe: siempre tira; normal: suelta al 82%; bueno: reacciona a las ráfagas
-local function play(ratio, grip, releaseAt, resumeAt)
-	local wins, total, n = 0, 0, 60
+-- Reflejos + red = "delay" segundos de retraso. torpe: siempre tira; niño: 0.6 s; normal: 0.4 s; bueno: 0.3 s apurando
+local function play(ratio, releaseAt, resumeAt, delay)
+	local wins, total, n = 0, 0, 80
 	for i = 1, n do
 		local s = Tug.new(100)
-		Tug.join(s, "p", ratio * 100, grip, false, i * 0.37)
-		local over
+		Tug.join(s, "p", ratio * 100, 0, false, i * 0.37)
+		local over, changeAt, want
 		while not over and s.time < 60 do
 			local p = s.pullers.p
-			if p.pulling and p.tension > releaseAt then Tug.setPulling(s, "p", false)
-			elseif not p.pulling and p.tension < resumeAt then Tug.setPulling(s, "p", true) end
+			if not changeAt then
+				if p.pulling and p.tension > releaseAt then changeAt, want = s.time + delay, false
+				elseif not p.pulling and p.tension < resumeAt then changeAt, want = s.time + delay, true end
+			elseif s.time >= changeAt then
+				Tug.setPulling(s, "p", want)
+				changeAt = nil
+			end
 			for _, e in Tug.step(s, 1 / 20) do over = e.kind end
 		end
 		if over == "done" then wins += 1; total += s.time end
@@ -22,7 +27,7 @@ local function play(ratio, grip, releaseAt, resumeAt)
 	return string.format("%3d%% %5.1fs", wins / n * 100, wins > 0 and total / wins or 0)
 end
 for _, r in { 0.25, 0.4, 0.6, 0.8, 1, 1.5, 2, 3, 5 } do
-	print(string.format("x%-4s torpe %s | normal %s | bueno %s", r, play(r, 0, 9, 0), play(r, 0, 0.8, 0.25), play(r, 0, 0.93, 0.35)))
+	print(string.format("x%-4s torpe %s | niño %s | normal %s | bueno %s", r, play(r, 9, 0, 0), play(r, 0.6, 0.35, 0.6), play(r, 0.7, 0.35, 0.4), play(r, 0.8, 0.4, 0.3)))
 end
 
 print("== Progreso (1 jugador, sin compras, sin eventos) ==")

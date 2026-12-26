@@ -41,7 +41,7 @@ function Popups.toast(message: string, style: string?)
 		end
 	end
 	if #labels > 4 then
-		table.sort(labels, function(a, b)
+		table.sort(labels, function(a: any, b: any)
 			return a.LayoutOrder < b.LayoutOrder
 		end)
 		labels[1]:Destroy()
