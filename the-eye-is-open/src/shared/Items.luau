@@ -113,12 +113,54 @@ Items.Sizes = {
 -- Variantes que dejan las tormentas especiales y los rayos.
 export type VariantDef = { id: string, name: string, mult: number, color: Color3, material: string, blend: number }
 Items.Variants = {
-	Golden = { id = "Golden", name = "Golden", mult = 2, color = Color3.fromHex("FFC21A"), material = "SmoothPlastic", blend = 0.85 },
-	Frozen = { id = "Frozen", name = "Frozen", mult = 2, color = Color3.fromHex("A5E8FF"), material = "Ice", blend = 0.65 },
-	Molten = { id = "Molten", name = "Molten", mult = 2, color = Color3.fromHex("FF5A1F"), material = "SmoothPlastic", blend = 0.65 },
-	Charged = { id = "Charged", name = "Charged", mult = 3, color = Color3.fromHex("FFF45C"), material = "Neon", blend = 0.55 },
-	Candy = { id = "Candy", name = "Candy", mult = 3, color = Color3.fromHex("FF8AD0"), material = "SmoothPlastic", blend = 0.6 },
-	Cosmic = { id = "Cosmic", name = "Cosmic", mult = 6, color = Color3.fromHex("6A3DFF"), material = "Neon", blend = 0.6 },
+	Golden = {
+		id = "Golden",
+		name = "Golden",
+		mult = 2,
+		color = Color3.fromHex("FFC21A"),
+		material = "SmoothPlastic",
+		blend = 0.85,
+	},
+	Frozen = {
+		id = "Frozen",
+		name = "Frozen",
+		mult = 2,
+		color = Color3.fromHex("A5E8FF"),
+		material = "Ice",
+		blend = 0.65,
+	},
+	Molten = {
+		id = "Molten",
+		name = "Molten",
+		mult = 2,
+		color = Color3.fromHex("FF5A1F"),
+		material = "SmoothPlastic",
+		blend = 0.65,
+	},
+	Charged = {
+		id = "Charged",
+		name = "Charged",
+		mult = 3,
+		color = Color3.fromHex("FFF45C"),
+		material = "Neon",
+		blend = 0.55,
+	},
+	Candy = {
+		id = "Candy",
+		name = "Candy",
+		mult = 3,
+		color = Color3.fromHex("FF8AD0"),
+		material = "SmoothPlastic",
+		blend = 0.6,
+	},
+	Cosmic = {
+		id = "Cosmic",
+		name = "Cosmic",
+		mult = 6,
+		color = Color3.fromHex("6A3DFF"),
+		material = "Neon",
+		blend = 0.6,
+	},
 } :: { [string]: VariantDef }
 Items.VariantOrder = { "Golden", "Frozen", "Molten", "Charged", "Candy", "Cosmic" }
 

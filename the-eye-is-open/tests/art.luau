@@ -29,9 +29,60 @@ local function scene(name, view, fov, cam, fill)
 	s.cam = { (O * cam):GetComponents() }
 	s.parts, s.beams = table.clone(base.parts), {}
 	local api = {}
-	function api.item(kind, variant, cf, size)
+	s.lights = {}
+	for _, l in base.lights do table.insert(s.lights, l) end
+	-- Quita el maíz y las vallas que taparían la foto
+	function api.clear(p, radius)
+		p = O * p
+		local kept = {}
+		for _, part in s.parts do
+			local dx, dz = part.cf[1] - p.X, part.cf[3] - p.Z
+			if part.cf[2] < 0.6 or dx * dx + dz * dz > radius * radius then table.insert(kept, part) end
+		end
+		s.parts = kept
+	end
+	function api.light(p, color, brightness, range)
+		p = O * p
+		local col = C3.fromHex(color)
+		table.insert(s.lights, { p = { p.X, p.Y, p.Z }, d = { 0, -1, 0 }, c = { col.R, col.G, col.B }, b = brightness, r = range, a = 0 })
+	end
+	local function ball(cf, size, color, neon)
+		local col = C3.fromHex(color)
+		table.insert(s.parts, { shape = "Sphere", size = size, cf = { (O * cf):GetComponents() }, color = { col.R, col.G, col.B }, tr = 0, neon = neon })
+	end
+	-- Igual que EyeView con el ojo abierto del todo
+	function api.eye(face, size, gx, gy)
+		local pupil, offset = size * 0.42, CF.new(gx * size, gy * size, -1.6)
+		ball(face, { size * 1.18, size * 0.74, 9 }, "07070D", false)
+		ball(face * CF.new(0, 0, -1), { size, size * 0.56, 10 }, "F2E3B8", true)
+		ball(face * offset * CF.new(0, 0, -3.2), { pupil * 1.12, pupil * 1.12, 7 }, "7A1408", true)
+		ball(face * offset * CF.new(0, 0, -3.7), { pupil, pupil, 7 }, "FF4A1C", true)
+		ball(face * offset * CF.new(0, 0, -4.3), { pupil * 0.24, pupil * 0.92, 7 }, "050508", false)
+		ball(face * offset * CF.new(-pupil * 0.26, pupil * 0.24, -6.4), { 5, 5, 3 }, "FFFFFF", true)
+	end
+	function api.crow(cf, scale)
+		local m = E.service("ReplicatedStorage"):FindFirstChild("Monsters"):FindFirstChild("Scarecrow"):Clone()
+		ItemVisual.glow(m, C3.fromHex("FF9A2E"))
+		local low, first = math.huge, #s.parts + 1
+		Snapshot.model(m, s.parts, CF.new())
+		for i = first, #s.parts do low = math.min(low, s.parts[i].cf[2] - s.parts[i].size[2] / 2) end
+		for i = first, #s.parts do
+			local p = table.clone(s.parts[i])
+			local at = CF.new(table.unpack(p.cf))
+			local pos = at.Position
+			p.size = { p.size[1] * scale, p.size[2] * scale, p.size[3] * scale }
+			p.cf = { (O * cf * (CF.new(pos.X * scale, (pos.Y - low) * scale, pos.Z * scale) * (at - pos))):GetComponents() }
+			s.parts[i] = p
+		end
+	end
+	function api.item(kind, variant, cf, size, mood)
 		local m = ItemVisual.create(kind, variant, 1, 1000, size)
-		local list = {}
+		if mood == "mimic" then
+			ItemVisual.hollow(m, C3.fromHex("FF2B2B"), C3.fromHex("0B0A10"))
+			ItemVisual.jaws(m, C3.fromHex("FF5A1C"))
+		elseif mood == "glow" then
+			ItemVisual.glow(m, C3.fromHex("FFE58A"))
+		end
 		Snapshot.model(m, s.parts, O * cf)
 	end
 	function api.launcher(kind, cf)
@@ -71,6 +122,12 @@ local function scene(name, view, fov, cam, fill)
 		if pose == "fly" then
 			limb(1.35, 0.8, 0.5, 2.3, skin) limb(-1.35, 0.8, -0.4, -2.2, skin)
 			limb(0.5, -1, -0.9, 0.5, legs, "F2F2F2") limb(-0.5, -1, 0.9, -0.5, legs, "F2F2F2")
+		elseif pose == "lantern" then
+			-- Una mano con el farol en alto; el cuerpo, encogido
+			limb(1.4, 0.75, 1.75, 0.15, skin) limb(-1.35, 0.8, 0.35, -0.1, skin)
+			limb(0.52, -1, 0.1, 0, legs, "F2F2F2") limb(-0.52, -1, -0.1, 0, legs, "F2F2F2")
+			add({ 0.95, 1.2, 0.95 }, CF.new(1.7, -0.1, -2.3), "FFD27A") s.parts[#s.parts].neon = true
+			for _, y in { 0.6, -0.8 } do add({ 1.2, 0.22, 1.2 }, CF.new(1.7, y, -2.3), "3A2A1E") end
 		elseif pose == "carry" then
 			limb(1.5, 0.85, math.pi, -0.12, skin) limb(-1.5, 0.85, math.pi, 0.12, skin)
 			limb(0.5, -1, 0.75, 0, legs, "F2F2F2") limb(-0.5, -1, -0.75, 0, legs, "F2F2F2")
@@ -90,49 +147,43 @@ local function flock(api, list)
 		local a = i * 2.399
 		local r = StormMath.funnelRadius(it[3], 4) + 9
 		local p = V(math.cos(a) * r, it[3], math.sin(a) * r) + StormMath.sway(Storm.now(), it[3])
-		api.item(it[1], it[2], CF.new(p) * CF.Angles(math.sin(i * 3) * 0.5, i * 1.7, math.cos(i * 5) * 0.5), it[4])
+		api.item(it[1], it[2], CF.new(p) * CF.Angles(math.sin(i * 3) * 0.5, i * 1.7, math.cos(i * 5) * 0.5), it[4], "glow")
 	end
 end
 local crowd = {
-	{ "Toilet", nil, 34, 13 }, { "Bus", nil, 95, 28 }, { "Chicken", nil, 48, 13 }, { "IceCreamTruck", nil, 120, 26 }, { "Shark", nil, 74, 24 },
-	{ "HotDog", nil, 58, 18 }, { "UFO", nil, 140, 30 }, { "Rex", "Golden", 108, 30 }, { "Piano", nil, 82, 18 }, { "Duck", nil, 24, 11 },
+	{ "Toilet", nil, 34, 13 }, { "Bus", nil, 105, 28 }, { "Chicken", nil, 40, 13 }, { "Shark", nil, 48, 20 },
+	{ "HotDog", nil, 30, 14 }, { "Rex", nil, 112, 30 }, { "Piano", nil, 26, 16 }, { "Duck", nil, 24, 11 },
 }
 
--- 1. El gancho: chico echado atrás, cuerda tensa, vaca gigante, tornado detrás.
-scene("miniatura1", { 1920, 1080 }, 50, look(V(-30, 5, -124), V(-3, 20, 0)), function(api)
-	local me = V(-34, 4.4, -110)
-	local cow = V(6, 22.5, -70)
-	local flat = V(cow.X, me.Y, cow.Z)
-	api.avatar(look(me, flat) * CF.Angles(rad(24), 0, 0), HERO[1], HERO[2], "pull", HERO[4], nil, rad(75))
-	api.item("Cow", nil, look(cow, V(-34, 20, -124)) * CF.Angles(rad(-4), rad(-14), rad(-12)), 33)
-	api.rope(me + V(1.6, 1.4, 1.6), cow + V(-8, -5, -7), 0.5, "FFE14D")
+-- 1. El Ojo abierto y alguien muy pequeño que no se atreve a moverse.
+scene("miniatura1", { 1920, 1080 }, 58, look(V(0, 5, -134), V(0, 28, -50)), function(api)
+	api.clear(V(0, 0, -128), 34)
+	api.eye(look(V(3, 47, -52), V(-2, 5, -134)), 92, -0.05, -0.01)
+	api.avatar(look(V(-8, 3.8, -119), V(0, 3.8, -134)), HERO[1], HERO[2], "lantern", HERO[4], nil, rad(18))
 	flock(api, crowd)
+	api.light(V(-5, 6, -126), "FFC46B", 0.22, 18)
+	api.light(V(0, 36, -80), "FF5A2A", 2.4, 110)
 end)
--- 2. THE BIG ONE: todos tirando del pato.
-scene("miniatura2", { 1920, 1080 }, 56, look(V(0, 6, -142), V(0, 37, 0)), function(api)
-	local duck = V(0, 40, -52)
-	api.item("Duck", nil, look(duck, V(0, 26, -142)) * CF.Angles(0, rad(10), rad(-6)), 50)
-	local team = { { -30, -106, "FF4D6D", "F2B98A", "6B3A1E" }, { -20, -116, "2F8CFF", "8D5A3B", "1E1A18" }, { -8, -124, "37C95B", "FFD0A6", "E8A33D" }, { 8, -124, "FF8A2A", "C98A5B", "2E1C14" }, { 20, -116, "8F56F0", "F2B98A", "C2472C" }, { 30, -106, "FFD23F", "8D5A3B", "1E1A18" } }
-	for i, m in team do
-		local p = V(m[1], 4.2, m[2])
-		local side = if m[1] < 0 then 1 else -1
-		api.avatar(look(p, V(duck.X, 4.2, duck.Z)) * CF.Angles(rad(22), 0, 0), m[4], m[3], "pull", m[5], nil, side * rad(130))
-		api.rope(p + V(0, 1.4, 1.4), duck + V(m[1] * 0.45, -14, -14), 0.4, if i % 2 == 0 then "FFFFFF" else "FFE14D")
-	end
-	api.avatar(CF.new(-26, 37, -98) * CF.Angles(rad(20), rad(-15), rad(40)), "FFD0A6", "FF7AC8", "fly", "8A4B22")
-	flock(api, crowd)
+-- 2. Detrás de ti.
+scene("miniatura2", { 1920, 1080 }, 52, look(V(0, 6, -132), V(1, 9.5, -108)), function(api)
+	api.clear(V(0, 0, -128), 13)
+	api.crow(look(V(5.5, 0, -112), V(1, 0, -132)) * CF.Angles(0, 0, rad(-7)), 1.5)
+	api.avatar(look(V(-4.2, 4.2, -122.5), V(-1, 4.2, -132)), HERO[1], HERO[2], "lantern", HERO[4], nil, rad(-22))
+	api.light(V(-3, 6, -128), "FFC46B", 0.17, 14)
+	api.light(V(6, 8, -120), "FF9A4A", 0.42, 22)
 end)
--- 3. El tornado te lleva a ti.
-scene("miniatura3", { 1920, 1080 }, 56, look(V(-10, 40, -118), V(0, 46, 0)), function(api)
-	api.avatar(look(V(-15, 39.8, -106), V(-10, 41, -118)) * CF.Angles(rad(-14), rad(10), rad(-24)), HERO[1], HERO[2], "fly", HERO[4])
-	api.item("Cow", nil, look(V(16, 55, -74), V(-10, 40, -118)) * CF.Angles(rad(8), rad(20), rad(-24)), 25)
-	api.item("Toilet", nil, look(V(11, 31, -86), V(-10, 40, -118)) * CF.Angles(rad(-15), rad(-20), rad(28)), 13)
-	api.item("Duck", nil, look(V(-42, 60, -62), V(-10, 40, -118)) * CF.Angles(0, rad(15), rad(18)), 17)
-	flock(api, crowd)
+-- 3. Eso que llevas a casa no es una vaca.
+scene("miniatura3", { 1920, 1080 }, 54, look(V(1, 8.6, -136), V(1, 9.6, -110)), function(api)
+	api.clear(V(0, 0, -128), 24)
+	api.avatar(look(V(-1.5, 4, -119.5), V(0, 4, -134)), HERO[1], HERO[2], "carry", HERO[4], nil)
+	api.item("Cow", nil, look(V(-1.5, 11.6, -118), V(1, 9.5, -136)) * CF.Angles(0, rad(-16), rad(5)), 11, "mimic")
+	api.light(V(-1, 6, -129), "FFC46B", 0.4, 20)
+	api.light(V(3, 13, -130), "FF5A4A", 0.6, 24)
 end)
--- Icono: la vaca llena el cuadro.
-scene("icono", { 1024, 1024 }, 44, look(V(0, 26, -104), V(0, 37, 0)), function(api)
-	api.item("Cow", nil, look(V(-2.5, 26, -64), V(0, 27, -104)) * CF.Angles(rad(-4), rad(-18), rad(12)), 31)
-	api.rope(V(24, 8, -98), V(3, 23, -72), 0.9, "FFE14D")
-	flock(api, { { "Toilet", nil, 60, 14 }, { "Duck", nil, 72, 16 }, { "Bus", nil, 95, 26 }, { "Shark", nil, 84, 20 } })
+-- Icono: el Ojo llena el cuadro.
+scene("icono", { 1024, 1024 }, 44, look(V(0, 6, -132), V(0, 29, -50)), function(api)
+	api.clear(V(0, 0, -128), 40)
+	api.eye(look(V(0, 34, -50), V(0, 6, -132)), 66, 0, 0)
+	api.avatar(look(V(0, 5.6, -115), V(0, 5.6, -40)), HERO[1], HERO[2], "lantern", HERO[4])
+	api.light(V(0, 14, -104), "FF7A3A", 0.7, 40)
 end)

@@ -18,8 +18,22 @@ local State = require(script.Parent.Parent.State)
 local Panels = {}
 local new, text = Theme.new, Theme.text
 
-local COLORS = { Gear = Theme.Blue, Yard = Theme.Green, Album = Theme.Purple, Rewards = Theme.Pink, Rank = Theme.Orange, Shop = Theme.Yellow } :: { [string]: Color3 }
-local TITLES = { Gear = "🛠️ GEAR", Yard = "🏡 MY YARD", Album = "📖 STORM ALBUM", Rewards = "🎁 REWARDS", Rank = "⭐ STORM RANK", Shop = "🛒 SHOP" } :: { [string]: string }
+local COLORS = {
+	Gear = Theme.Blue,
+	Yard = Theme.Green,
+	Album = Theme.Purple,
+	Rewards = Theme.Pink,
+	Rank = Theme.Orange,
+	Shop = Theme.Yellow,
+} :: { [string]: Color3 }
+local TITLES = {
+	Gear = "🛠️ GEAR",
+	Yard = "🏡 MY YARD",
+	Album = "📖 STORM ALBUM",
+	Rewards = "🎁 REWARDS",
+	Rank = "⭐ STORM RANK",
+	Shop = "🛒 SHOP",
+} :: { [string]: string }
 
 local root: Frame
 local window: Frame
@@ -31,7 +45,11 @@ local upcomingEvent: any = nil
 local live: { () -> () } = {} -- se ejecutan cada medio segundo con la ventana abierta
 
 local function card(order: number, height: number, props: any?): Frame
-	local frame = new("Frame", { BackgroundColor3 = Theme.Card, Size = UDim2.new(1, -8, 0, height), LayoutOrder = order, Parent = body }, { Theme.corner(14), Theme.stroke(Color3.fromHex("C7D3E8"), 2) })
+	local frame = new(
+		"Frame",
+		{ BackgroundColor3 = Theme.Card, Size = UDim2.new(1, -8, 0, height), LayoutOrder = order, Parent = body },
+		{ Theme.corner(14), Theme.stroke(Color3.fromHex("C7D3E8"), 2) }
+	)
 	for key, value in props or {} do
 		frame[key] = value
 	end
@@ -39,16 +57,51 @@ local function card(order: number, height: number, props: any?): Frame
 end
 
 local function heading(order: number, label: string)
-	text(label, 22, { LayoutOrder = order, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, -8, 0, 30), Parent = body }, 0)
+	text(
+		label,
+		22,
+		{
+			LayoutOrder = order,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -8, 0, 30),
+			Parent = body,
+		},
+		0
+	)
 end
 
-local function buyRow(order: number, icon: string, name: string, desc: string, price: string, affordable: boolean, onBuy: (() -> ())?)
+local function buyRow(
+	order: number,
+	icon: string,
+	name: string,
+	desc: string,
+	price: string,
+	affordable: boolean,
+	onBuy: (() -> ())?
+)
 	local frame = card(order, 84)
 	text(icon, 42, { Size = UDim2.fromOffset(74, 84), Parent = frame }, 0)
-	text(name, 23, { Position = UDim2.fromOffset(78, 12), Size = UDim2.new(1, -260, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, Parent = frame }, 0)
-	text(desc, 17, { Position = UDim2.fromOffset(78, 42), Size = UDim2.new(1, -260, 0, 32), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, TextColor3 = Color3.fromHex("5F6F92"), Parent = frame }, 0)
+	text(name, 23, {
+		Position = UDim2.fromOffset(78, 12),
+		Size = UDim2.new(1, -260, 0, 28),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = frame,
+	}, 0)
+	text(desc, 17, {
+		Position = UDim2.fromOffset(78, 42),
+		Size = UDim2.new(1, -260, 0, 32),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextWrapped = true,
+		TextColor3 = Color3.fromHex("5F6F92"),
+		Parent = frame,
+	}, 0)
 	Theme.button(price, if affordable then Theme.Green else Theme.Grey, {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(158, 52), TextSize = 22, Parent = frame,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.fromOffset(158, 52),
+		TextSize = 22,
+		Parent = frame,
 	}, function()
 		if onBuy then
 			onBuy()
@@ -62,9 +115,17 @@ function builders.Gear(p)
 	local gear, nextGear = Gear.Launchers[p.launcher], Gear.Launchers[p.launcher + 1]
 	heading(1, "Launcher: reach higher, find rarer things")
 	if nextGear then
-		buyRow(2, "🎣", nextGear.name, string.format("Reach %d → %d", gear.range, nextGear.range), Format.cash(nextGear.cost), p.cash >= nextGear.cost, function()
-			Net.toServer("yard", "launcher")
-		end)
+		buyRow(
+			2,
+			"🎣",
+			nextGear.name,
+			string.format("Reach %d → %d", gear.range, nextGear.range),
+			Format.cash(nextGear.cost),
+			p.cash >= nextGear.cost,
+			function()
+				Net.toServer("yard", "launcher")
+			end
+		)
 	else
 		buyRow(2, "🎣", gear.name, "The best launcher in the world!", "MAX", false, nil)
 	end
@@ -72,34 +133,75 @@ function builders.Gear(p)
 	local trainer, nextTrainer = Gear.Trainers[p.trainer], Gear.Trainers[p.trainer + 1]
 	local boost = 1 + 0.5 * p.rank
 	if nextTrainer then
-		buyRow(4, "💪", "Tug-O-Matic Lv." .. (p.trainer + 1), string.format("+%s → +%s power per second", Format.short(trainer.gain * boost), Format.short(nextTrainer.gain * boost)), Format.cash(nextTrainer.cost), p.cash >= nextTrainer.cost, function()
-			Net.toServer("yard", "trainer")
-		end)
+		buyRow(
+			4,
+			"💪",
+			"Tug-O-Matic Lv." .. (p.trainer + 1),
+			string.format(
+				"+%s → +%s power per second",
+				Format.short(trainer.gain * boost),
+				Format.short(nextTrainer.gain * boost)
+			),
+			Format.cash(nextTrainer.cost),
+			p.cash >= nextTrainer.cost,
+			function()
+				Net.toServer("yard", "trainer")
+			end
+		)
 	else
 		buyRow(4, "💪", "Tug-O-Matic Lv." .. p.trainer, "Maximum gains!", "MAX", false, nil)
 	end
 	heading(5, "Yard: more room, more money")
 	if p.slots < Config.MaxSlots then
 		local cost = Gear.slotCost(p.slots, Config.StartSlots)
-		buyRow(6, "🏡", "Extra Slot", string.format("%d → %d things on display", p.slots, p.slots + 1), Format.cash(cost), p.cash >= cost, function()
-			Net.toServer("yard", "slot")
-		end)
+		buyRow(
+			6,
+			"🏡",
+			"Extra Slot",
+			string.format("%d → %d things on display", p.slots, p.slots + 1),
+			Format.cash(cost),
+			p.cash >= cost,
+			function()
+				Net.toServer("yard", "slot")
+			end
+		)
 	else
 		buyRow(6, "🏡", "Extra Slot", "Your yard is full size!", "MAX", false, nil)
 	end
 	heading(7, "All launchers")
 	for i, launcher in Gear.Launchers do
 		local owned = i <= p.launcher
-		local row = card(7 + i, 40, { BackgroundColor3 = if i == p.launcher then Color3.fromHex("DDF7E3") else Theme.Card })
-		text((if owned then "✅ " else "🔒 ") .. launcher.name, 18, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.6, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, Parent = row }, 0)
-		text("Reach " .. launcher.range .. (if owned then "" else "   " .. Format.cash(launcher.cost)), 17, { Position = UDim2.new(0.5, -14, 0, 0), Size = UDim2.new(0.5, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromHex("5F6F92"), Parent = row }, 0)
+		local row =
+			card(7 + i, 40, { BackgroundColor3 = if i == p.launcher then Color3.fromHex("DDF7E3") else Theme.Card })
+		text((if owned then "✅ " else "🔒 ") .. launcher.name, 18, {
+			Position = UDim2.fromOffset(14, 0),
+			Size = UDim2.new(0.6, 0, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = row,
+		}, 0)
+		text("Reach " .. launcher.range .. (if owned then "" else "   " .. Format.cash(launcher.cost)), 17, {
+			Position = UDim2.new(0.5, -14, 0, 0),
+			Size = UDim2.new(0.5, 0, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextColor3 = Color3.fromHex("5F6F92"),
+			Parent = row,
+		}, 0)
 	end
 end
 
 local function gridHolder(order: number, cellX: number, cellY: number, count: number, columns: number): Frame
 	local rows = math.ceil(count / columns)
-	return new("Frame", { BackgroundTransparency = 1, LayoutOrder = order, Size = UDim2.new(1, -8, 0, rows * (cellY + 10)), Parent = body }, {
-		new("UIGridLayout", { CellSize = UDim2.fromOffset(cellX, cellY), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+	return new("Frame", {
+		BackgroundTransparency = 1,
+		LayoutOrder = order,
+		Size = UDim2.new(1, -8, 0, rows * (cellY + 10)),
+		Parent = body,
+	}, {
+		new("UIGridLayout", {
+			CellSize = UDim2.fromOffset(cellX, cellY),
+			CellPadding = UDim2.fromOffset(10, 10),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
 	})
 end
 
@@ -125,15 +227,44 @@ function builders.Yard(p)
 	for i, item in sorted do
 		local def = Items.ById[item.k]
 		local color = Items.RarityColor[def.rarity]
-		local cell = new("Frame", { BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.55), LayoutOrder = i, Parent = holder }, { Theme.corner(14), Theme.stroke(color, 3) })
-		Theme.portrait(item.k, item.v, item.s, { Size = UDim2.new(1, -20, 0, 92), Position = UDim2.fromOffset(10, 6), Parent = cell })
-		text(Items.displayName(item.k, item.v, item.s), 17, { Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 36), TextWrapped = true, Parent = cell }, 0)
-		text((if item.r > 0 then string.rep("⭐", item.r) .. " " else "") .. Format.cash(Economy.itemIncome(item) * p.mult) .. "/s", 17, { Position = UDim2.fromOffset(4, 136), Size = UDim2.new(1, -8, 0, 22), TextColor3 = Color3.fromHex("1E8F43"), Parent = cell }, 0)
+		local cell = new(
+			"Frame",
+			{ BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.55), LayoutOrder = i, Parent = holder },
+			{ Theme.corner(14), Theme.stroke(color, 3) }
+		)
+		Theme.portrait(
+			item.k,
+			item.v,
+			item.s,
+			{ Size = UDim2.new(1, -20, 0, 92), Position = UDim2.fromOffset(10, 6), Parent = cell }
+		)
+		text(
+			Items.displayName(item.k, item.v, item.s),
+			17,
+			{ Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 36), TextWrapped = true, Parent = cell },
+			0
+		)
+		text(
+			(if item.r > 0 then string.rep("⭐", item.r) .. " " else "")
+				.. Format.cash(Economy.itemIncome(item) * p.mult)
+				.. "/s",
+			17,
+			{
+				Position = UDim2.fromOffset(4, 136),
+				Size = UDim2.new(1, -8, 0, 22),
+				TextColor3 = Color3.fromHex("1E8F43"),
+				Parent = cell,
+			},
+			0
+		)
 		local canFuse = copies[key(item)] >= 3 and item.s < #Items.Sizes
 		local armed = false
 		local sellButton: TextButton
 		sellButton = Theme.button("SELL " .. Format.cash(Economy.sellValue(item) * p.mult), Theme.Red, {
-			Position = UDim2.fromOffset(8, 162), Size = UDim2.new(1, -16, 0, 28), TextSize = 15, Parent = cell,
+			Position = UDim2.fromOffset(8, 162),
+			Size = UDim2.new(1, -16, 0, 28),
+			TextSize = 15,
+			Parent = cell,
 		}, function()
 			-- Doble pulsación para no vender por accidente.
 			if armed then
@@ -149,13 +280,21 @@ function builders.Yard(p)
 				end)
 			end
 		end)
-		Theme.button(if canFuse then "FUSE x3!" else string.format("FUSE %d/3", math.min(3, copies[key(item)])), if canFuse then Theme.Purple else Theme.Grey, {
-			Position = UDim2.fromOffset(8, 196), Size = UDim2.new(1, -16, 0, 28), TextSize = 15, Parent = cell,
-		}, function()
-			if canFuse then
-				Net.toServer("yard", "fuse", item.uid)
+		Theme.button(
+			if canFuse then "FUSE x3!" else string.format("FUSE %d/3", math.min(3, copies[key(item)])),
+			if canFuse then Theme.Purple else Theme.Grey,
+			{
+				Position = UDim2.fromOffset(8, 196),
+				Size = UDim2.new(1, -16, 0, 28),
+				TextSize = 15,
+				Parent = cell,
+			},
+			function()
+				if canFuse then
+					Net.toServer("yard", "fuse", item.uid)
+				end
 			end
-		end)
+		)
 	end
 end
 
@@ -164,20 +303,56 @@ function builders.Album(p)
 	for _ in p.index do
 		found += 1
 	end
-	heading(1, string.format("Found %d   •   Bonus +%d%% cash (every 5 finds: +4%%)", found, math.floor(Economy.indexBonus(found) * 100 + 0.5)))
+	heading(
+		1,
+		string.format(
+			"Found %d   •   Bonus +%d%% cash (every 5 finds: +4%%)",
+			found,
+			math.floor(Economy.indexBonus(found) * 100 + 0.5)
+		)
+	)
 	local holder = gridHolder(2, 126, 168, #Items.List, 5)
 	for i, def in Items.List do
 		local known = p.index[def.id] == true
 		local color = Items.RarityColor[def.rarity]
-		local cell = new("Frame", { BackgroundColor3 = if known then color:Lerp(Color3.new(1, 1, 1), 0.55) else Color3.fromHex("D3DBEA"), LayoutOrder = i, Parent = holder }, { Theme.corner(12), Theme.stroke(color, 3) })
-		Theme.portrait(def.id, nil, 1, { Size = UDim2.new(1, -16, 0, 86), Position = UDim2.fromOffset(8, 4), Parent = cell }, not known)
-		text(if known then def.name else "???", 16, { Position = UDim2.fromOffset(4, 90), Size = UDim2.new(1, -8, 0, 22), Parent = cell }, 0)
-		text(def.rarity, 14, { Position = UDim2.fromOffset(4, 111), Size = UDim2.new(1, -8, 0, 18), TextColor3 = color:Lerp(Color3.new(), 0.35), Parent = cell }, 0)
+		local cell = new("Frame", {
+			BackgroundColor3 = if known then color:Lerp(Color3.new(1, 1, 1), 0.55) else Color3.fromHex("D3DBEA"),
+			LayoutOrder = i,
+			Parent = holder,
+		}, { Theme.corner(12), Theme.stroke(color, 3) })
+		Theme.portrait(
+			def.id,
+			nil,
+			1,
+			{ Size = UDim2.new(1, -16, 0, 86), Position = UDim2.fromOffset(8, 4), Parent = cell },
+			not known
+		)
+		text(
+			if known then def.name else "???",
+			16,
+			{ Position = UDim2.fromOffset(4, 90), Size = UDim2.new(1, -8, 0, 22), Parent = cell },
+			0
+		)
+		text(def.rarity, 14, {
+			Position = UDim2.fromOffset(4, 111),
+			Size = UDim2.new(1, -8, 0, 18),
+			TextColor3 = color:Lerp(Color3.new(), 0.35),
+			Parent = cell,
+		}, 0)
 		-- Un punto de color por variante conseguida
-		local dots = new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, 138), Size = UDim2.new(1, -8, 0, 18), Parent = cell }, { Theme.list(3, true, Enum.HorizontalAlignment.Center) })
+		local dots = new("Frame", {
+			BackgroundTransparency = 1,
+			Position = UDim2.new(0, 4, 0, 138),
+			Size = UDim2.new(1, -8, 0, 18),
+			Parent = cell,
+		}, { Theme.list(3, true, Enum.HorizontalAlignment.Center) })
 		for _, variantId in Items.VariantOrder do
 			local has = p.index[def.id .. ":" .. variantId] == true
-			new("Frame", { Size = UDim2.fromOffset(15, 15), BackgroundColor3 = if has then Items.Variants[variantId].color else Color3.fromHex("B3BED3"), Parent = dots }, { Theme.corner(8), Theme.stroke(if has then Theme.Ink else Color3.fromHex("9AA7C0"), 2) })
+			new("Frame", {
+				Size = UDim2.fromOffset(15, 15),
+				BackgroundColor3 = if has then Items.Variants[variantId].color else Color3.fromHex("B3BED3"),
+				Parent = dots,
+			}, { Theme.corner(8), Theme.stroke(if has then Theme.Ink else Color3.fromHex("9AA7C0"), 2) })
 		end
 	end
 	heading(3, "Dots, in order: Golden x2, Frozen x2, Molten x2, Charged x3, Candy x3, Cosmic x6")
@@ -188,23 +363,48 @@ function builders.Rewards(p)
 	heading(1, "Daily reward")
 	local reward = Quests.Daily[p.daily.count % #Quests.Daily + 1]
 	local claimed = p.daily.day == today
-	local desc = reward.minutes .. " min of income" .. (if reward.item then " + " .. Items.displayName(reward.item.k, reward.item.v, reward.item.s) else "")
-	buyRow(2, "📅", "Day " .. (p.daily.count % #Quests.Daily + 1) .. " of 7", desc, if claimed then "TOMORROW" else "CLAIM!", not claimed, function()
-		Net.toServer("claim", "daily")
-	end)
+	local desc = reward.minutes
+		.. " min of income"
+		.. (if reward.item then " + " .. Items.displayName(reward.item.k, reward.item.v, reward.item.s) else "")
+	buyRow(
+		2,
+		"📅",
+		"Day " .. (p.daily.count % #Quests.Daily + 1) .. " of 7",
+		desc,
+		if claimed then "TOMORROW" else "CLAIM!",
+		not claimed,
+		function()
+			Net.toServer("claim", "daily")
+		end
+	)
 
 	heading(3, "Free gifts for playing today")
 	local gift = Quests.Gifts[p.gifts.claimed + 1]
 	if gift then
 		local frame = card(4, 66)
 		text("🎁", 38, { Size = UDim2.fromOffset(74, 66), Parent = frame }, 0)
-		local label = text("", 20, { Position = UDim2.fromOffset(78, 0), Size = UDim2.new(1, -260, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, Parent = frame }, 0)
-		local button = Theme.button("...", Theme.Grey, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(158, 46), Parent = frame }, function()
+		local label = text("", 20, {
+			Position = UDim2.fromOffset(78, 0),
+			Size = UDim2.new(1, -260, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = frame,
+		}, 0)
+		local button = Theme.button("...", Theme.Grey, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -14, 0.5, 0),
+			Size = UDim2.fromOffset(158, 46),
+			Parent = frame,
+		}, function()
 			Net.toServer("claim", "gift")
 		end)
 		local function refresh()
 			local left = gift.at * 60 - State.profile.gifts.seconds
-			label.Text = string.format("Gift %d of %d: %d min of income", State.profile.gifts.claimed + 1, #Quests.Gifts, gift.minutes)
+			label.Text = string.format(
+				"Gift %d of %d: %d min of income",
+				State.profile.gifts.claimed + 1,
+				#Quests.Gifts,
+				gift.minutes
+			)
 			button.Text = if left <= 0 then "OPEN!" else Format.time(left)
 			button.BackgroundColor3 = if left <= 0 then Theme.Green else Theme.Grey
 		end
@@ -219,17 +419,36 @@ function builders.Rewards(p)
 	for i, quest in Quests.forDay(p.quests.day) do
 		local progress = p.quests.progress[i]
 		local done, got = progress >= quest.goal, p.quests.claimed[i]
-		buyRow(5 + i, if got then "✅" else "📜", quest.text, string.format("%d / %d   •   %d min of income + power", progress, quest.goal, quest.minutes), if got then "DONE" elseif done then "CLAIM!" else string.format("%d/%d", progress, quest.goal), done and not got, function()
-			Net.toServer("claim", "quest", i)
-		end)
+		buyRow(
+			5 + i,
+			if got then "✅" else "📜",
+			quest.text,
+			string.format("%d / %d   •   %d min of income + power", progress, quest.goal, quest.minutes),
+			if got then "DONE" elseif done then "CLAIM!" else string.format("%d/%d", progress, quest.goal),
+			done and not got,
+			function()
+				Net.toServer("claim", "quest", i)
+			end
+		)
 	end
 
 	heading(12, "Friends")
-	buyRow(13, "👥", "Invite friends", string.format("+10%% cash per friend here (now: +%d%%)", math.floor(math.min(Config.MaxFriendBonus, p.friends * Config.FriendBonus) * 100 + 0.5)), "INVITE", true, function()
-		pcall(function()
-			SocialService:PromptGameInvite(Players.LocalPlayer)
-		end)
-	end)
+	buyRow(
+		13,
+		"👥",
+		"Invite friends",
+		string.format(
+			"+10%% cash per friend here (now: +%d%%)",
+			math.floor(math.min(Config.MaxFriendBonus, p.friends * Config.FriendBonus) * 100 + 0.5)
+		),
+		"INVITE",
+		true,
+		function()
+			pcall(function()
+				SocialService:PromptGameInvite(Players.LocalPlayer)
+			end)
+		end
+	)
 	if Config.GroupId ~= 0 and not p.groupClaimed then
 		buyRow(14, "💙", "Join our group", "One-time cash reward", "CLAIM", true, function()
 			Net.toServer("claim", "group")
@@ -238,20 +457,41 @@ function builders.Rewards(p)
 
 	-- Próxima actualización: sale solo si has creado un evento en Creator Hub.
 	if upcomingEvent then
-		buyRow(14, "🗓️", upcomingEvent.DisplayTitle or upcomingEvent.Title or "Next update", "Tell me when it starts", "REMIND ME", true, function()
-			pcall(function()
-				SocialService:PromptRsvpToEventAsync(upcomingEvent.Id)
-			end)
-		end)
+		buyRow(
+			14,
+			"🗓️",
+			upcomingEvent.DisplayTitle or upcomingEvent.Title or "Next update",
+			"Tell me when it starts",
+			"REMIND ME",
+			true,
+			function()
+				pcall(function()
+					SocialService:PromptRsvpToEventAsync(upcomingEvent.Id)
+				end)
+			end
+		)
 	end
 
 	heading(15, "Codes")
 	local frame = card(16, 62)
 	local box = new("TextBox", {
-		Font = Theme.Font, PlaceholderText = "Type a code...", Text = "", TextSize = 22, TextColor3 = Theme.Ink, ClearTextOnFocus = false,
-		BackgroundColor3 = Color3.fromHex("E6EDF9"), Position = UDim2.fromOffset(12, 9), Size = UDim2.new(1, -200, 0, 44), Parent = frame,
+		Font = Theme.Font,
+		PlaceholderText = "Type a code...",
+		Text = "",
+		TextSize = 22,
+		TextColor3 = Theme.Ink,
+		ClearTextOnFocus = false,
+		BackgroundColor3 = Color3.fromHex("E6EDF9"),
+		Position = UDim2.fromOffset(12, 9),
+		Size = UDim2.new(1, -200, 0, 44),
+		Parent = frame,
 	}, { Theme.corner(10) })
-	Theme.button("REDEEM", Theme.Green, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(158, 44), Parent = frame }, function()
+	Theme.button("REDEEM", Theme.Green, {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.fromOffset(158, 44),
+		Parent = frame,
+	}, function()
 		if box.Text ~= "" then
 			Net.toServer("claim", "code", box.Text)
 			box.Text = ""
@@ -277,33 +517,59 @@ function builders.Rank(p)
 	heading(1, string.format("You are Storm Rank %d", p.rank))
 	local info = card(2, 176)
 	local keep = Gear.keepOnRankUp(p.rank)
-	text(string.format(
-		"RANK %d GIVES YOU, FOREVER:\n💰 +50%% cash   (x%.1f total)\n💪 +50%% power from pulling\n🚀 Start with %s power\n⭐ Keep your best %d things",
-		p.rank + 1, 1 + 0.5 * (p.rank + 1), Format.short(Gear.startPower(p.rank + 1)), keep
-	), 21, { Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -36, 1, -20), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = info }, 0)
+	text(
+		string.format(
+			"RANK %d GIVES YOU, FOREVER:\n💰 +50%% cash   (x%.1f total)\n💪 +50%% power from pulling\n🚀 Start with %s power\n⭐ Keep your best %d things",
+			p.rank + 1,
+			1 + 0.5 * (p.rank + 1),
+			Format.short(Gear.startPower(p.rank + 1)),
+			keep
+		),
+		21,
+		{
+			Position = UDim2.fromOffset(18, 10),
+			Size = UDim2.new(1, -36, 1, -20),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Parent = info,
+		},
+		0
+	)
 	heading(3, "You need")
-	for i, row: any in {
-		{ p.launcher >= need, Gear.Launchers[need].name },
-		{ p.cash >= cost, Format.cash(cost) .. " cash" },
-	} do
+	for i, row: any in
+		{
+			{ p.launcher >= need, Gear.Launchers[need].name },
+			{ p.cash >= cost, Format.cash(cost) .. " cash" },
+		}
+	do
 		local frame = card(3 + i, 44)
-		text((if row[1] then "✅  " else "❌  ") .. row[2], 20, { Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -20, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, Parent = frame }, 0)
+		text((if row[1] then "✅  " else "❌  ") .. row[2], 20, {
+			Position = UDim2.fromOffset(16, 0),
+			Size = UDim2.new(1, -20, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = frame,
+		}, 0)
 	end
 	heading(6, "Cash, gear, power and your other things start over.")
 	local armed = false
 	local button: TextButton
-	button = Theme.button(if ready then "⭐ RANK UP!" else "NOT YET", if ready then Theme.Orange else Theme.Grey, { LayoutOrder = 7, Size = UDim2.new(1, -8, 0, 62), TextSize = 28, Parent = body }, function()
-		if not ready then
-			return
+	button = Theme.button(
+		if ready then "⭐ RANK UP!" else "NOT YET",
+		if ready then Theme.Orange else Theme.Grey,
+		{ LayoutOrder = 7, Size = UDim2.new(1, -8, 0, 62), TextSize = 28, Parent = body },
+		function()
+			if not ready then
+				return
+			end
+			if armed then
+				Net.toServer("yard", "rank")
+				Panels.close()
+			else
+				armed = true
+				button.Text = "TAP AGAIN TO CONFIRM"
+			end
 		end
-		if armed then
-			Net.toServer("yard", "rank")
-			Panels.close()
-		else
-			armed = true
-			button.Text = "TAP AGAIN TO CONFIRM"
-		end
-	end)
+	)
 end
 
 function builders.Shop(p)
@@ -326,28 +592,67 @@ function builders.Shop(p)
 			end
 		end
 	end
-	section("Passes: yours forever", Config.Passes, { "DoubleCash", "VIP", "BigBackpack", "SteadyHands", "StormRadar" }, function(key, pass)
-		local owned = p.passes[key]
-		buyRow(order, pass.icon, pass.name, pass.desc, if owned then "OWNED" elseif pass.id == 0 then "NO ID YET" else "BUY", not owned and pass.id ~= 0, function()
-			Net.toServer("buy", "pass", key)
-		end)
-	end)
+	section(
+		"Passes: yours forever",
+		Config.Passes,
+		{ "DoubleCash", "VIP", "BigBackpack", "SteadyHands", "StormRadar" },
+		function(key, pass)
+			local owned = p.passes[key]
+			buyRow(
+				order,
+				pass.icon,
+				pass.name,
+				pass.desc,
+				if owned then "OWNED" elseif pass.id == 0 then "NO ID YET" else "BUY",
+				not owned and pass.id ~= 0,
+				function()
+					Net.toServer("buy", "pass", key)
+				end
+			)
+		end
+	)
 	section("Cash", Config.Products, { "CashSmall", "CashMedium", "CashLarge" }, function(key, product)
 		local now = math.max(product.floor * (1 + 0.5 * p.rank), p.income * 60 * product.minutes)
-		buyRow(order, product.icon, product.name, product.desc .. " (now " .. Format.cash(now) .. ")", if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
-			Net.toServer("buy", "product", key)
-		end)
+		buyRow(
+			order,
+			product.icon,
+			product.name,
+			product.desc .. " (now " .. Format.cash(now) .. ")",
+			if product.id == 0 then "NO ID YET" else "BUY",
+			product.id ~= 0,
+			function()
+				Net.toServer("buy", "product", key)
+			end
+		)
 	end)
 	if not p.restricted then
-		section("Choose the next night for EVERYONE here", Config.Products, { "SummonFire", "SummonIce", "SummonCandy", "SummonGalaxy" }, function(key, product)
-			local storm = Storms.Types[product.storm]
-			local variant = Items.Variants[storm.variant :: string]
-			-- Probabilidades a la vista, como pide Roblox para lo que influye en resultados al azar.
-			local odds = string.format("6 min. New items: %d%% %s (x%d cash), 2%% Golden, the rest normal", math.floor(storm.variantChance * 98 + 0.5), variant.name, variant.mult)
-			buyRow(order, product.icon, product.name, odds, if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
-				Net.toServer("buy", "product", key)
-			end)
-		end)
+		section(
+			"Choose the next night for EVERYONE here",
+			Config.Products,
+			{ "SummonFire", "SummonIce", "SummonCandy", "SummonGalaxy" },
+			function(key, product)
+				local storm = Storms.Types[product.storm]
+				local variant = Items.Variants[storm.variant :: string]
+				-- Probabilidades a la vista, como pide Roblox para lo que influye en resultados al azar.
+				local odds = string.format(
+					"6 min. New items: %d%% %s (x%d cash), 2%% Golden, the rest normal",
+					math.floor(storm.variantChance * 98 + 0.5),
+					variant.name,
+					variant.mult
+				)
+				buyRow(
+					order,
+					product.icon,
+					product.name,
+					odds,
+					if product.id == 0 then "NO ID YET" else "BUY",
+					product.id ~= 0,
+					function()
+						Net.toServer("buy", "product", key)
+					end
+				)
+			end
+		)
 	end
 	if not any then
 		heading(order, "The shop opens soon!")
@@ -386,9 +691,24 @@ local function makeSignature(p: any): string
 		found += 1
 	end
 	return table.concat({
-		current or "", p.launcher, p.trainer, p.slots, p.rank, tostring(nextGear and p.cash >= nextGear.cost), tostring(nextTrainer and p.cash >= nextTrainer.cost),
-		tostring(p.cash >= Gear.slotCost(p.slots, Config.StartSlots)), tostring(p.cash >= p.rankCost), table.concat(list, ","), table.concat(p.quests.progress, ","),
-		tostring(p.quests.claimed[1]) .. tostring(p.quests.claimed[2]) .. tostring(p.quests.claimed[3]), p.gifts.claimed, p.daily.day, passes, found, p.friends, tostring(p.restricted),
+		current or "",
+		p.launcher,
+		p.trainer,
+		p.slots,
+		p.rank,
+		tostring(nextGear and p.cash >= nextGear.cost),
+		tostring(nextTrainer and p.cash >= nextTrainer.cost),
+		tostring(p.cash >= Gear.slotCost(p.slots, Config.StartSlots)),
+		tostring(p.cash >= p.rankCost),
+		table.concat(list, ","),
+		table.concat(p.quests.progress, ","),
+		tostring(p.quests.claimed[1]) .. tostring(p.quests.claimed[2]) .. tostring(p.quests.claimed[3]),
+		p.gifts.claimed,
+		p.daily.day,
+		passes,
+		found,
+		p.friends,
+		tostring(p.restricted),
 	}, "/")
 end
 
@@ -430,16 +750,43 @@ function Panels.start()
 		end
 	end)
 	window = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(740, math.min(560, root.AbsoluteSize.Y / Theme.scale - 14)),
-		BackgroundColor3 = Theme.Panel, Visible = false, Active = true, Parent = root,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(740, math.min(560, root.AbsoluteSize.Y / Theme.scale - 14)),
+		BackgroundColor3 = Theme.Panel,
+		Visible = false,
+		Active = true,
+		Parent = root,
 	}, { Theme.corner(22), Theme.stroke(Theme.Ink, 5) })
-	new("Frame", { Name = "Header", BackgroundColor3 = Theme.Blue, Size = UDim2.new(1, 0, 0, 62), Parent = window }, { Theme.corner(20) })
+	new(
+		"Frame",
+		{ Name = "Header", BackgroundColor3 = Theme.Blue, Size = UDim2.new(1, 0, 0, 62), Parent = window },
+		{ Theme.corner(20) }
+	)
 	title = text("", 32, { Size = UDim2.new(1, 0, 0, 60), Parent = window }, 3.5)
-	Theme.button("✖", Theme.Red, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(46, 46), Parent = window }, Panels.close)
+	Theme.button("✖", Theme.Red, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 8),
+		Size = UDim2.fromOffset(46, 46),
+		Parent = window,
+	}, Panels.close)
 	body = new("ScrollingFrame", {
-		BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 74), Size = UDim2.new(1, -30, 1, -88), CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 8, ScrollBarImageColor3 = Theme.Ink, ScrollingDirection = Enum.ScrollingDirection.Y, Parent = window,
-	}, { Theme.list(10), new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 12) }) })
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(18, 74),
+		Size = UDim2.new(1, -30, 1, -88),
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 8,
+		ScrollBarImageColor3 = Theme.Ink,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		Parent = window,
+	}, {
+		Theme.list(10),
+		new(
+			"UIPadding",
+			{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 12) }
+		),
+	})
 
 	State.on("profile", function(p)
 		if current then

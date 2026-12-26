@@ -42,7 +42,12 @@ for ring = 1, 3 do
 	for i = 0, 11 do
 		local a = math.rad(i * 30 + ring * 11)
 		local r = 34 + ring * 32
-		ground.box({ 13, 0.1, 1.6 }, { math.cos(a) * r, 0.34, math.sin(a) * r }, "B08B48", { rot = { 0, -math.deg(a) + 78, 0 } })
+		ground.box(
+			{ 13, 0.1, 1.6 },
+			{ math.cos(a) * r, 0.34, math.sin(a) * r },
+			"B08B48",
+			{ rot = { 0, -math.deg(a) + 78, 0 } }
+		)
 	end
 end
 place(ground, CFrame.new(), map)
@@ -124,15 +129,24 @@ for index = 1, Config.MaxPlayers do
 	place(rules, cf * CFrame.new(-19, 0, -half - 7) * CFrame.Angles(0, math.rad(180 - 24), 0), yard)
 	local paper = surface(rules.model:FindFirstChild("Board"), Enum.NormalId.Front)
 	local ink = Color3.fromHex("4A1F1A")
-	for row, line in {
-		{ "RULES OF THE FARM", 0.02, 0.17 },
-		{ "1. When the EYE opens, DON'T MOVE.", 0.22, 0.12 },
-		{ "2. Never look away from the scarecrow.", 0.36, 0.12 },
-		{ "3. Name spelled wrong? DROP IT.", 0.5, 0.12 },
-		{ "4. Stay where the lights are on.", 0.64, 0.12 },
-		{ "5. There is no fourth scarecrow.", 0.78, 0.12 },
-	} do
-		local label = textLabel(paper, "Line" .. row, line[1], UDim2.fromScale(0.92, line[3]), UDim2.fromScale(0.04, line[2]), ink)
+	for row, line in
+		{
+			{ "RULES OF THE FARM", 0.02, 0.17 },
+			{ "1. When the EYE opens, DON'T MOVE.", 0.22, 0.12 },
+			{ "2. Never look away from the scarecrow.", 0.36, 0.12 },
+			{ "3. Name spelled wrong? DROP IT.", 0.5, 0.12 },
+			{ "4. Stay where the lights are on.", 0.64, 0.12 },
+			{ "5. There is no fourth scarecrow.", 0.78, 0.12 },
+		}
+	do
+		local label = textLabel(
+			paper,
+			"Line" .. row,
+			line[1],
+			UDim2.fromScale(0.92, line[3]),
+			UDim2.fromScale(0.04, line[2]),
+			ink
+		)
 		label:FindFirstChildOfClass("UIStroke"):Destroy()
 		if row > 1 then
 			label.TextXAlignment = Enum.TextXAlignment.Left
@@ -145,7 +159,13 @@ for index = 1, Config.MaxPlayers do
 	sign.box({ 22, 0.8, 1.2 }, { 0, 9.9, -half }, "white")
 	place(sign, cf, yard)
 	-- El texto va en la cara que mira al tornado; el servidor pone el nombre del dueño.
-	textLabel(surface(sign.model:FindFirstChild("Sign"), Enum.NormalId.Front), "Name", "Free Yard", UDim2.fromScale(0.94, 0.8), UDim2.fromScale(0.03, 0.1))
+	textLabel(
+		surface(sign.model:FindFirstChild("Sign"), Enum.NormalId.Front),
+		"Name",
+		"Free Yard",
+		UDim2.fromScale(0.94, 0.8),
+		UDim2.fromScale(0.03, 0.1)
+	)
 
 	local pads = Instance.new("Folder")
 	pads.Name = "Pads"
@@ -238,7 +258,12 @@ local function windmill(cf)
 	k.ball({ 8.4, 7, 8.4 }, { 0, 24, 0 }, "blue")
 	k.cyl(2, 3, { 0, 23, -4.6 }, "brown", { axis = "z" })
 	for i = 0, 3 do
-		k.box({ 3, 15, 0.5 }, { math.sin(math.rad(i * 90 + 20)) * 9, 23 + math.cos(math.rad(i * 90 + 20)) * 9, -6 }, "white", { rot = { 0, 0, -(i * 90 + 20) } })
+		k.box(
+			{ 3, 15, 0.5 },
+			{ math.sin(math.rad(i * 90 + 20)) * 9, 23 + math.cos(math.rad(i * 90 + 20)) * 9, -6 },
+			"white",
+			{ rot = { 0, 0, -(i * 90 + 20) } }
+		)
 	end
 	place(k, cf, scenery)
 end
@@ -275,7 +300,12 @@ for i = 0, 27 do
 	local a = math.rad(i * 360 / 28)
 	local r = 400 + (i % 3) * 22
 	local w = 130 + (i % 4) * 26
-	hills.ball({ w, 80 + (i % 5) * 18, w }, { math.cos(a) * r, -8, math.sin(a) * r }, i % 2 == 0 and "58B24A" or "4BA244", { name = "Hill" })
+	hills.ball(
+		{ w, 80 + (i % 5) * 18, w },
+		{ math.cos(a) * r, -8, math.sin(a) * r },
+		i % 2 == 0 and "58B24A" or "4BA244",
+		{ name = "Hill" }
+	)
 end
 place(hills, CFrame.new(), scenery)
 -- Maizales entre parcela y parcela: tapan justo lo suficiente para dudar de lo que has visto.
@@ -293,7 +323,12 @@ for patch = 1, 8 do
 			for stalk = 0, 2 do
 				local dx, dz = math.cos(stalk * 2.1) * 1.5, math.sin(stalk * 2.1) * 1.5
 				local h = rng:NextNumber(7.5, 10)
-				k.box({ 0.4, h, 0.4 }, { dx, h / 2, dz }, "6FA03A", { rot = { rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5) } })
+				k.box(
+					{ 0.4, h, 0.4 },
+					{ dx, h / 2, dz },
+					"6FA03A",
+					{ rot = { rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5) } }
+				)
 				k.box({ 3, 0.12, 0.7 }, { dx, h * 0.55, dz }, "7FB544", { rot = { 0, stalk * 60, 26 } })
 				k.ball({ 0.75, 1.9, 0.75 }, { dx + 0.35, h * 0.68, dz }, "F0C23C")
 			end
@@ -315,7 +350,12 @@ local walls = Kit.new("Walls")
 for i = 0, 23 do
 	local a = i * 15
 	local r = math.rad(a)
-	walls.box({ 92, 160, 4 }, { math.sin(r) * 335, 80, math.cos(r) * 335 }, "white", { collide = true, tr = 1, rot = { 0, a, 0 }, name = "Wall" })
+	walls.box(
+		{ 92, 160, 4 },
+		{ math.sin(r) * 335, 80, math.cos(r) * 335 },
+		"white",
+		{ collide = true, tr = 1, rot = { 0, a, 0 }, name = "Wall" }
+	)
 end
 place(walls, CFrame.new(), map)
 
@@ -338,7 +378,13 @@ for i, info in { { "BoardIncome", "TOP EARNERS", 0.5, "purple" }, { "BoardStreak
 	list.Size = UDim2.fromScale(0.92, 0.8)
 	list.Parent = gui
 	for row = 1, 10 do
-		local label = textLabel(list, "Row" .. row, row == 1 and "Loading..." or "", UDim2.fromScale(1, 0.092), UDim2.fromScale(0, (row - 1) * 0.1))
+		local label = textLabel(
+			list,
+			"Row" .. row,
+			row == 1 and "Loading..." or "",
+			UDim2.fromScale(1, 0.092),
+			UDim2.fromScale(0, (row - 1) * 0.1)
+		)
 		label.TextXAlignment = Enum.TextXAlignment.Left
 	end
 end

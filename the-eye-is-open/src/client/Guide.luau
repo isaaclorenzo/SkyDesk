@@ -18,21 +18,65 @@ local player = Players.LocalPlayer
 function Guide.start()
 	local new = Theme.new
 	local rootFrame = Theme.canvas("Guide", 0)
-	local banner = Theme.text("", 34, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 122), Size = UDim2.fromOffset(900, 44), Visible = false, Parent = rootFrame }, 4)
+	local banner = Theme.text("", 34, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 122),
+		Size = UDim2.fromOffset(900, 44),
+		Visible = false,
+		Parent = rootFrame,
+	}, 4)
 	banner.TextColor3 = Theme.Yellow
 
 	-- Flecha en el suelo desde el jugador hasta el destino
-	local target = new("Part", { Name = "GuideTarget", Size = Vector3.one, Transparency = 1, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Parent = Fx.folder })
+	local target = new("Part", {
+		Name = "GuideTarget",
+		Size = Vector3.one,
+		Transparency = 1,
+		Anchored = true,
+		CanCollide = false,
+		CanTouch = false,
+		CanQuery = false,
+		Parent = Fx.folder,
+	})
 	local a1 = new("Attachment", { Parent = target })
 	local beam = new("Beam", {
-		Attachment1 = a1, Width0 = 2.6, Width1 = 2.6, FaceCamera = false, Segments = 1, LightInfluence = 0, LightEmission = 0.4,
-		Color = ColorSequence.new(Theme.Yellow), Transparency = NumberSequence.new(0.35), Enabled = false, Parent = target,
+		Attachment1 = a1,
+		Width0 = 2.6,
+		Width1 = 2.6,
+		FaceCamera = false,
+		Segments = 1,
+		LightInfluence = 0,
+		LightEmission = 0.4,
+		Color = ColorSequence.new(Theme.Yellow),
+		Transparency = NumberSequence.new(0.35),
+		Enabled = false,
+		Parent = target,
 	})
-	local ring = new("Part", { Name = "GuideRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 11, 11), Material = Enum.Material.Neon, Color = Theme.Yellow, Transparency = 1, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Parent = Fx.folder })
+	local ring = new("Part", {
+		Name = "GuideRing",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 11, 11),
+		Material = Enum.Material.Neon,
+		Color = Theme.Yellow,
+		Transparency = 1,
+		Anchored = true,
+		CanCollide = false,
+		CanTouch = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = Fx.folder,
+	})
 	local a0: Attachment? = nil
 
 	-- Radar de tormenta: marca lo mejor que puedes arrancar ahora mismo
-	local radar = new("BillboardGui", { Size = UDim2.fromOffset(120, 60), AlwaysOnTop = true, LightInfluence = 0, Enabled = false, ResetOnSpawn = false, Parent = player:WaitForChild("PlayerGui") })
+	local radar = new("BillboardGui", {
+		Size = UDim2.fromOffset(120, 60),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		Enabled = false,
+		ResetOnSpawn = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
 	local radarText = Theme.text("📡", 26, { Size = UDim2.fromScale(1, 1), Parent = radar }, 3)
 
 	local function point(goal: Vector3?, message: string?, root: BasePart)
@@ -48,7 +92,10 @@ function Guide.start()
 					a0:Destroy()
 				end
 				-- Girada para que la flecha quede tumbada en el suelo
-				a0 = new("Attachment", { CFrame = CFrame.new(0, -2.6, 0) * CFrame.Angles(0, 0, math.rad(90)), Parent = root })
+				a0 = new(
+					"Attachment",
+					{ CFrame = CFrame.new(0, -2.6, 0) * CFrame.Angles(0, 0, math.rad(90)), Parent = root }
+				)
 			end
 			a1.CFrame = CFrame.Angles(0, 0, math.rad(90))
 			target.CFrame = CFrame.new(goal.X, 0.5, goal.Z)
@@ -80,7 +127,11 @@ function Guide.start()
 		if State.flying then
 			point(nil, nil, root)
 		elseif ((player:GetAttribute("Carrying") :: any) or 0) > 0 and not State.tug then
-			point(yard:PointToWorldSpace(Vector3.new(0, 0, -22)), if p.stats.pulls <= 3 then "TAKE IT TO YOUR YARD!" else nil, root)
+			point(
+				yard:PointToWorldSpace(Vector3.new(0, 0, -22)),
+				if p.stats.pulls <= 3 then "TAKE IT TO YOUR YARD!" else nil,
+				root
+			)
 		elseif State.tug then
 			point(nil, if p.stats.pulls < 1 then "HOLD TO PULL IT OUT!" else nil, root)
 		elseif p.stats.pulls == 0 then
@@ -108,7 +159,11 @@ function Guide.start()
 				local center = World.center()
 				local away = (root.Position - center) * Vector3.new(1, 0, 1)
 				local edge = StormMath.captureRadius(phase.ef) + 14
-				point(center + (if away.Magnitude > 1 then away.Unit else Vector3.xAxis) * math.min(edge, away.Magnitude), "GET CLOSER TO THE STORM!", root)
+				point(
+					center + (if away.Magnitude > 1 then away.Unit else Vector3.xAxis) * math.min(edge, away.Magnitude),
+					"GET CLOSER TO THE STORM!",
+					root
+				)
 			end
 		elseif p.launcher == 1 and p.cash >= Gear.Launchers[2].cost then
 			point(nil, "OPEN 🛠️ GEAR AND UPGRADE YOUR LAUNCHER!", root)
@@ -132,7 +187,15 @@ function Guide.start()
 			local range = Gear.Launchers[p.launcher].range
 			for _, entity in World.entities do
 				local rec = entity.rec
-				if not rec.ground and not rec.boss and not rec.rescue and not rec.tug and rec.h < range and Hook.difficulty(rec.weight) ~= "heavy" and rec.weight > best then
+				if
+					not rec.ground
+					and not rec.boss
+					and not rec.rescue
+					and not rec.tug
+					and rec.h < range
+					and Hook.difficulty(rec.weight) ~= "heavy"
+					and rec.weight > best
+				then
 					mark, best = entity, rec.weight
 				end
 			end

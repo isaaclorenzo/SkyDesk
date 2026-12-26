@@ -84,10 +84,22 @@ end
 
 local function pack(item: StormItem): { [string]: any }
 	return {
-		id = item.id, k = item.k, v = item.v, s = item.s, r = item.r, h = item.h, w = item.w, a = item.a,
-		weight = item.weight, reserved = item.reserved, reservedUntil = item.reservedUntil,
-		rescue = if item.rescue then item.rescue.player.UserId else nil, boss = item.boss,
-		ground = item.ground, landsAt = item.landsAt, mimic = item.mimic,
+		id = item.id,
+		k = item.k,
+		v = item.v,
+		s = item.s,
+		r = item.r,
+		h = item.h,
+		w = item.w,
+		a = item.a,
+		weight = item.weight,
+		reserved = item.reserved,
+		reservedUntil = item.reservedUntil,
+		rescue = if item.rescue then item.rescue.player.UserId else nil,
+		boss = item.boss,
+		ground = item.ground,
+		landsAt = item.landsAt,
+		mimic = item.mimic,
 	}
 end
 
@@ -98,7 +110,11 @@ function Storm.packState(): { [string]: any }
 		upcoming[i] = if queued then queued.storm else Storms.typeFor(Storm.cycle + i)
 	end
 	return {
-		cycle = Storm.cycle, seed = Storm.seed, type = Storm.type, rescue = Storm.rescue, rescueUser = Storm.rescueUser,
+		cycle = Storm.cycle,
+		seed = Storm.seed,
+		type = Storm.type,
+		rescue = Storm.rescue,
+		rescueUser = Storm.rescueUser,
 		upcoming = upcoming,
 	}
 end
@@ -160,19 +176,39 @@ function Storm.rollVariant(): string?
 	return nil
 end
 
-type SpawnInfo = { k: string, v: string?, s: number, band: number, h: number?, weight: number?, boss: boolean?, rescue: any, reserved: number?, mimic: number? }
+type SpawnInfo = {
+	k: string,
+	v: string?,
+	s: number,
+	band: number,
+	h: number?,
+	weight: number?,
+	boss: boolean?,
+	rescue: any,
+	reserved: number?,
+	mimic: number?,
+}
 function Storm.spawn(info: SpawnInfo): StormItem
 	local h = info.h or (StormMath.BandHeight[info.band] + rng:NextNumber(-9, 9))
 	local item: StormItem = {
-		id = nextId, k = info.k, v = info.v, s = info.s, h = h,
+		id = nextId,
+		k = info.k,
+		v = info.v,
+		s = info.s,
+		h = h,
 		r = StormMath.funnelRadius(h, Storm.ef) + (if info.boss then 34 else rng:NextNumber(9, 16)),
 		w = 0.62 - info.band * 0.05 + rng:NextNumber(-0.05, 0.05),
 		a = rng:NextNumber(0, math.pi * 2),
 		band = info.band,
 		weight = info.weight or Economy.itemWeight(info),
-		boss = info.boss, rescue = info.rescue,
-		reserved = info.reserved, reservedUntil = if info.reserved then Storm.now() + 25 else nil,
-		tug = nil, ground = nil, landsAt = nil, mimic = info.mimic,
+		boss = info.boss,
+		rescue = info.rescue,
+		reserved = info.reserved,
+		reservedUntil = if info.reserved then Storm.now() + 25 else nil,
+		tug = nil,
+		ground = nil,
+		landsAt = nil,
+		mimic = info.mimic,
 	}
 	nextId += 1
 	items[item.id] = item
@@ -208,7 +244,11 @@ local function populate()
 			respawnAt[band] = now + 0.25
 			if Items.isSpecial({ k = def.id, v = variant, s = size }) then
 				local name = Items.displayName(def.id, variant, size)
-				Net.all("announce", "✨ " .. string.upper(if mimic then Horror.wrongName(name, mimic) else name) .. " is in the storm!", "rare")
+				Net.all(
+					"announce",
+					"✨ " .. string.upper(if mimic then Horror.wrongName(name, mimic) else name) .. " is in the storm!",
+					"rare"
+				)
 			end
 		end
 	end
@@ -282,9 +322,21 @@ local function endRescue(item: StormItem, saved: boolean)
 			Sessions.stat(session, "rescues", 1)
 			Sessions.quest(session, "rescue", 1)
 			Net.to(rescue.player, "rescued", { k = owned.k, v = owned.v, s = owned.s, r = owned.r })
-			Net.all("announce", string.format("⭐ %s rescued %s!", rescue.player.DisplayName, Items.displayName(owned.k, owned.v, owned.s)), "gold")
+			Net.all(
+				"announce",
+				string.format(
+					"⭐ %s rescued %s!",
+					rescue.player.DisplayName,
+					Items.displayName(owned.k, owned.v, owned.s)
+				),
+				"gold"
+			)
 		elseif owned then
-			Sessions.toast(session, Items.displayName(owned.k, owned.v, owned.s) .. " crawled back home. No star this time!", "info")
+			Sessions.toast(
+				session,
+				Items.displayName(owned.k, owned.v, owned.s) .. " crawled back home. No star this time!",
+				"info"
+			)
 		end
 		session.dirty = true
 		Yards.refresh(session)
@@ -326,7 +378,11 @@ local function rescues(now: number, t: number)
 				session.dirty = true
 				Yards.refresh(session)
 				Storm.spawn({
-					k = owned.k, v = owned.v, s = owned.s, band = 1, h = 20,
+					k = owned.k,
+					v = owned.v,
+					s = owned.s,
+					band = 1,
+					h = 20,
 					weight = math.min(Economy.itemWeight(owned), session.data.power * 1.1),
 					rescue = { player = session.player, uid = owned.uid, expires = now + 45 },
 				})
@@ -356,8 +412,14 @@ local function bigOne(now: number, t: number)
 			total += session.data.power
 		end
 		local item = Storm.spawn({
-			k = BIG_ONES[rng:NextInteger(1, #BIG_ONES)], v = Storms.Types[Storm.type].variant, s = 1, band = 3, h = 58,
-			weight = math.max(10, total * 0.5), boss = true, rescue = nil,
+			k = BIG_ONES[rng:NextInteger(1, #BIG_ONES)],
+			v = Storms.Types[Storm.type].variant,
+			s = 1,
+			band = 3,
+			h = 58,
+			weight = math.max(10, total * 0.5),
+			boss = true,
+			rescue = nil,
 		})
 		Storm.bigOne = { id = item.id, ends = now + Storms.BigOneLength }
 		Net.all("bigone", item.id, now + Storms.BigOneLength)
@@ -461,11 +523,28 @@ function Storm.celebrate(session: Sessions.Session, item: any)
 	local def = Items.ById[item.k]
 	if item.mimic then
 		-- Un impostor no entra en el álbum: quien se fije en eso tiene otra pista.
-		Net.to(session.player, "caught", { k = item.k, v = item.v, s = item.s, isNew = false, mimic = item.mimic, income = Economy.itemIncome(item) * Sessions.mult(session) })
+		Net.to(session.player, "caught", {
+			k = item.k,
+			v = item.v,
+			s = item.s,
+			isNew = false,
+			mimic = item.mimic,
+			income = Economy.itemIncome(item) * Sessions.mult(session),
+		})
 		return
 	end
 	local isNew = Sessions.discover(session, item)
-	Net.to(session.player, "caught", { k = item.k, v = item.v, s = item.s, isNew = isNew, income = Economy.itemIncome(item) * Sessions.mult(session) })
+	Net.to(
+		session.player,
+		"caught",
+		{
+			k = item.k,
+			v = item.v,
+			s = item.s,
+			isNew = isNew,
+			income = Economy.itemIncome(item) * Sessions.mult(session),
+		}
+	)
 	if item.v then
 		Sessions.quest(session, "variant", 1)
 	end
@@ -474,7 +553,15 @@ function Storm.celebrate(session: Sessions.Session, item: any)
 	end
 	local rank = Items.RarityRank[def.rarity]
 	if rank >= Items.RarityRank.Mythic or item.s == 3 or (item.v == "Cosmic" and rank >= Items.RarityRank.Epic) then
-		Net.all("announce", string.format("🎉 %s got %s!", session.player.DisplayName, string.upper(Items.displayName(item.k, item.v, item.s))), "rare")
+		Net.all(
+			"announce",
+			string.format(
+				"🎉 %s got %s!",
+				session.player.DisplayName,
+				string.upper(Items.displayName(item.k, item.v, item.s))
+			),
+			"rare"
+		)
 	end
 end
 
@@ -553,6 +640,5 @@ function Storm.playerLeft(player: Player)
 		end
 	end
 end
-
 
 return Storm

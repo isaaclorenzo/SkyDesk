@@ -86,10 +86,21 @@ function Flights.start()
 		end
 		local now = Storm.now()
 		local root = Sessions.root(session)
-		if now - flight.t0 > StormMath.FlightSpin + 0.4 or now < session.grabReady or not root or Carry.full(session) then
+		if
+			now - flight.t0 > StormMath.FlightSpin + 0.4
+			or now < session.grabReady
+			or not root
+			or Carry.full(session)
+		then
 			return
 		end
-		if item.tug or item.boss or item.rescue or item.ground or (item.reserved and item.reserved ~= player.UserId and now < (item.reservedUntil or 0)) then
+		if
+			item.tug
+			or item.boss
+			or item.rescue
+			or item.ground
+			or (item.reserved and item.reserved ~= player.UserId and now < (item.reservedUntil or 0))
+		then
 			return
 		end
 		if (Storm.position(item) - root.Position).Magnitude > 60 then

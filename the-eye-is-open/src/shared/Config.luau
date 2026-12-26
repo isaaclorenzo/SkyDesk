@@ -14,23 +14,105 @@ Config.GroupId = 0
 
 -- Pases (Creator Hub > tu juego > Monetization > Passes). El precio se pone allí; "suggested" es orientativo.
 Config.Passes = {
-	ExtraCandle = { id = 0, name = "Extra Candle", desc = "3 candles every night instead of 2.", icon = "🕯️", suggested = 149 },
-	DoubleCash = { id = 0, name = "2x Cash", desc = "Double money from everything, forever.", icon = "💰", suggested = 299 },
-	SteadyHands = { id = 0, name = "Steady Hands", desc = "Your rope heats up 35% slower.", icon = "🧤", suggested = 149 },
+	ExtraCandle = {
+		id = 0,
+		name = "Extra Candle",
+		desc = "3 candles every night instead of 2.",
+		icon = "🕯️",
+		suggested = 149,
+	},
+	DoubleCash = {
+		id = 0,
+		name = "2x Cash",
+		desc = "Double money from everything, forever.",
+		icon = "💰",
+		suggested = 299,
+	},
+	SteadyHands = {
+		id = 0,
+		name = "Steady Hands",
+		desc = "Your rope heats up 35% slower.",
+		icon = "🧤",
+		suggested = 149,
+	},
 	BigBackpack = { id = 0, name = "Big Backpack", desc = "Carry 2 things at once.", icon = "🎒", suggested = 199 },
-	StormRadar = { id = 0, name = "Night Radar", desc = "Points at the best thing you can grab right now.", icon = "📡", suggested = 99 },
-	VIP = { id = 0, name = "VIP Survivor", desc = "+25% cash, gold rope and a VIP tag.", icon = "👑", suggested = 249 },
+	StormRadar = {
+		id = 0,
+		name = "Night Radar",
+		desc = "Points at the best thing you can grab right now.",
+		icon = "📡",
+		suggested = 99,
+	},
+	VIP = {
+		id = 0,
+		name = "VIP Survivor",
+		desc = "+25% cash, gold rope and a VIP tag.",
+		icon = "👑",
+		suggested = 249,
+	},
 }
 
 -- Productos de desarrollador (se pueden comprar varias veces).
 Config.Products = {
-	CashSmall = { id = 0, name = "Pile of Cash", desc = "30 minutes of income", icon = "💵", minutes = 30, floor = 1500, suggested = 49 },
-	CashMedium = { id = 0, name = "Truck of Cash", desc = "3 hours of income", icon = "🚚", minutes = 180, floor = 12000, suggested = 149 },
-	CashLarge = { id = 0, name = "Storm of Cash", desc = "12 hours of income", icon = "🌪️", minutes = 720, floor = 75000, suggested = 399 },
-	SummonFire = { id = 0, name = "Summon Ember Night", desc = "The next night burns, for the whole server", icon = "🔥", storm = "Fire", suggested = 79 },
-	SummonIce = { id = 0, name = "Summon Frozen Night", desc = "The next night freezes, for the whole server", icon = "❄️", storm = "Ice", suggested = 79 },
-	SummonCandy = { id = 0, name = "Summon Carnival Night", desc = "The circus comes next night, for the whole server", icon = "🎪", storm = "Candy", suggested = 129 },
-	SummonGalaxy = { id = 0, name = "Summon Void Night", desc = "The next night opens the Void, for the whole server", icon = "🌌", storm = "Galaxy", suggested = 249 },
+	CashSmall = {
+		id = 0,
+		name = "Pile of Cash",
+		desc = "30 minutes of income",
+		icon = "💵",
+		minutes = 30,
+		floor = 1500,
+		suggested = 49,
+	},
+	CashMedium = {
+		id = 0,
+		name = "Truck of Cash",
+		desc = "3 hours of income",
+		icon = "🚚",
+		minutes = 180,
+		floor = 12000,
+		suggested = 149,
+	},
+	CashLarge = {
+		id = 0,
+		name = "Storm of Cash",
+		desc = "12 hours of income",
+		icon = "🌪️",
+		minutes = 720,
+		floor = 75000,
+		suggested = 399,
+	},
+	SummonFire = {
+		id = 0,
+		name = "Summon Ember Night",
+		desc = "The next night burns, for the whole server",
+		icon = "🔥",
+		storm = "Fire",
+		suggested = 79,
+	},
+	SummonIce = {
+		id = 0,
+		name = "Summon Frozen Night",
+		desc = "The next night freezes, for the whole server",
+		icon = "❄️",
+		storm = "Ice",
+		suggested = 79,
+	},
+	SummonCandy = {
+		id = 0,
+		name = "Summon Carnival Night",
+		desc = "The circus comes next night, for the whole server",
+		icon = "🎪",
+		storm = "Candy",
+		suggested = 129,
+	},
+	SummonGalaxy = {
+		id = 0,
+		name = "Summon Void Night",
+		desc = "The next night opens the Void, for the whole server",
+		icon = "🌌",
+		storm = "Galaxy",
+		suggested = 249,
+	},
 }
 
 -- Códigos canjeables. cash = minutos de ingresos (con un mínimo).

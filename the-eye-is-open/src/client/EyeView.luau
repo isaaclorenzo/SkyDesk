@@ -114,19 +114,23 @@ function EyeView.start()
 		-- La pupila persigue al jugador, con pequeños saltos como los de un ojo de verdad.
 		local aim = if root then face:PointToObjectSpace(root.Position).Unit else Vector3.new(0, 0, -1)
 		local jitter = Vector2.new(math.noise(math.floor(now * 2.5), 1), math.noise(math.floor(now * 2.5), 9)) * 0.05
-		gaze = gaze:Lerp(Vector2.new(math.clamp(aim.X, -0.5, 0.5), math.clamp(aim.Y, -0.5, 0.5)) * 0.7 + jitter, math.min(1, dt * 12))
-		local offset = CFrame.new(gaze.X * SIZE * 0.35, gaze.Y * SIZE * 0.2 * open, 0)
+		gaze = gaze:Lerp(
+			Vector2.new(math.clamp(aim.X, -0.5, 0.5), math.clamp(aim.Y, -0.5, 0.5)) * 0.7 + jitter,
+			math.min(1, dt * 12)
+		)
+		local offset = CFrame.new(gaze.X * SIZE * 0.35, gaze.Y * SIZE * 0.08 * open, -1.6)
 		local height = math.max(0.02, open)
 		lid.Size = Vector3.new(SIZE * 1.18, SIZE * (0.12 + 0.62 * height), 9)
 		lid.CFrame = face
 		white.Size = Vector3.new(SIZE, SIZE * 0.56 * height, 10)
 		white.CFrame = face * CFrame.new(0, 0, -1)
-		local pupilSize = SIZE * 0.44
+		local pupilSize = SIZE * 0.42
 		ring.Size = Vector3.new(pupilSize * 1.12, math.min(pupilSize * 1.12, SIZE * 0.55 * height), 7)
 		ring.CFrame = face * offset * CFrame.new(0, 0, -3.2)
 		iris.Size = Vector3.new(pupilSize, math.min(pupilSize, SIZE * 0.53 * height), 7)
 		iris.CFrame = face * offset * CFrame.new(0, 0, -3.7)
-		pupil.Size = Vector3.new(pupilSize * (0.2 + 0.14 * (1 - open)), math.min(pupilSize * 0.92, SIZE * 0.5 * height), 7)
+		pupil.Size =
+			Vector3.new(pupilSize * (0.2 + 0.14 * (1 - open)), math.min(pupilSize * 0.92, SIZE * 0.5 * height), 7)
 		pupil.CFrame = face * offset * CFrame.new(0, 0, -4.3)
 		glint.Size = Vector3.new(4, 4 * open, 3)
 		glint.CFrame = face * offset * CFrame.new(-pupilSize * 0.26, pupilSize * 0.24 * open, -6.4)

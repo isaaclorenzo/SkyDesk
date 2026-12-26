@@ -19,8 +19,14 @@ local player = Players.LocalPlayer
 
 local function billboard(adornee: BasePart, size: Vector2, offset: number, distance: number): BillboardGui
 	return new("BillboardGui", {
-		Adornee = adornee, Size = UDim2.fromScale(size.X, size.Y), StudsOffsetWorldSpace = Vector3.new(0, offset, 0), MaxDistance = distance,
-		LightInfluence = 0, AlwaysOnTop = false, ResetOnSpawn = false, Parent = player:WaitForChild("PlayerGui"),
+		Adornee = adornee,
+		Size = UDim2.fromScale(size.X, size.Y),
+		StudsOffsetWorldSpace = Vector3.new(0, offset, 0),
+		MaxDistance = distance,
+		LightInfluence = 0,
+		AlwaysOnTop = false,
+		ResetOnSpawn = false,
+		Parent = player:WaitForChild("PlayerGui"),
 	})
 end
 
@@ -44,10 +50,21 @@ local function label(model: Instance)
 	local variant: any = model:GetAttribute("Variant")
 	local stars: number = (model:GetAttribute("Stars") :: any) or 0
 	local gui = billboard(primary, Vector2.new(8.5, 3), (model:GetAttribute("Half") :: number) + 1.9, 48)
-	scaled(Items.displayName(kind, if variant ~= "" then variant else nil, model:GetAttribute("SizeTier") :: any), { Size = UDim2.fromScale(1, 0.42), TextColor3 = Items.RarityColor[def.rarity], Parent = gui })
-	scaled(Format.cash(model:GetAttribute("Income") :: any) .. "/s", { Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.34), TextColor3 = Color3.fromHex("7CFF8A"), Parent = gui })
+	scaled(
+		Items.displayName(kind, if variant ~= "" then variant else nil, model:GetAttribute("SizeTier") :: any),
+		{ Size = UDim2.fromScale(1, 0.42), TextColor3 = Items.RarityColor[def.rarity], Parent = gui }
+	)
+	scaled(Format.cash(model:GetAttribute("Income") :: any) .. "/s", {
+		Position = UDim2.fromScale(0, 0.4),
+		Size = UDim2.fromScale(1, 0.34),
+		TextColor3 = Color3.fromHex("7CFF8A"),
+		Parent = gui,
+	})
 	if stars > 0 then
-		scaled(string.rep("⭐", stars), { Position = UDim2.fromScale(0, 0.72), Size = UDim2.fromScale(1, 0.28), Parent = gui })
+		scaled(
+			string.rep("⭐", stars),
+			{ Position = UDim2.fromScale(0, 0.72), Size = UDim2.fromScale(1, 0.28), Parent = gui }
+		)
 	end
 	labels[model] = gui
 end
@@ -104,7 +121,15 @@ function YardView.start()
 	local jarGui: any, trainerGui: any
 	local jarText: any, jarSub: any, trainerText: any, trainerSub: any
 	local function anchor(): BasePart
-		return new("Part", { Size = Vector3.one, Transparency = 1, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Parent = Fx.folder })
+		return new("Part", {
+			Size = Vector3.one,
+			Transparency = 1,
+			Anchored = true,
+			CanCollide = false,
+			CanTouch = false,
+			CanQuery = false,
+			Parent = Fx.folder,
+		})
 	end
 	local built = false
 	State.on("profile", function(p)
@@ -115,13 +140,28 @@ function YardView.start()
 			jarAnchor.CFrame = yard * CFrame.new(Layout.JarOffset + Vector3.new(0, 9, 0))
 			trainerAnchor.CFrame = yard * CFrame.new(Layout.TrainerOffset + Vector3.new(0, 11, 0))
 			jarGui = billboard(jarAnchor, Vector2.new(13, 4.4), 0, 220)
-			jarText = scaled("$0", { Size = UDim2.fromScale(1, 0.6), TextColor3 = Color3.fromHex("7CFF8A"), Parent = jarGui }, 3)
-			jarSub = scaled("STEP HERE TO COLLECT", { Position = UDim2.fromScale(0, 0.62), Size = UDim2.fromScale(1, 0.3), Parent = jarGui })
+			jarText = scaled(
+				"$0",
+				{ Size = UDim2.fromScale(1, 0.6), TextColor3 = Color3.fromHex("7CFF8A"), Parent = jarGui },
+				3
+			)
+			jarSub = scaled(
+				"STEP HERE TO COLLECT",
+				{ Position = UDim2.fromScale(0, 0.62), Size = UDim2.fromScale(1, 0.3), Parent = jarGui }
+			)
 			trainerGui = billboard(trainerAnchor, Vector2.new(13, 4.4), 0, 120)
-			trainerText = scaled("TUG-O-MATIC", { Size = UDim2.fromScale(1, 0.5), TextColor3 = Color3.fromHex("FFD94D"), Parent = trainerGui }, 3)
-			trainerSub = scaled("", { Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.35), Parent = trainerGui })
+			trainerText = scaled(
+				"TUG-O-MATIC",
+				{ Size = UDim2.fromScale(1, 0.5), TextColor3 = Color3.fromHex("FFD94D"), Parent = trainerGui },
+				3
+			)
+			trainerSub = scaled(
+				"",
+				{ Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.35), Parent = trainerGui }
+			)
 		end
-		trainerSub.Text = string.format("Stand here: +%s 💪/s", Format.short(Gear.Trainers[p.trainer].gain * (1 + 0.5 * p.rank)))
+		trainerSub.Text =
+			string.format("Stand here: +%s 💪/s", Format.short(Gear.Trainers[p.trainer].gain * (1 + 0.5 * p.rank)))
 	end)
 	RunService.PreRender:Connect(function()
 		local p = State.profile
@@ -134,7 +174,9 @@ function YardView.start()
 				gui.Size = UDim2.fromScale(13 * f, 4.4 * f)
 			end
 			jarSub.Visible = p.jar >= 1
-			trainerText.TextColor3 = if player:GetAttribute("Training") then Color3.fromHex("7CFF8A") else Color3.fromHex("FFD94D")
+			trainerText.TextColor3 = if player:GetAttribute("Training")
+				then Color3.fromHex("7CFF8A")
+				else Color3.fromHex("FFD94D")
 		end
 	end)
 end

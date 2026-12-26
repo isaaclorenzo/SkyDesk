@@ -431,7 +431,12 @@ function M.FerrisWheel(k)
 		local x, y = math.cos(a) * 6, 8.6 + math.sin(a) * 6
 		k.ball({ 2.3, 2.1, 2.3 }, { x, y, 0 }, colors[i + 1])
 		local a2 = math.rad(i * 45 + 22.5)
-		k.box({ 0.45, 4.7, 0.45 }, { math.cos(a2) * 5.5, 8.6 + math.sin(a2) * 5.5, 0 }, "white", { rot = { 0, 0, i * 45 + 22.5 } })
+		k.box(
+			{ 0.45, 4.7, 0.45 },
+			{ math.cos(a2) * 5.5, 8.6 + math.sin(a2) * 5.5, 0 },
+			"white",
+			{ rot = { 0, 0, i * 45 + 22.5 } }
+		)
 	end
 	k.eyes({ 0, 9.1, -0.8 }, 1.3, 1.4)
 	k.mouth({ 0, 7.9, -0.75 }, 1.1, { open = 0.45 })
@@ -448,7 +453,12 @@ function M.UFO(k)
 	k.pair("ball", { 0.6, 0.6, 0.6 }, { 1.05, 9, 0 }, "yellow", { mat = "Neon" })
 	for i = 0, 7 do
 		local a = math.rad(i * 45)
-		k.ball({ 1.1, 0.9, 1.1 }, { math.cos(a) * 5.4, 4.1, math.sin(a) * 5.4 }, i % 2 == 0 and "yellow" or "pink", { mat = "Neon" })
+		k.ball(
+			{ 1.1, 0.9, 1.1 },
+			{ math.cos(a) * 5.4, 4.1, math.sin(a) * 5.4 },
+			i % 2 == 0 and "yellow" or "pink",
+			{ mat = "Neon" }
+		)
 	end
 	k.eyes({ 0, 6.7, -1.5 }, 1.5, 1.6)
 	k.mouth({ 0, 5.4, -1.6 }, 1.1, { open = 0.5, tongue = true })
@@ -526,8 +536,13 @@ end
 -- El secreto: un bebé tornado con pajarita. Es la mascota del juego.
 function M.TornadoJr(k)
 	local rings = {
-		{ 1.6, 0.6, "8FB9D9" }, { 2.6, 1.7, "A9CFEA" }, { 3.9, 2.9, "8FB9D9" }, { 5.4, 4.2, "BFE0F5" },
-		{ 7, 5.6, "9CC6E4" }, { 8.8, 7.1, "D2ECFB" }, { 10.4, 8.6, "A9CFEA" },
+		{ 1.6, 0.6, "8FB9D9" },
+		{ 2.6, 1.7, "A9CFEA" },
+		{ 3.9, 2.9, "8FB9D9" },
+		{ 5.4, 4.2, "BFE0F5" },
+		{ 7, 5.6, "9CC6E4" },
+		{ 8.8, 7.1, "D2ECFB" },
+		{ 10.4, 8.6, "A9CFEA" },
 	}
 	for i, r in rings do
 		k.ball({ r[1], 1.7, r[1] }, { math.sin(i * 0.9) * 0.45, r[2], math.cos(i * 0.9) * 0.3 }, r[3])

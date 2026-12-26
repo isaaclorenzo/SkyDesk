@@ -167,7 +167,11 @@ local function sell(session: Sessions.Session, uid: any)
 	table.remove(session.data.items, i)
 	local value = math.floor(Economy.sellValue(item) * Sessions.mult(session))
 	Sessions.addCash(session, value, "Sell")
-	Sessions.toast(session, "Sold " .. Items.displayName(item.k, item.v, item.s) .. " for " .. Format.cash(value), "cash")
+	Sessions.toast(
+		session,
+		"Sold " .. Items.displayName(item.k, item.v, item.s) .. " for " .. Format.cash(value),
+		"cash"
+	)
 	Yards.refresh(session)
 end
 
@@ -223,7 +227,9 @@ end
 
 local function buySlot(session: Sessions.Session)
 	local data = session.data
-	if data.slots < Config.MaxSlots and Sessions.spend(session, Gear.slotCost(data.slots, Config.StartSlots), "Slot") then
+	if
+		data.slots < Config.MaxSlots and Sessions.spend(session, Gear.slotCost(data.slots, Config.StartSlots), "Slot")
+	then
 		data.slots += 1
 		Yards.refresh(session)
 		Net.to(session.player, "upgraded", "slot", data.slots)
@@ -261,7 +267,8 @@ local function rankUp(session: Sessions.Session)
 end
 
 local lastAction: { [Player]: number } = {}
-local actions: any = { sell = sell, fuse = fuse, launcher = buyLauncher, trainer = buyTrainer, slot = buySlot, rank = rankUp }
+local actions: any =
+	{ sell = sell, fuse = fuse, launcher = buyLauncher, trainer = buyTrainer, slot = buySlot, rank = rankUp }
 
 function Yards.start()
 	Net.on("yard", function(player: Player, action: any, arg: any)

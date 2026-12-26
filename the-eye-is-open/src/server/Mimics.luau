@@ -18,7 +18,14 @@ local function home(session: Sessions.Session, carried: Sessions.Carried)
 	session.dirty = true
 	Night.lightsOut(session.yard, Horror.DarkTime)
 	Sessions.stat(session, "fooled", 1)
-	Net.all("mimicHome", session.player.UserId, session.yard, { k = carried.item.k, v = carried.item.v, s = carried.item.s }, Horror.DarkTime, eaten)
+	Net.all(
+		"mimicHome",
+		session.player.UserId,
+		session.yard,
+		{ k = carried.item.k, v = carried.item.v, s = carried.item.s },
+		Horror.DarkTime,
+		eaten
+	)
 	Net.all("announce", "🚪 " .. session.player.DisplayName .. " let something in...", "bad")
 end
 
@@ -42,12 +49,19 @@ local function drop(player: Player, index: any)
 		Net.to(player, "mimicSpotted", cash, { k = item.k, v = item.v, s = item.s })
 	elseif Storm.ef > 0 then
 		Storm.giveBack(item, player.UserId)
-		Sessions.toast(session, "That " .. Items.displayName(item.k, item.v, item.s) .. " was real... it went back to the storm", "info")
+		Sessions.toast(
+			session,
+			"That " .. Items.displayName(item.k, item.v, item.s) .. " was real... it went back to the storm",
+			"info"
+		)
 	else
 		local root = Sessions.root(session)
 		if root then
 			local side = root.CFrame.LookVector * -16
-			Storm.drop({ k = item.k, v = item.v, s = item.s }, Vector3.new(root.Position.X + side.X, 0, root.Position.Z + side.Z))
+			Storm.drop(
+				{ k = item.k, v = item.v, s = item.s },
+				Vector3.new(root.Position.X + side.X, 0, root.Position.Z + side.Z)
+			)
 		end
 	end
 end

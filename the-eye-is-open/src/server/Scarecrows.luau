@@ -13,7 +13,15 @@ local Night = require(script.Parent.Night)
 local Flights = require(script.Parent.Flights)
 local Eye = require(script.Parent.Eye)
 
-export type Crow = { model: Model, root: BasePart, post: CFrame, half: number, position: Vector3, restUntil: number, target: Player? }
+export type Crow = {
+	model: Model,
+	root: BasePart,
+	post: CFrame,
+	half: number,
+	position: Vector3,
+	restUntil: number,
+	target: Player?,
+}
 
 local Scarecrows = {}
 local crows: { Crow } = {}
@@ -41,7 +49,13 @@ end
 
 local function eligible(session: Sessions.Session, now: number): BasePart?
 	local root = Sessions.root(session)
-	if not root or session.flight or now < session.flightImmune or session.data.stats.pulls < Config.SafeCatches or Night.safe(root.Position) then
+	if
+		not root
+		or session.flight
+		or now < session.flightImmune
+		or session.data.stats.pulls < Config.SafeCatches
+		or Night.safe(root.Position)
+	then
 		return nil
 	end
 	return root
@@ -118,7 +132,15 @@ function Scarecrows.start()
 		model:SetAttribute("Target", 0)
 		local root = model.PrimaryPart :: BasePart
 		root.Anchored = true
-		local crow: Crow = { model = model, root = root, post = Layout.crowPost(i), half = model:GetAttribute("BaseOffset") :: number, position = Vector3.zero, restUntil = 0, target = nil }
+		local crow: Crow = {
+			model = model,
+			root = root,
+			post = Layout.crowPost(i),
+			half = model:GetAttribute("BaseOffset") :: number,
+			position = Vector3.zero,
+			restUntil = 0,
+			target = nil,
+		}
 		put(crow, crow.post)
 		model.Parent = folder
 		table.insert(crows, crow)

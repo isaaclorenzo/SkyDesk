@@ -110,7 +110,9 @@ local function buildFunnel(ef: number, stormId: string)
 			local slab = Instance.new("Part")
 			slab.Name = "Slab"
 			slab.Size = Vector3.new(radius * 2 * math.pi / SLABS * 0.8, slabHeight, 1.4 + f * 3)
-			slab.Material = if (stormId == "Fire" or stormId == "Galaxy") and s % 3 == 2 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			slab.Material = if (stormId == "Fire" or stormId == "Galaxy") and s % 3 == 2
+				then Enum.Material.Neon
+				else Enum.Material.SmoothPlastic
 			slab.Color = def.funnel:Lerp(def.funnel2, (s % 3) / 2 * 0.8 + f * 0.2)
 			ghost(slab)
 			slab.Massless = true
@@ -120,7 +122,9 @@ local function buildFunnel(ef: number, stormId: string)
 			weld.Part0 = root
 			weld.Part1 = slab
 			-- Inclinadas hacia fuera y ladeadas: dan sensación de giro.
-			weld.C0 = CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, -radius) * CFrame.Angles(math.rad(-12), 0, math.rad(14))
+			weld.C0 = CFrame.Angles(0, angle, 0)
+				* CFrame.new(0, 0, -radius)
+				* CFrame.Angles(math.rad(-12), 0, math.rad(14))
 			weld.Parent = slab
 			slab.Parent = root
 			table.insert(funnelParts, { part = slab, tr = tr })
@@ -139,7 +143,11 @@ local function buildFunnel(ef: number, stormId: string)
 	emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
 	emitter.Color = ColorSequence.new(def.funnel2, def.funnel)
 	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 5), NumberSequenceKeypoint.new(1, 15 + ef * 2) })
-	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.25, 0.55),
+		NumberSequenceKeypoint.new(1, 1),
+	})
 	emitter.Lifetime = NumberRange.new(1.2, 2.2)
 	emitter.Rate = 14 + ef * 5
 	emitter.Speed = NumberRange.new(6, 16)
@@ -199,7 +207,9 @@ local function add(rec: any)
 		return
 	end
 	-- THE BIG ONE mide siempre unos 62 studs, sea lo que sea: tiene que dar risa y miedo a la vez.
-	local model = if rec.boss then ItemVisual.create(rec.k, rec.v, 1, 1000, 62) else ItemVisual.create(rec.k, rec.v, rec.s, BAND_SCALE[def.band])
+	local model = if rec.boss
+		then ItemVisual.create(rec.k, rec.v, 1, 1000, 62)
+		else ItemVisual.create(rec.k, rec.v, rec.s, BAND_SCALE[def.band])
 	model.Name = "Item" .. rec.id
 	local root = model.PrimaryPart :: BasePart
 	if rec.boss then
@@ -215,10 +225,20 @@ local function add(rec: any)
 	end
 	local extent = (model:GetAttribute("Extent") :: Vector3).Magnitude / 2
 	local entity: Entity = {
-		rec = rec, model = model, root = root,
+		rec = rec,
+		model = model,
+		root = root,
 		orbit = { id = rec.id, r = rec.r, h = rec.h, w = rec.w, a = rec.a },
-		lag = 0, born = os.clock(), progress = 0, position = Vector3.new(0, rec.h, 0), extent = extent,
-		fallFrom = nil, fallAt = 0, landed = false, pillar = nil, spin = math.random() * 6,
+		lag = 0,
+		born = os.clock(),
+		progress = 0,
+		position = Vector3.new(0, rec.h, 0),
+		extent = extent,
+		fallFrom = nil,
+		fallAt = 0,
+		landed = false,
+		pillar = nil,
+		spin = math.random() * 6,
 	}
 	if rec.rescue == localPlayer.UserId or rec.boss then
 		local highlight = Instance.new("Highlight")
@@ -334,7 +354,11 @@ local function step(dt: number)
 		end
 		for i, ring in funnel do
 			table.insert(movedParts, ring.root)
-			table.insert(movedFrames, CFrame.new(center + StormMath.sway(now, ring.h) + Vector3.new(0, ring.h * (0.35 + appear * 0.65), 0)) * CFrame.Angles(0, -(now * ring.spin + i) % (math.pi * 2), 0))
+			table.insert(
+				movedFrames,
+				CFrame.new(center + StormMath.sway(now, ring.h) + Vector3.new(0, ring.h * (0.35 + appear * 0.65), 0))
+					* CFrame.Angles(0, -(now * ring.spin + i) % (math.pi * 2), 0)
+			)
 		end
 		if dustPart then
 			table.insert(movedParts, dustPart)
@@ -349,7 +373,11 @@ local function step(dt: number)
 			local from = entity.fallFrom or (rec.ground + Vector3.new(0, 200, 0))
 			local f = math.clamp((now - entity.fallAt) / math.max(0.1, rec.landsAt - entity.fallAt), 0, 1)
 			local rest = rec.ground + Vector3.new(0, (entity.model:GetAttribute("Half") :: number) + 0.3, 0)
-			position = Vector3.new(from.X + (rest.X - from.X) * f, from.Y + (rest.Y - from.Y) * f * f, from.Z + (rest.Z - from.Z) * f)
+			position = Vector3.new(
+				from.X + (rest.X - from.X) * f,
+				from.Y + (rest.Y - from.Y) * f * f,
+				from.Z + (rest.Z - from.Z) * f
+			)
 			if f >= 1 then
 				if not entity.landed then
 					entity.landed = true
@@ -381,7 +409,8 @@ local function step(dt: number)
 				local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if root then
 					local pull = if rec.boss then 0.35 else 1
-					position = position:Lerp(root.Position + Vector3.new(0, 9, 0), StormMath.smooth(entity.progress) * pull)
+					position =
+						position:Lerp(root.Position + Vector3.new(0, 9, 0), StormMath.smooth(entity.progress) * pull)
 				end
 			end
 			if tug and tug.pulling then
@@ -395,7 +424,10 @@ local function step(dt: number)
 			local red = (now + rec.mimic) % 4.5 < 0.55
 			if red ~= entity.red then
 				entity.red = red
-				ItemVisual.glow(entity.model, if red then World.MimicColor elseif rec.ground then nil else World.EyeColor)
+				ItemVisual.glow(
+					entity.model,
+					if red then World.MimicColor elseif rec.ground then nil else World.EyeColor
+				)
 			end
 		end
 		local t = now * 0.9 + entity.spin
@@ -404,10 +436,18 @@ local function step(dt: number)
 		if rec.boss then
 			-- THE HOLLOW no gira: te mira, estés donde estés.
 			local eyeAt = Workspace.CurrentCamera.CFrame.Position
-			table.insert(movedFrames, CFrame.lookAt(position, Vector3.new(eyeAt.X, position.Y - 18, eyeAt.Z)) * CFrame.Angles(0, math.sin(t * 0.8) * 0.12, math.sin(t * 1.3) * 0.14))
+			table.insert(
+				movedFrames,
+				CFrame.lookAt(position, Vector3.new(eyeAt.X, position.Y - 18, eyeAt.Z))
+					* CFrame.Angles(0, math.sin(t * 0.8) * 0.12, math.sin(t * 1.3) * 0.14)
+			)
 			continue
 		end
-		table.insert(movedFrames, CFrame.new(position) * CFrame.Angles(math.sin(t * 1.3) * 0.45 * tilt, t % (math.pi * 2), math.cos(t) * 0.4 * tilt))
+		table.insert(
+			movedFrames,
+			CFrame.new(position)
+				* CFrame.Angles(math.sin(t * 1.3) * 0.45 * tilt, t % (math.pi * 2), math.cos(t) * 0.4 * tilt)
+		)
 	end
 	Workspace:BulkMoveTo(movedParts, movedFrames, Enum.BulkMoveMode.FireCFrameChanged)
 

@@ -9,7 +9,8 @@ local LauncherVisual = {}
 
 function LauncherVisual.apply(session: Sessions.Session)
 	local character = session.player.Character
-	local torso = character and (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")) :: BasePart?
+	local torso = character
+		and (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")) :: BasePart?
 	if not character or not torso then
 		return
 	end
@@ -17,7 +18,8 @@ function LauncherVisual.apply(session: Sessions.Session)
 	if old then
 		old:Destroy()
 	end
-	local template = ReplicatedStorage:WaitForChild("Launchers"):FindFirstChild(Gear.Launchers[session.data.launcher].id)
+	local template = ReplicatedStorage:WaitForChild("Launchers")
+		:FindFirstChild(Gear.Launchers[session.data.launcher].id)
 	if not template then
 		return
 	end

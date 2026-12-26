@@ -107,7 +107,10 @@ function Hook.updateTarget()
 	if target then
 		highlight.Adornee = target.model
 		local level = Hook.difficulty(target.rec.weight)
-		highlight.OutlineColor = if level == "heavy" then Color3.fromHex("FF4D4D") elseif level == "hard" then Color3.fromHex("FFA63D") else Color3.fromHex("FFFFFF")
+		highlight.OutlineColor = if level == "heavy"
+			then Color3.fromHex("FF4D4D")
+			elseif level == "hard" then Color3.fromHex("FFA63D")
+			else Color3.fromHex("FFFFFF")
 		highlight.FillColor = World.rarityColor(target.rec.k)
 		highlight.Enabled = true
 	else
@@ -116,7 +119,17 @@ function Hook.updateTarget()
 end
 
 ---------------------------------------------------------------- Cuerdas
-type Rope = { beam: Beam, a0: Attachment, a1: Attachment, anchor: BasePart, born: number, itemId: number, who: Player, tension: number, pulling: boolean }
+type Rope = {
+	beam: Beam,
+	a0: Attachment,
+	a1: Attachment,
+	anchor: BasePart,
+	born: number,
+	itemId: number,
+	who: Player,
+	tension: number,
+	pulling: boolean,
+}
 local ropes: { [Player]: Rope } = {}
 
 local function dropRope(who: Player)
@@ -161,7 +174,17 @@ local function makeRope(who: Player, itemId: number)
 	beam.LightInfluence = 0
 	beam.Transparency = NumberSequence.new(0)
 	beam.Parent = anchor
-	ropes[who] = { beam = beam, a0 = a0, a1 = a1, anchor = anchor, born = os.clock(), itemId = itemId, who = who, tension = 0, pulling = true }
+	ropes[who] = {
+		beam = beam,
+		a0 = a0,
+		a1 = a1,
+		anchor = anchor,
+		born = os.clock(),
+		itemId = itemId,
+		who = who,
+		tension = 0,
+		pulling = true,
+	}
 end
 
 local COOL, HOT = Color3.fromHex("F2F6FA"), Color3.fromHex("FF3B30")
@@ -235,7 +258,9 @@ function Hook.isHolding(): boolean
 end
 
 local function isPull(input: InputObject): boolean
-	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2
+	return input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.KeyCode == Enum.KeyCode.E
+		or input.KeyCode == Enum.KeyCode.ButtonR2
 end
 
 function Hook.start()
@@ -277,7 +302,18 @@ function Hook.start()
 		local rec = entity.rec
 		rec.tug = rec.tug or { progress = 0, puller = Players:GetPlayerByUserId(ownerId) or who, pulling = true }
 		if who == player then
-			State.tug = { id = itemId, owner = ownerId == userId, boss = rec.boss, tension = 0, progress = 0, gust = 0, pulling = true, rec = rec, ratio = ratio, started = os.clock() }
+			State.tug = {
+				id = itemId,
+				owner = ownerId == userId,
+				boss = rec.boss,
+				tension = 0,
+				progress = 0,
+				gust = 0,
+				pulling = true,
+				rec = rec,
+				ratio = ratio,
+				started = os.clock(),
+			}
 			State.fire("tugStart", State.tug)
 			if not holding then
 				Net.toServer("pull", false)

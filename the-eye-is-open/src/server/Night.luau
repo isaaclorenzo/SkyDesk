@@ -79,7 +79,11 @@ function Night.taken(session: Sessions.Session, reason: string)
 		return
 	end
 	if session.candles == 0 and session.data.streak > 0 then
-		Sessions.toast(session, string.format("Your candles went out. %d-night streak lost!", session.data.streak), "bad")
+		Sessions.toast(
+			session,
+			string.format("Your candles went out. %d-night streak lost!", session.data.streak),
+			"bad"
+		)
 		session.data.streak = 0
 	elseif session.candles == 1 then
 		Sessions.toast(session, "🕯️ One candle left tonight!", "bad")

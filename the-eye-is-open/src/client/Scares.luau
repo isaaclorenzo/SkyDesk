@@ -30,10 +30,21 @@ function Scares.jump(make: () -> Model, center: number, reach: number)
 	if gentle() then
 		return
 	end
-	local shade = Theme.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.08, Parent = scareGui })
+	local shade = Theme.new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.08,
+		Parent = scareGui,
+	})
 	local view = Theme.new("ViewportFrame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-		Ambient = Color3.fromHex("5A4A4A"), LightColor = Color3.fromHex("FFD9B0"), LightDirection = Vector3.new(0.2, 0.9, 0.6), Parent = shade,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromHex("5A4A4A"),
+		LightColor = Color3.fromHex("FFD9B0"),
+		LightDirection = Vector3.new(0.2, 0.9, 0.6),
+		Parent = shade,
 	})
 	local model = make()
 	model:PivotTo(CFrame.new())
@@ -55,7 +66,8 @@ function Scares.jump(make: () -> Model, center: number, reach: number)
 		local rush = 1 - (1 - math.clamp(age / 0.16, 0, 1)) ^ 3
 		local distance = reach * (3.4 - rush * 2.4)
 		local tremble = math.sin(age * 38) * 0.05 * rush
-		camera.CFrame = CFrame.lookAt(Vector3.new(tremble * reach, center, -distance), Vector3.new(0, center, 0)) * CFrame.Angles(0, 0, tremble)
+		camera.CFrame = CFrame.lookAt(Vector3.new(tremble * reach, center, -distance), Vector3.new(0, center, 0))
+			* CFrame.Angles(0, 0, tremble)
 		if age > 0.7 then
 			shade.BackgroundTransparency = 0.08 + (age - 0.7) / 0.25 * 0.92
 			view.ImageTransparency = (age - 0.7) / 0.25
@@ -130,7 +142,13 @@ local function carriedMimic(): Model?
 end
 
 function Scares.start()
-	scareGui = Theme.new("ScreenGui", { Name = "Scares", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50, Parent = player:WaitForChild("PlayerGui") })
+	scareGui = Theme.new("ScreenGui", {
+		Name = "Scares",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 50,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
 
 	State.on("flight", function(reason: string)
 		if reason == "scarecrow" then
@@ -171,7 +189,11 @@ function Scares.start()
 					local position = (crow.PrimaryPart :: BasePart).Position
 					local distance = (position - root.Position).Magnitude
 					danger = math.max(danger, math.clamp(1 - (distance - 8) / 60, 0, 1))
-					if distance < 32 and not Horror.sees(camera.Position, camera.LookVector, position) and os.clock() - behindAt > 9 then
+					if
+						distance < 32
+						and not Horror.sees(camera.Position, camera.LookVector, position)
+						and os.clock() - behindAt > 9
+					then
 						behindAt = os.clock()
 						State.fire("behind")
 					end
@@ -180,7 +202,11 @@ function Scares.start()
 		end
 		State.danger += (danger - State.danger) * math.min(1, dt * 4)
 		-- Un solo latido para las dos cosas: ruido alto o algo cerca.
-		local pulse = math.max(State.danger, math.clamp((State.eye.noise - 0.55) * 2, 0, 0.8), if State.eye.state ~= "asleep" then 0.9 else 0)
+		local pulse = math.max(
+			State.danger,
+			math.clamp((State.eye.noise - 0.55) * 2, 0, 0.8),
+			if State.eye.state ~= "asleep" then 0.9 else 0
+		)
 		Fx.loop("Heartbeat", if phase.ef > 0 then pulse * 0.8 else 0, 0.8 + pulse * 0.6)
 
 		-- Lo que llevas encima susurra si no es lo que parece

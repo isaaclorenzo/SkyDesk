@@ -49,10 +49,29 @@ end
 
 function Sessions.create(player: Player, data: Data.Profile, yard: number): Session
 	local session: Session = {
-		player = player, data = data, yard = yard, carry = {}, flight = nil, flightImmune = 0, grabReady = 0, tug = nil,
-		friends = 0, passes = {}, restricted = false, lifted = {}, training = false, dirty = true,
-		joinedAt = os.clock(), hookReady = 0,
-		candles = 0, nightPulls = 0, counts = false, look = nil, eyeAt = nil, exposure = 0, inSight = false,
+		player = player,
+		data = data,
+		yard = yard,
+		carry = {},
+		flight = nil,
+		flightImmune = 0,
+		grabReady = 0,
+		tug = nil,
+		friends = 0,
+		passes = {},
+		restricted = false,
+		lifted = {},
+		training = false,
+		dirty = true,
+		joinedAt = os.clock(),
+		hookReady = 0,
+		candles = 0,
+		nightPulls = 0,
+		counts = false,
+		look = nil,
+		eyeAt = nil,
+		exposure = 0,
+		inSight = false,
 	}
 	all[player] = session
 	return session
@@ -113,7 +132,11 @@ function Sessions.addCash(session: Session, amount: number, reason: string)
 		AnalyticsService:LogEconomyEvent(
 			session.player,
 			if amount > 0 then Enum.AnalyticsEconomyFlowType.Source else Enum.AnalyticsEconomyFlowType.Sink,
-			"Cash", math.abs(amount), session.data.cash, "Gameplay", reason
+			"Cash",
+			math.abs(amount),
+			session.data.cash,
+			"Gameplay",
+			reason
 		)
 	end)
 end
@@ -194,13 +217,33 @@ function Sessions.push(session: Session)
 		table.insert(lifted, uid)
 	end
 	Net.to(session.player, "profile", {
-		cash = d.cash, jar = d.jar, power = d.power, launcher = d.launcher, trainer = d.trainer, slots = d.slots, rank = d.rank,
-		items = d.items, index = d.index, stats = d.stats, quests = d.quests, gifts = d.gifts, daily = d.daily,
-		settings = d.settings, passes = session.passes, friends = session.friends, yard = session.yard, lifted = lifted,
-		mult = Sessions.mult(session), income = Sessions.income(session), restricted = session.restricted,
-		rankCost = Gear.rankCost(d.rank), temporary = Data.isTemporary(session.player),
-		groupClaimed = d.flags.group == true, carryCap = if session.passes.BigBackpack then 2 else 1,
-		streak = d.streak, candles = session.candles,
+		cash = d.cash,
+		jar = d.jar,
+		power = d.power,
+		launcher = d.launcher,
+		trainer = d.trainer,
+		slots = d.slots,
+		rank = d.rank,
+		items = d.items,
+		index = d.index,
+		stats = d.stats,
+		quests = d.quests,
+		gifts = d.gifts,
+		daily = d.daily,
+		settings = d.settings,
+		passes = session.passes,
+		friends = session.friends,
+		yard = session.yard,
+		lifted = lifted,
+		mult = Sessions.mult(session),
+		income = Sessions.income(session),
+		restricted = session.restricted,
+		rankCost = Gear.rankCost(d.rank),
+		temporary = Data.isTemporary(session.player),
+		groupClaimed = d.flags.group == true,
+		carryCap = if session.passes.BigBackpack then 2 else 1,
+		streak = d.streak,
+		candles = session.candles,
 	})
 	-- Datos que ve todo el mundo.
 	session.player:SetAttribute("Launcher", d.launcher)

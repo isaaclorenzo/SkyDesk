@@ -60,7 +60,14 @@ local function reward(tug: ActiveTug)
 			local cap = Sessions.minutes(session, 3, 60)
 			local cash = math.floor(math.min(value, cap))
 			Sessions.addCash(session, cash, "Assist")
-			Sessions.addPower(session, Economy.powerGain(math.min(item.weight, session.data.power * 1.5), session.data.power, session.data.rank) * 0.6)
+			Sessions.addPower(
+				session,
+				Economy.powerGain(
+					math.min(item.weight, session.data.power * 1.5),
+					session.data.power,
+					session.data.rank
+				) * 0.6
+			)
 			Sessions.stat(session, "assists", 1)
 			Sessions.quest(session, "assist", 1)
 			Sessions.toast(session, "Team pull! +" .. Format.cash(cash), "cash")
@@ -171,7 +178,11 @@ local function hook(player: Player, itemId: any)
 	local tug = item.tug :: ActiveTug?
 	if not tug then
 		if item.rescue and item.rescue.player ~= player then
-			Net.to(player, "miss", "Only " .. item.rescue.player.DisplayName .. " can start this rescue. Then help them pull!")
+			Net.to(
+				player,
+				"miss",
+				"Only " .. item.rescue.player.DisplayName .. " can start this rescue. Then help them pull!"
+			)
 			return
 		end
 		local created: ActiveTug = {
@@ -196,7 +207,13 @@ local function hook(player: Player, itemId: any)
 	current.helpers[player] = current.helpers[player] or 0
 	session.tug = current
 	session.training = false
-	Net.all("hooked", item.id, player.UserId, if current.owner then current.owner.UserId else 0, Tug.teamRatio(current.state))
+	Net.all(
+		"hooked",
+		item.id,
+		player.UserId,
+		if current.owner then current.owner.UserId else 0,
+		Tug.teamRatio(current.state)
+	)
 	Sessions.funnel(session, 2, "First hook")
 end
 
@@ -241,7 +258,9 @@ function Tugs.step(dt: number)
 			local session = Sessions.get(player)
 			local root = session and Sessions.root(session)
 			if session and root and not tug.item.boss then
-				local reach = Gear.Launchers[session.data.launcher].range + StormMath.funnelRadius(tug.item.h, Storm.ef) + 60
+				local reach = Gear.Launchers[session.data.launcher].range
+					+ StormMath.funnelRadius(tug.item.h, Storm.ef)
+					+ 60
 				if ((root.Position - Storm.center()) * Vector3.new(1, 0, 1)).Magnitude > reach then
 					handle(tug, { kind = "snap", who = player })
 				end
@@ -261,9 +280,17 @@ function Tugs.step(dt: number)
 		for id, tug in active do
 			local pullers = {}
 			for player, p in tug.state.pullers do
-				table.insert(pullers, { player.UserId, math.floor(p.tension * 100), p.pulling, Tug.gust(tug.state.time, p.seed) })
+				table.insert(
+					pullers,
+					{ player.UserId, math.floor(p.tension * 100), p.pulling, Tug.gust(tug.state.time, p.seed) }
+				)
 			end
-			table.insert(packed, { id, math.floor(tug.state.progress * 1000) / 1000, pullers, math.floor(Tug.teamRatio(tug.state) * 100) / 100 })
+			table.insert(packed, {
+				id,
+				math.floor(tug.state.progress * 1000) / 1000,
+				pullers,
+				math.floor(Tug.teamRatio(tug.state) * 100) / 100,
+			})
 		end
 		if #packed > 0 then
 			Net.fastAll("tugs", packed)

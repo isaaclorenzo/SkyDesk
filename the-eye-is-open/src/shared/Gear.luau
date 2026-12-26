@@ -12,10 +12,38 @@ Gear.Launchers = {
 	{ id = "Harpoon", name = "Harpoon Gun", range = 110, grip = 0.09, cost = 5500, color = Color3.fromHex("C3CCD9") },
 	{ id = "Winch", name = "Tow Winch", range = 132, grip = 0.12, cost = 48000, color = Color3.fromHex("FF8A2A") },
 	{ id = "Claw", name = "Crane Claw", range = 160, grip = 0.15, cost = 420000, color = Color3.fromHex("FFCF33") },
-	{ id = "Magnet", name = "Magnet Cannon", range = 186, grip = 0.18, cost = 4200000, color = Color3.fromHex("F2413C") },
-	{ id = "Plasma", name = "Plasma Grabber", range = 214, grip = 0.21, cost = 45000000, color = Color3.fromHex("9BE33B") },
-	{ id = "Gravity", name = "Gravity Grabber", range = 242, grip = 0.24, cost = 500000000, color = Color3.fromHex("8F56F0") },
-	{ id = "BlackHole", name = "Black Hole Hook", range = 285, grip = 0.28, cost = 6000000000, color = Color3.fromHex("FF7AF0") },
+	{
+		id = "Magnet",
+		name = "Magnet Cannon",
+		range = 186,
+		grip = 0.18,
+		cost = 4200000,
+		color = Color3.fromHex("F2413C"),
+	},
+	{
+		id = "Plasma",
+		name = "Plasma Grabber",
+		range = 214,
+		grip = 0.21,
+		cost = 45000000,
+		color = Color3.fromHex("9BE33B"),
+	},
+	{
+		id = "Gravity",
+		name = "Gravity Grabber",
+		range = 242,
+		grip = 0.24,
+		cost = 500000000,
+		color = Color3.fromHex("8F56F0"),
+	},
+	{
+		id = "BlackHole",
+		name = "Black Hole Hook",
+		range = 285,
+		grip = 0.28,
+		cost = 6000000000,
+		color = Color3.fromHex("FF7AF0"),
+	},
 } :: { Launcher }
 
 -- Tug-O-Matic: la plataforma de tu parcela que te da fuerza mientras estás encima.

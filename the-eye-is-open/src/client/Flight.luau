@@ -26,7 +26,8 @@ local function parts(): (Humanoid?, BasePart?)
 end
 
 local function zoom(fov: number, seconds: number)
-	TweenService:Create(Workspace.CurrentCamera, TweenInfo.new(seconds, Enum.EasingStyle.Sine), { FieldOfView = fov }):Play()
+	TweenService:Create(Workspace.CurrentCamera, TweenInfo.new(seconds, Enum.EasingStyle.Sine), { FieldOfView = fov })
+		:Play()
 end
 
 -- Lanzamiento en parábola que cae delante de tu parcela.
@@ -61,7 +62,13 @@ local function step()
 		if State.canGrab and not flight.grabbed then
 			for _, entity in World.entities do
 				local rec = entity.rec
-				if not rec.ground and not rec.tug and not rec.boss and not rec.rescue and rec.weight <= State.profile.power * 2 then
+				if
+					not rec.ground
+					and not rec.tug
+					and not rec.boss
+					and not rec.rescue
+					and rec.weight <= State.profile.power * 2
+				then
 					if (entity.position - root.Position).Magnitude < 45 and rec.weight > bestWeight then
 						best, bestWeight = entity, rec.weight
 					end
@@ -83,7 +90,15 @@ function Flight.start()
 		if userId ~= player.UserId then
 			local who = Players:GetPlayerByUserId(userId)
 			if who then
-				State.fire("hint", (if reason == "eye" then "👁️ It saw " elseif reason == "scarecrow" then "🌾 The scarecrow got " else "🌪️ The storm took ") .. who.DisplayName)
+				State.fire(
+					"hint",
+					(
+						if reason == "eye"
+							then "👁️ It saw "
+							elseif reason == "scarecrow" then "🌾 The scarecrow got "
+							else "🌪️ The storm took "
+					) .. who.DisplayName
+				)
 			end
 			return
 		end

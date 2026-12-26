@@ -59,88 +59,231 @@ function Hud.start(openPanel: (string) -> ())
 
 	---------------------------------------------------------------- Previsión
 	local forecast = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(430, 106),
-		BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, Parent = root,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.fromOffset(430, 106),
+		BackgroundColor3 = Theme.Ink,
+		BackgroundTransparency = 0.25,
+		ClipsDescendants = true,
+		Parent = root,
 	}, { Theme.corner(18) })
-	local stormName = text("", 26, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 30), Parent = forecast })
-	local bar, setBar, barFill = Theme.bar(Theme.Blue, { Position = UDim2.new(0, 16, 0, 38), Size = UDim2.new(1, -32, 0, 10), Parent = forecast })
-	local nextLabel = text("", 17, { Position = UDim2.fromOffset(0, 51), Size = UDim2.new(1, 0, 0, 22), TextColor3 = Color3.fromHex("CFE0FF"), Parent = forecast }, 1.5)
+	local stormName =
+		text("", 26, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 30), Parent = forecast })
+	local bar, setBar, barFill = Theme.bar(
+		Theme.Blue,
+		{ Position = UDim2.new(0, 16, 0, 38), Size = UDim2.new(1, -32, 0, 10), Parent = forecast }
+	)
+	local nextLabel = text("", 17, {
+		Position = UDim2.fromOffset(0, 51),
+		Size = UDim2.new(1, 0, 0, 22),
+		TextColor3 = Color3.fromHex("CFE0FF"),
+		Parent = forecast,
+	}, 1.5)
 	bar.Name = "PhaseBar"
 	-- El ruido: lo hacéis entre todos, y lo paga cualquiera.
-	local noiseIcon = text("👁️", 22, { Position = UDim2.fromOffset(14, 74), Size = UDim2.fromOffset(30, 26), Parent = forecast }, 0)
-	local _, setNoise, noiseFill = Theme.bar(Theme.Yellow, { Position = UDim2.new(0, 50, 0, 79), Size = UDim2.new(1, -140, 0, 16), Parent = forecast })
-	local noiseText = text("NOISE", 17, { Position = UDim2.new(1, -84, 0, 74), Size = UDim2.fromOffset(76, 26), Parent = forecast }, 1.5)
+	local noiseIcon = text(
+		"👁️",
+		22,
+		{ Position = UDim2.fromOffset(14, 74), Size = UDim2.fromOffset(30, 26), Parent = forecast },
+		0
+	)
+	local noiseBar, setNoise, noiseFill = Theme.bar(
+		Theme.Yellow,
+		{ Position = UDim2.new(0, 50, 0, 79), Size = UDim2.new(1, -140, 0, 16), Parent = forecast }
+	)
+	local noiseText = text(
+		"NOISE",
+		17,
+		{ Position = UDim2.new(1, -84, 0, 74), Size = UDim2.fromOffset(76, 26), Parent = forecast },
+		1.5
+	)
 
 	---------------------------------------------------------------- Bordes de la pantalla
 	-- Se cierran en negro de noche y en rojo cuando algo va a por ti.
 	local edges: { Frame } = {}
-	local edgeGui = new("ScreenGui", { Name = "Edges", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 0, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
-	for i, info in { { UDim2.fromScale(0, 0), UDim2.fromScale(0.16, 1), 0 }, { UDim2.fromScale(0.84, 0), UDim2.fromScale(0.16, 1), 180 }, { UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.16), 90 }, { UDim2.fromScale(0, 0.84), UDim2.fromScale(1, 0.16), 270 } } do
-		edges[i] = new("Frame", { Name = "Edge", Position = info[1], Size = info[2], BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 0, Active = false, Parent = edgeGui }, {
-			new("UIGradient", { Rotation = info[3], Color = ColorSequence.new(Color3.new(1, 1, 1)), Transparency = NumberSequence.new(0, 1) }),
+	local edgeGui = new("ScreenGui", {
+		Name = "Edges",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 0,
+		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
+	})
+	for i, info in
+		{
+			{ UDim2.fromScale(0, 0), UDim2.fromScale(0.16, 1), 0 },
+			{ UDim2.fromScale(0.84, 0), UDim2.fromScale(0.16, 1), 180 },
+			{ UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.16), 90 },
+			{ UDim2.fromScale(0, 0.84), UDim2.fromScale(1, 0.16), 270 },
+		}
+	do
+		edges[i] = new("Frame", {
+			Name = "Edge",
+			Position = info[1],
+			Size = info[2],
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 0,
+			Active = false,
+			Parent = edgeGui,
+		}, {
+			new("UIGradient", {
+				Rotation = info[3],
+				Color = ColorSequence.new(Color3.new(1, 1, 1)),
+				Transparency = NumberSequence.new(0, 1),
+			}),
 		})
 	end
 
 	---------------------------------------------------------------- El Ojo te mira
-	local alarm = text("", 62, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromOffset(1000, 70), Visible = false, ZIndex = 6, Parent = root }, 5)
-	local alarmSub = text("", 27, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.47, 50), Size = UDim2.fromOffset(1000, 34), Visible = false, ZIndex = 6, Parent = root }, 3)
+	local alarm = text("", 62, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.47),
+		Size = UDim2.fromOffset(1000, 70),
+		Visible = false,
+		ZIndex = 6,
+		Parent = root,
+	}, 5)
+	local alarmSub = text("", 27, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.47, 50),
+		Size = UDim2.fromOffset(1000, 34),
+		Visible = false,
+		ZIndex = 6,
+		Parent = root,
+	}, 3)
 
 	---------------------------------------------------------------- Lo que llevas, y soltarlo
 	local drops: { any } = {}
 	for i = 1, 2 do
 		local frame = new("Frame", {
-			Name = "Carry" .. i, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -28 - (i - 1) * 66), Size = UDim2.fromOffset(430, 58),
-			BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, Visible = false, Parent = root,
+			Name = "Carry" .. i,
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -28 - (i - 1) * 66),
+			Size = UDim2.fromOffset(430, 58),
+			BackgroundColor3 = Theme.Ink,
+			BackgroundTransparency = 0.2,
+			Visible = false,
+			Parent = root,
 		}, { Theme.corner(16) })
-		local name = text("", 24, { Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -150, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
-		Theme.button("DROP IT", Theme.Red, { Name = "Drop", Position = UDim2.new(1, -126, 0, 7), Size = UDim2.fromOffset(118, 44), TextSize = 21, Parent = frame }, function()
+		local name = text("", 24, {
+			Position = UDim2.fromOffset(16, 0),
+			Size = UDim2.new(1, -150, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Parent = frame,
+		})
+		Theme.button("DROP IT", Theme.Red, {
+			Name = "Drop",
+			Position = UDim2.new(1, -126, 0, 7),
+			Size = UDim2.fromOffset(118, 44),
+			TextSize = 21,
+			Parent = frame,
+		}, function()
 			Net.toServer("drop", i)
 		end)
 		drops[i] = { frame = frame, name = name }
 	end
 
 	---------------------------------------------------------------- Recursos
-	left = new("Frame", { Position = UDim2.fromOffset(14, 130), Size = UDim2.fromOffset(230, 400), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
-	local cash = text("$0", 40, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("7CFF8A"), LayoutOrder = 1, Parent = left }, 3.5)
+	left = new("Frame", {
+		Position = UDim2.fromOffset(14, 130),
+		Size = UDim2.fromOffset(230, 400),
+		BackgroundTransparency = 1,
+		Parent = root,
+	}, { Theme.list(4) })
+	local cash = text("$0", 40, {
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.fromHex("7CFF8A"),
+		LayoutOrder = 1,
+		Parent = left,
+	}, 3.5)
 	local income = text("", 19, { TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = left })
-	local power = text("", 28, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("FFD94D"), LayoutOrder = 3, Parent = left }, 3)
-	local streak = text("", 21, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("FFB36B"), LayoutOrder = 3, Parent = left }, 2.5)
+	local power = text("", 28, {
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.fromHex("FFD94D"),
+		LayoutOrder = 3,
+		Parent = left,
+	}, 3)
+	local streak = text("", 21, {
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.fromHex("FFB36B"),
+		LayoutOrder = 3,
+		Parent = left,
+	}, 2.5)
 	-- La siguiente meta, siempre a la vista: nadie debería preguntarse "¿y ahora qué?"
-	local goal = new("TextButton", { Name = "Goal", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(222, 38), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left })
-	local goalText = text("", 16, { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = goal }, 2)
-	local _, setGoal, goalFill = Theme.bar(Theme.Blue, { Position = UDim2.fromOffset(2, 23), Size = UDim2.new(1, -4, 0, 11), Parent = goal })
+	local goal = new("TextButton", {
+		Name = "Goal",
+		Text = "",
+		AutoButtonColor = false,
+		Size = UDim2.fromOffset(222, 38),
+		BackgroundTransparency = 1,
+		LayoutOrder = 4,
+		Parent = left,
+	})
+	local goalText = text("", 16, {
+		Size = UDim2.new(1, 0, 0, 20),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = goal,
+	}, 2)
+	local _, setGoal, goalFill =
+		Theme.bar(Theme.Blue, { Position = UDim2.fromOffset(2, 23), Size = UDim2.new(1, -4, 0, 11), Parent = goal })
 	local goalPanel = "Gear"
 	goal.Activated:Connect(function()
 		openPanel(goalPanel)
 	end)
-	local grid = new("Frame", { Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 5, Parent = left }, {
-		new("UIGridLayout", { CellSize = UDim2.fromOffset(68, 68), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }),
-		new("UIPadding", { PaddingTop = UDim.new(0, 6) }),
-	})
+	local grid = new(
+		"Frame",
+		{ Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 5, Parent = left },
+		{
+			new("UIGridLayout", {
+				CellSize = UDim2.fromOffset(68, 68),
+				CellPadding = UDim2.fromOffset(9, 9),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			new("UIPadding", { PaddingTop = UDim.new(0, 6) }),
+		}
+	)
 	local badges: { [string]: TextLabel } = {}
-	for i, info: any in {
-		{ "Gear", "🛠️", "GEAR", Theme.Blue }, { "Yard", "🏡", "YARD", Theme.Green }, { "Album", "📖", "ALBUM", Theme.Purple },
-		{ "Rewards", "🎁", "GIFTS", Theme.Pink }, { "Rank", "⭐", "RANK", Theme.Orange }, { "Shop", "🛒", "SHOP", Theme.Yellow },
-	} do
+	for i, info: any in
+		{
+			{ "Gear", "🛠️", "GEAR", Theme.Blue },
+			{ "Yard", "🏡", "YARD", Theme.Green },
+			{ "Album", "📖", "ALBUM", Theme.Purple },
+			{ "Rewards", "🎁", "GIFTS", Theme.Pink },
+			{ "Rank", "⭐", "RANK", Theme.Orange },
+			{ "Shop", "🛒", "SHOP", Theme.Yellow },
+		}
+	do
 		local button = Theme.button("", info[4], { Name = info[1], LayoutOrder = i, Parent = grid }, function()
 			openPanel(info[1])
 		end)
 		text(info[2], 30, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 3), Parent = button }, 0)
 		text(info[3], 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -21), Parent = button }, 2)
 		local badge = text("!", 18, {
-			BackgroundTransparency = 0, BackgroundColor3 = Theme.Red, Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -14, 0, -8),
-			Visible = false, ZIndex = 5, Parent = button,
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Theme.Red,
+			Size = UDim2.fromOffset(24, 24),
+			Position = UDim2.new(1, -14, 0, -8),
+			Visible = false,
+			ZIndex = 5,
+			Parent = button,
 		}, 1.5)
 		Theme.corner(12).Parent = badge
 		badges[info[1]] = badge
 	end
 
 	---------------------------------------------------------------- Invitar
-	local invite = Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 6, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
-		pcall(function()
-			SocialService:PromptGameInvite(Players.LocalPlayer)
-		end)
-	end)
+	local invite = Theme.button(
+		"👥 INVITE: +10% CASH",
+		Theme.Green,
+		{ LayoutOrder = 6, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left },
+		function()
+			pcall(function()
+				SocialService:PromptGameInvite(Players.LocalPlayer)
+			end)
+		end
+	)
 
 	arrange = function()
 		-- En el móvil la columna sube y se acorta: abajo a la izquierda va el pulgar que mueve al personaje.
@@ -152,75 +295,154 @@ function Hud.start(openPanel: (string) -> ())
 
 	---------------------------------------------------------------- Botón de gancho
 	local hook = new("TextButton", {
-		Name = "HookButton", AutoButtonColor = false, Text = "", BackgroundColor3 = Theme.Orange, AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -26, 1, -150), Size = UDim2.fromOffset(138, 138), Parent = root,
+		Name = "HookButton",
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = Theme.Orange,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -26, 1, -150),
+		Size = UDim2.fromOffset(138, 138),
+		Parent = root,
 	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), Theme.stroke(Theme.Ink, 5) })
-	local hookIcon = text("🎣", 54, { Size = UDim2.new(1, 0, 0, 66), Position = UDim2.fromOffset(0, 14), Parent = hook }, 0)
-	local hookText = text("HOOK", 26, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -52), Parent = hook }, 3)
+	local hookIcon =
+		text("🎣", 54, { Size = UDim2.new(1, 0, 0, 66), Position = UDim2.fromOffset(0, 14), Parent = hook }, 0)
+	local hookText =
+		text("HOOK", 26, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -52), Parent = hook }, 3)
 	local hookScale = new("UIScale", { Parent = hook })
-	local keyHint = text("", 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, 6), Parent = hook }, 1.5)
+	local keyHint =
+		text("", 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, 6), Parent = hook }, 1.5)
 	hook.InputBegan:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
 			hookScale.Scale = 0.9
 			Hook.press(nil)
 		end
 	end)
 	hook.InputEnded:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
 			hookScale.Scale = 1
 			Hook.release()
 		end
 	end)
 	local letGo = Theme.button("✖", Theme.Red, {
-		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -170, 1, -152), Size = UDim2.fromOffset(52, 52), Visible = false, Parent = root,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -170, 1, -152),
+		Size = UDim2.fromOffset(52, 52),
+		Visible = false,
+		Parent = root,
 	}, Hook.letGo)
 
 	---------------------------------------------------------------- Tirón
 	local tugFrame = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(470, 108),
-		BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, Visible = false, Parent = root,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -96),
+		Size = UDim2.fromOffset(470, 108),
+		BackgroundColor3 = Theme.Ink,
+		BackgroundTransparency = 0.2,
+		Visible = false,
+		Parent = root,
 	}, { Theme.corner(20) })
-	local tugTitle = text("", 24, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 28), Parent = tugFrame })
-	local _, setProgress = Theme.bar(Theme.Green, { Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -36, 0, 22), Parent = tugFrame })
-	local heat, setHeat, heatFill = Theme.bar(Theme.Yellow, { Position = UDim2.new(0, 18, 0, 72), Size = UDim2.new(1, -36, 0, 22), Parent = tugFrame })
+	local tugTitle =
+		text("", 24, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 28), Parent = tugFrame })
+	local _, setProgress = Theme.bar(
+		Theme.Green,
+		{ Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -36, 0, 22), Parent = tugFrame }
+	)
+	local heat, setHeat, heatFill = Theme.bar(
+		Theme.Yellow,
+		{ Position = UDim2.new(0, 18, 0, 72), Size = UDim2.new(1, -36, 0, 22), Parent = tugFrame }
+	)
 	-- La zona PERFECTA está dibujada: es toda la explicación que hace falta.
-	new("Frame", { BackgroundColor3 = Color3.fromHex("FF9BE8"), BackgroundTransparency = 0.45, Position = UDim2.fromScale(0.7, 0), Size = UDim2.fromScale(0.3, 1), ZIndex = 3, Parent = heat }, { Theme.corner(10) })
-	text("PERFECT", 14, { Position = UDim2.fromScale(0.7, 0), Size = UDim2.fromScale(0.3, 1), ZIndex = 4, Parent = heat }, 1.5)
-	local prompt = text("", 40, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -214), Size = UDim2.fromOffset(700, 48), Visible = false, Parent = root }, 4)
+	new("Frame", {
+		BackgroundColor3 = Color3.fromHex("FF9BE8"),
+		BackgroundTransparency = 0.45,
+		Position = UDim2.fromScale(0.7, 0),
+		Size = UDim2.fromScale(0.3, 1),
+		ZIndex = 3,
+		Parent = heat,
+	}, { Theme.corner(10) })
+	text(
+		"PERFECT",
+		14,
+		{ Position = UDim2.fromScale(0.7, 0), Size = UDim2.fromScale(0.3, 1), ZIndex = 4, Parent = heat },
+		1.5
+	)
+	local prompt = text("", 40, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -214),
+		Size = UDim2.fromOffset(700, 48),
+		Visible = false,
+		Parent = root,
+	}, 4)
 
 	---------------------------------------------------------------- Ficha del objetivo
 	local card = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(330, 74),
-		BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, Visible = false, Parent = root,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -96),
+		Size = UDim2.fromOffset(330, 74),
+		BackgroundColor3 = Theme.Ink,
+		BackgroundTransparency = 0.25,
+		Visible = false,
+		Parent = root,
 	}, { Theme.corner(18) })
 	local cardName = text("", 25, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 30), Parent = card })
-	local cardInfo = text("", 18, { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 24), Parent = card }, 2)
+	local cardInfo =
+		text("", 18, { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 24), Parent = card }, 2)
 
 	---------------------------------------------------------------- THE BIG ONE
 	local big = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 120), Size = UDim2.fromOffset(520, 62), BackgroundColor3 = Color3.fromHex("7A1027"),
-		BackgroundTransparency = 0.1, Visible = false, Parent = root,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 120),
+		Size = UDim2.fromOffset(520, 62),
+		BackgroundColor3 = Color3.fromHex("7A1027"),
+		BackgroundTransparency = 0.1,
+		Visible = false,
+		Parent = root,
 	}, { Theme.corner(16), Theme.stroke(Theme.Red, 4) })
 	local bigText = text("", 22, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 28), Parent = big })
-	local _, setBig = Theme.bar(Theme.Yellow, { Position = UDim2.new(0, 14, 0, 36), Size = UDim2.new(1, -28, 0, 16), Parent = big })
+	local _, setBig =
+		Theme.bar(Theme.Yellow, { Position = UDim2.new(0, 14, 0, 36), Size = UDim2.new(1, -28, 0, 16), Parent = big })
 
 	---------------------------------------------------------------- Actualización
 	local shownCash, shownPower = 0, 0
 	State.on("profile", function(p)
 		badges.Gear.Visible = false
 		local nextGear, nextTrainer = Gear.Launchers[p.launcher + 1], Gear.Trainers[p.trainer + 1]
-		if (nextGear and p.cash >= nextGear.cost) or (nextTrainer and p.cash >= nextTrainer.cost) or (p.slots < Config.MaxSlots and p.cash >= Gear.slotCost(p.slots, Config.StartSlots)) then
+		if
+			(nextGear and p.cash >= nextGear.cost)
+			or (nextTrainer and p.cash >= nextTrainer.cost)
+			or (p.slots < Config.MaxSlots and p.cash >= Gear.slotCost(p.slots, Config.StartSlots))
+		then
 			badges.Gear.Visible = true
 		end
 		local ranking = p.launcher >= Gear.rankLauncher(p.rank)
 		local cost = if ranking then p.rankCost elseif nextGear then nextGear.cost else p.rankCost
 		goalPanel = if ranking then "Rank" else "Gear"
-		goalText.Text = (if ranking or not nextGear then "⭐ Storm Rank " .. (p.rank + 1) else "🎯 " .. nextGear.name) .. ": " .. Format.cash(cost)
+		goalText.Text = (
+			if ranking or not nextGear then "⭐ Storm Rank " .. (p.rank + 1) else "🎯 " .. nextGear.name
+		)
+			.. ": "
+			.. Format.cash(cost)
 		setGoal(p.cash / cost)
 		goalFill.BackgroundColor3 = if p.cash >= cost then Theme.Green else Theme.Blue
 		badges.Rank.Visible = p.launcher >= Gear.rankLauncher(p.rank) and p.cash >= p.rankCost
 		income.Text = "+" .. Format.cash(p.income) .. "/s"
-		streak.Text = (if p.candles > 0 then string.rep("🕯️", p.candles) else "💨") .. (if p.streak > 0 then string.format("  %d NIGHT%s  +%d%%", p.streak, if p.streak == 1 then "" else "S", math.floor((Horror.streakMult(p.streak) - 1) * 100 + 0.5)) else "  NO STREAK")
+		streak.Text = (if p.candles > 0 then string.rep("🕯️", p.candles) else "💨")
+			.. (
+				if p.streak > 0
+					then string.format(
+						"  %d NIGHT%s  +%d%%",
+						p.streak,
+						if p.streak == 1 then "" else "S",
+						math.floor((Horror.streakMult(p.streak) - 1) * 100 + 0.5)
+					)
+					else "  NO STREAK"
+			)
 	end)
 	State.on("tugStart", function(tug)
 		local rec = tug.rec
@@ -259,11 +481,19 @@ function Hud.start(openPanel: (string) -> ())
 		else
 			stormName.Text = "🌇 NIGHT IS COMING..."
 		end
+		-- De día no hay nada que despertar
+		forecast.Size = UDim2.fromOffset(430, if phase.ef > 0 then 106 else 78)
+		noiseIcon.Visible, noiseBar.Visible, noiseText.Visible = phase.ef > 0, phase.ef > 0, phase.ef > 0
 		setNoise(if State.eye.state == "asleep" then State.eye.noise else 1)
 		local loud = State.eye.noise
-		noiseFill.BackgroundColor3 = if State.eye.state ~= "asleep" or loud > 0.8 then Theme.Red else Theme.Yellow:Lerp(Theme.Orange, loud)
+		noiseFill.BackgroundColor3 = if State.eye.state ~= "asleep" or loud > 0.8
+			then Theme.Red
+			else Theme.Yellow:Lerp(Theme.Orange, loud)
 		noiseIcon.Rotation = if loud > 0.7 and phase.ef > 0 then math.sin(os.clock() * 24) * 9 else 0
-		noiseText.Text = if State.eye.state == "open" then "AWAKE" elseif State.eye.state == "stirring" then "WAKING" else "NOISE"
+		noiseText.Text = if State.eye.state == "open"
+			then "AWAKE"
+			elseif State.eye.state == "stirring" then "WAKING"
+			else "NOISE"
 		setBar(t / Storms.CycleLength)
 		barFill.BackgroundColor3 = def.funnel
 		local first = Storms.Types[storm.upcoming[1]]
@@ -271,7 +501,9 @@ function Hud.start(openPanel: (string) -> ())
 		if phase.ef > 0 and phase.ef < 5 then
 			upcoming = string.format("Survive until 6:00 AM   •   EF%d in %s", phase.ef + 1, Format.time(remaining))
 		end
-		nextLabel.Text = upcoming .. "   •   🌌 " .. (if storm.type == "Galaxy" then "NOW!" else Format.time(Storms.secondsToGalaxy(World.now())))
+		nextLabel.Text = upcoming
+			.. "   •   🌌 "
+			.. (if storm.type == "Galaxy" then "NOW!" else Format.time(Storms.secondsToGalaxy(World.now())))
 
 		questClock += dt
 		if questClock > 1 then
@@ -315,8 +547,16 @@ function Hud.start(openPanel: (string) -> ())
 				alarm.TextColor3 = Theme.Yellow
 				-- Si jugáis varios, se sabe quién ha sido.
 				local who = if #Players:GetPlayers() > 1 then Players:GetPlayerByUserId(eye.culprit) else nil
-				local blame = if not who then "" elseif who == Players.LocalPlayer then "🔊 That was YOU!   " else "🔊 " .. who.DisplayName .. " woke it up!   "
-				alarmSub.Text = blame .. (if sheltered then "You're safe in the light" else string.format("STOP IN %.1f", math.max(0, eye.ends - World.now())))
+				local blame = if not who
+					then ""
+					elseif who == Players.LocalPlayer then "🔊 That was YOU!   "
+					else "🔊 " .. who.DisplayName .. " woke it up!   "
+				alarmSub.Text = blame
+					.. (
+						if sheltered
+							then "You're safe in the light"
+							else string.format("STOP IN %.1f", math.max(0, eye.ends - World.now()))
+					)
 			elseif sheltered then
 				alarm.Text = "DON'T GO OUTSIDE"
 				alarm.TextColor3 = Theme.White
@@ -334,13 +574,19 @@ function Hud.start(openPanel: (string) -> ())
 		local night = if phase.ef > 0 then 0.45 else 0
 		for _, edge in edges do
 			edge.BackgroundColor3 = Color3.new(0, 0, 0.02):Lerp(Color3.fromHex("8A0A12"), menace)
-			edge.BackgroundTransparency += ((1 - math.max(night, menace * (0.75 + math.sin(os.clock() * 7) * 0.1))) - edge.BackgroundTransparency) * math.min(1, dt * 5)
+			edge.BackgroundTransparency += ((1 - math.max(night, menace * (0.75 + math.sin(os.clock() * 7) * 0.1))) - edge.BackgroundTransparency) * math.min(
+				1,
+				dt * 5
+			)
 		end
 
 		-- Botón y avisos según el momento
 		local tug, target = State.tug, State.target
 		local input = UserInputService.PreferredInput
-		keyHint.Text = if input == Enum.PreferredInput.KeyboardAndMouse then "CLICK / E" elseif input == Enum.PreferredInput.Gamepad then "R2" else ""
+		keyHint.Text = if input == Enum.PreferredInput.KeyboardAndMouse
+			then "CLICK / E"
+			elseif input == Enum.PreferredInput.Gamepad then "R2"
+			else ""
 		prompt.Visible = false
 		card.Visible = false
 		if State.flying then
@@ -392,7 +638,11 @@ function Hud.start(openPanel: (string) -> ())
 				if rec.boss then
 					cardInfo.Text = "Everyone pull together!"
 				else
-					local label = if level == "easy" then "🟢 EASY" elseif level == "good" then "🟡 GOOD FIGHT" elseif level == "hard" then "🟠 HARD" else "🔴 IT WILL PULL YOU IN!"
+					local label = if level == "easy"
+						then "🟢 EASY"
+						elseif level == "good" then "🟡 GOOD FIGHT"
+						elseif level == "hard" then "🟠 HARD"
+						else "🔴 IT WILL PULL YOU IN!"
 					cardInfo.Text = string.format("%s   💪 %s", label, Format.short(rec.weight))
 				end
 			end
@@ -402,7 +652,8 @@ function Hud.start(openPanel: (string) -> ())
 		if bigInfo then
 			local entity = World.entities[bigInfo.id]
 			big.Visible = true
-			bigText.Text = string.format("💀 PULL TOGETHER OR IT TAKES YOU ALL  %s", Format.time(bigInfo.ends - World.now()))
+			bigText.Text =
+				string.format("💀 PULL TOGETHER OR IT TAKES YOU ALL  %s", Format.time(bigInfo.ends - World.now()))
 			setBig(if entity and entity.rec.tug then entity.rec.tug.progress else 0)
 		else
 			big.Visible = false

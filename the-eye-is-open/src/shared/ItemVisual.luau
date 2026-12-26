@@ -105,14 +105,32 @@ function ItemVisual.jaws(model: Model, glow: Color3)
 	end
 	local center = CFrame.new(middle.X, middle.Y - size * 0.55 - width * 0.3, middle.Z - size * 0.15)
 	add(center, Vector3.new(width, width * 0.6, size * 0.9), Color3.fromHex("050408"), false, true)
-	add(center * CFrame.new(0, -width * 0.05, -size * 0.12), Vector3.new(width * 0.72, width * 0.36, size * 0.8), glow, true, true)
+	add(
+		center * CFrame.new(0, -width * 0.05, -size * 0.12),
+		Vector3.new(width * 0.72, width * 0.36, size * 0.8),
+		glow,
+		true,
+		true
+	)
 	-- Dientes: arriba y abajo, algo torcidos
 	for i = -2, 2 do
 		local x = i * width * 0.17
 		local rise = math.sqrt(math.max(0, 1 - (x / (width / 2)) ^ 2)) * width * 0.26
 		local tooth = Vector3.new(size * 0.18, width * 0.19, width * 0.13)
-		add(center * CFrame.new(x, rise * 0.72, -size * 0.52) * CFrame.Angles(math.pi, math.rad(90), 0), tooth, Color3.fromHex("FFF6DC"), false, false)
-		add(center * CFrame.new(x + width * 0.06, -rise * 0.72, -size * 0.52) * CFrame.Angles(0, math.rad(90), 0), tooth, Color3.fromHex("FFF6DC"), false, false)
+		add(
+			center * CFrame.new(x, rise * 0.72, -size * 0.52) * CFrame.Angles(math.pi, math.rad(90), 0),
+			tooth,
+			Color3.fromHex("FFF6DC"),
+			false,
+			false
+		)
+		add(
+			center * CFrame.new(x + width * 0.06, -rise * 0.72, -size * 0.52) * CFrame.Angles(0, math.rad(90), 0),
+			tooth,
+			Color3.fromHex("FFF6DC"),
+			false,
+			false
+		)
 	end
 end
 

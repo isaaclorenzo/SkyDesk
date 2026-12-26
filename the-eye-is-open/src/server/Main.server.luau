@@ -46,7 +46,9 @@ local function onCharacter(session: Sessions.Session, character: Model)
 	humanoid.WalkSpeed = Config.WalkSpeed
 	humanoid.BreakJointsOnDeath = false
 	local fresh = session.data.stats.pulls == 0
-	local spawn = if fresh then Layout.firstSpawn(session.yard) else Layout.yardCFrame(session.yard) * CFrame.new(Layout.SpawnOffset + Vector3.new(0, 4, 0))
+	local spawn = if fresh
+		then Layout.firstSpawn(session.yard)
+		else Layout.yardCFrame(session.yard) * CFrame.new(Layout.SpawnOffset + Vector3.new(0, 4, 0))
 	character:PivotTo(spawn)
 	session.flight = nil
 	session.flightImmune = Storm.now() + 6
@@ -108,7 +110,10 @@ Data.start(function(player: Player, leaving: boolean)
 	-- Lo que llevas encima no se pierde si te vas: se guarda en tu parcela si cabe.
 	for _, carried in session.carry do
 		if not carried.mimic and #session.data.items < session.data.slots then
-			table.insert(session.data.items, { uid = session.data.nextUid, k = carried.item.k, v = carried.item.v, s = carried.item.s, r = 0 })
+			table.insert(
+				session.data.items,
+				{ uid = session.data.nextUid, k = carried.item.k, v = carried.item.v, s = carried.item.s, r = 0 }
+			)
 			session.data.nextUid += 1
 		end
 	end

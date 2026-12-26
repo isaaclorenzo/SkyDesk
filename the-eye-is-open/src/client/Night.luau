@@ -90,7 +90,10 @@ local function updateLamps(dark: number)
 			lamp.light.Enabled = power > 0
 			lamp.light.Brightness = 1.5 * power
 			lamp.part.Material = if power > 0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-			lamp.part.Color = if power > 0 then rgb("5A4426"):Lerp(rgb("FFD98F"), power) elseif dark > 0.35 then rgb("2B2A30") else lamp.color
+			lamp.part.Color = if power > 0
+				then rgb("5A4426"):Lerp(rgb("FFD98F"), power)
+				elseif dark > 0.35 then rgb("2B2A30")
+				else lamp.color
 		end
 	end
 end
@@ -119,7 +122,10 @@ local function torches(on: boolean)
 	torchLight.Enabled = on and head ~= nil and not State.flying
 	if head then
 		local look = Workspace.CurrentCamera.CFrame.LookVector
-		torch.CFrame = CFrame.lookAt(head.Position + Vector3.new(0, 1.6, 0) + look * 1.5, head.Position + Vector3.new(0, 1.6, 0) + look * 10)
+		torch.CFrame = CFrame.lookAt(
+			head.Position + Vector3.new(0, 1.6, 0) + look * 1.5,
+			head.Position + Vector3.new(0, 1.6, 0) + look * 10
+		)
 	end
 	for _, other in Players:GetPlayers() do
 		local root = other ~= player and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
@@ -141,7 +147,10 @@ local function dress(night: boolean)
 	for _, place in { Workspace:FindFirstChild("Map"), Workspace:FindFirstChild("Monsters") } :: { any } do
 		for _, model in place:GetDescendants() do
 			if model:IsA("Model") and model:FindFirstChild("Eye") then
-				ItemVisual.glow(model, if night then (if place.Name == "Monsters" then rgb("FF9A2E") else World.EyeColor) else nil)
+				ItemVisual.glow(
+					model,
+					if night then (if place.Name == "Monsters" then rgb("FF9A2E") else World.EyeColor) else nil
+				)
 			end
 		end
 	end

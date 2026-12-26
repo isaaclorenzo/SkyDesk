@@ -12,7 +12,10 @@ function Format.short(n: number): string
 	end
 	local i = math.min(#SUFFIX, math.floor(math.log10(n) / 3 + 1e-9) + 1)
 	local v = n / 1000 ^ (i - 1)
-	local text = if v >= 100 then string.format("%d", math.floor(v)) elseif v >= 10 then string.format("%.1f", math.floor(v * 10) / 10) else string.format("%.2f", math.floor(v * 100) / 100)
+	local text = if v >= 100
+		then string.format("%d", math.floor(v))
+		elseif v >= 10 then string.format("%.1f", math.floor(v * 10) / 10)
+		else string.format("%.2f", math.floor(v * 100) / 100)
 	if string.find(text, "%.") then
 		text = string.gsub(string.gsub(text, "0+$", ""), "%.$", "")
 	end

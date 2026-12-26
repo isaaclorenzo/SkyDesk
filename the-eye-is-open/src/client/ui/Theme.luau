@@ -100,11 +100,16 @@ end
 function Theme.pop(gui: GuiObject, from: number?)
 	local scale = gui:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = gui })
 	scale.Scale = from or 0.6
-	TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		:Play()
 end
 
 function Theme.tween(object: Instance, seconds: number, goal: Props, style: Enum.EasingStyle?): Tween
-	local tween = TweenService:Create(object, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+	local tween = TweenService:Create(
+		object,
+		TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		goal
+	)
 	tween:Play()
 	return tween
 end
@@ -121,7 +126,10 @@ function Theme.button(text: string, color: Color3, props: Props, onClick: () -> 
 		Size = UDim2.new(1, 0, 0, 46),
 	}, { Theme.corner(12), Theme.stroke(Theme.Ink, 3), Theme.stroke(Theme.Ink, 2, true) })
 	button:FindFirstChildOfClass("UIStroke").Name = "Border"
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("D5DCEB")), Parent = button })
+	new(
+		"UIGradient",
+		{ Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("D5DCEB")), Parent = button }
+	)
 	for key, value in props do
 		button[key] = value
 	end
@@ -143,8 +151,16 @@ end
 
 -- Barra de progreso. Devuelve el marco y una función para fijar su valor (0..1).
 function Theme.bar(color: Color3, props: Props): (Frame, (number) -> (), Frame)
-	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, Size = UDim2.fromScale(0, 1) }, { Theme.corner(10) })
-	local frame = new("Frame", { BackgroundColor3 = Color3.fromHex("33406B"), Size = UDim2.new(1, 0, 0, 20) }, { Theme.corner(10), Theme.stroke(Theme.Ink, 3), fill })
+	local fill = new(
+		"Frame",
+		{ Name = "Fill", BackgroundColor3 = color, Size = UDim2.fromScale(0, 1) },
+		{ Theme.corner(10) }
+	)
+	local frame = new(
+		"Frame",
+		{ BackgroundColor3 = Color3.fromHex("33406B"), Size = UDim2.new(1, 0, 0, 20) },
+		{ Theme.corner(10), Theme.stroke(Theme.Ink, 3), fill }
+	)
 	for key, value in props do
 		(frame :: any)[key] = value
 	end
@@ -190,7 +206,11 @@ function Theme.canvas(name: string, order: number, onFit: ((number, number) -> (
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
 	local scale = new("UIScale", {})
-	local frame = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui }, { scale })
+	local frame = new(
+		"Frame",
+		{ Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui },
+		{ scale }
+	)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local function fit()
 		local size = gui.AbsoluteSize

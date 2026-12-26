@@ -32,12 +32,19 @@ local function fill(boardName: string, rows: { { key: string, value: number } },
 		local label = list:FindFirstChild("Row" .. i) :: TextLabel?
 		local row = rows[i]
 		if label then
-			label.Text = if row then string.format("%d. %s  %s", i, nameOf(tonumber(row.key) or 0), format(row.value)) else ""
+			label.Text = if row
+				then string.format("%d. %s  %s", i, nameOf(tonumber(row.key) or 0), format(row.value))
+				else ""
 		end
 	end
 end
 
-local function update(storeName: string, boardName: string, value: (Sessions.Session) -> number, format: (number) -> string)
+local function update(
+	storeName: string,
+	boardName: string,
+	value: (Sessions.Session) -> number,
+	format: (number) -> string
+)
 	local ok, err = pcall(function()
 		local store = DataStoreService:GetOrderedDataStore(Config.DataStoreName .. storeName)
 		for player, session in Sessions.all do

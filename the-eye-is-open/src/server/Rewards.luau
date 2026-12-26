@@ -51,7 +51,11 @@ function claims.daily(session)
 	if reward.item then
 		Yards.add(session, reward.item)
 		Sessions.discover(session, reward.item)
-		Net.to(session.player, "caught", { k = reward.item.k, v = reward.item.v, s = reward.item.s, isNew = true, income = 0, gift = true })
+		Net.to(
+			session.player,
+			"caught",
+			{ k = reward.item.k, v = reward.item.v, s = reward.item.s, isNew = true, income = 0, gift = true }
+		)
 	end
 end
 
@@ -121,7 +125,14 @@ local function recountFriends()
 		end
 		if session.friends ~= count then
 			if count > session.friends then
-				Sessions.toast(session, string.format("Friend boost! +%d%% cash", math.floor(math.min(Config.MaxFriendBonus, count * Config.FriendBonus) * 100 + 0.5)), "good")
+				Sessions.toast(
+					session,
+					string.format(
+						"Friend boost! +%d%% cash",
+						math.floor(math.min(Config.MaxFriendBonus, count * Config.FriendBonus) * 100 + 0.5)
+					),
+					"good"
+				)
 			end
 			session.friends = count
 			session.dirty = true
@@ -147,7 +158,13 @@ function Rewards.referral(session: Sessions.Session)
 		return session.player:GetJoinData()
 	end)
 	local inviterId = ok and joinData and (joinData :: any).ReferredByPlayerId
-	if not inviterId or inviterId == 0 or inviterId == session.player.UserId or session.data.flags.referred or session.data.stats.pulls > 0 then
+	if
+		not inviterId
+		or inviterId == 0
+		or inviterId == session.player.UserId
+		or session.data.flags.referred
+		or session.data.stats.pulls > 0
+	then
 		return
 	end
 	session.data.flags.referred = true

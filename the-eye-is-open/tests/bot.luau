@@ -133,6 +133,36 @@ function Bot:_step(dt)
 			end
 		end
 	end
+	-- Jugador prudente: rodea el tornado, se aparta si se acerca y vigila a los espantapájaros.
+	if self.o.careful and phase.ef > 0 then
+		local danger = self:shared("StormMath").captureRadius(phase.ef) + 9
+		local flatRoot = root.Position * Vector3.new(1, 0, 1)
+		local out = flatRoot - center * Vector3.new(1, 0, 1)
+		if out.Magnitude < danger then
+			goal = flatRoot + out.Unit * 20
+		elseif goal then
+			local way = goal * Vector3.new(1, 0, 1) - flatRoot
+			local along = math.clamp((-out):Dot(way.Unit), 0, way.Magnitude)
+			local miss = (flatRoot + way.Unit * along - center * Vector3.new(1, 0, 1))
+			if way.Magnitude > 1 and along > 0 and miss.Magnitude < danger then
+				local side = Vector3.new(-out.Z, 0, out.X).Unit
+				if side:Dot(way) < 0 then side = -side end
+				goal = flatRoot + side * 20 + out.Unit * 4
+			end
+		end
+		local monsters = E.service("Workspace"):FindFirstChild("Monsters")
+		for _, model in monsters and monsters:GetChildren() or {} do
+			local at = model.PrimaryPart.Position
+			local gap = (at - root.Position) * Vector3.new(1, 0, 1)
+			if model:GetAttribute("Target") == self.c.player.UserId and gap.Magnitude < 30 then
+				-- Lo mira un momento de vez en cuando, y si está encima se marcha
+				if E.now % 3 < 1.2 or gap.Magnitude < 14 then
+					self.c.camera.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 5, 0), at + Vector3.new(0, 5, 0))
+				end
+				if gap.Magnitude < 14 then goal = flatRoot - gap.Unit * 15 end
+			end
+		end
+	end
 	if goal then
 		local delta = (goal - root.Position) * Vector3.new(1, 0, 1)
 		local stepLength = math.min(delta.Magnitude, humanoid.WalkSpeed * dt)

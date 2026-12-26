@@ -26,7 +26,13 @@ k.pair("box", { 3.6, 1.3, 1.3 }, { 3, 7.1, 0 }, "A33A32", { rot = { 0, 0, -6 } }
 k.pair("box", { 0.4, 1.34, 1.34 }, { 3.6, 7.04, 0 }, "7E2824", { rot = { 0, 0, -6 } })
 -- Manos de paja, con dedos demasiado largos
 for finger = -1, 1 do
-	k.pair("box", { 1.9, 0.18, 0.18 }, { 5.5, 6.85 + finger * 0.3, finger * 0.2 }, "E3BE5A", { rot = { 0, 0, finger * 16 - 14 } })
+	k.pair(
+		"box",
+		{ 1.9, 0.18, 0.18 },
+		{ 5.5, 6.85 + finger * 0.3, finger * 0.2 },
+		"E3BE5A",
+		{ rot = { 0, 0, finger * 16 - 14 } }
+	)
 end
 for i = -2, 2 do
 	k.box({ 0.25, 1.2, 0.25 }, { i * 0.55, 3.8, -0.8 }, "E3BE5A", { rot = { 14, 0, i * 9 } })

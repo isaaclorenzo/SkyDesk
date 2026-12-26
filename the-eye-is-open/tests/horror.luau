@@ -222,9 +222,10 @@ S(a).data.jar = 1000
 local before = #S(a).data.items
 advance(1)
 root(a).CFrame = Layout.yardCFrame(S(a).yard) * CFrame.new(0, 3, 8)
-advance(3)
+local bite, lastJar = 0, S(a).data.jar
+advance(3, function() bite = math.max(bite, 1 - S(a).data.jar / math.max(1, lastJar)) lastJar = S(a).data.jar end)
 check("en casa se descubre", #S(a).carry == 0 and #S(a).data.items == before and S(a).data.stats.fooled == 1)
-check("se come medio tarro", S(a).data.jar < 700, S(a).data.jar)
+check("se come medio tarro", bite > 0.45 and bite < 0.55, bite)
 check("y apaga la luz", Night.isDark(S(a).yard))
 check("lo ves corretear", E.service("Workspace"):FindFirstChild("Loose") ~= nil)
 advance(Horror.DarkTime)

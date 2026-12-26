@@ -143,7 +143,11 @@ local function removeFirst(session: Sessions.Session)
 end
 
 local function placed(session: Sessions.Session, item: Items.Owned)
-	Net.to(session.player, "placed", { k = item.k, v = item.v, s = item.s, income = Economy.itemIncome(item) * Sessions.mult(session) })
+	Net.to(
+		session.player,
+		"placed",
+		{ k = item.k, v = item.v, s = item.s, income = Economy.itemIncome(item) * Sessions.mult(session) }
+	)
 	Sessions.funnel(session, 4, "Placed first item")
 end
 
@@ -180,7 +184,12 @@ function Carry.step(session: Sessions.Session)
 		placed(session, item)
 	else
 		waiting[session.player] = true
-		Net.to(session.player, "yardFull", { k = carried.item.k, v = carried.item.v, s = carried.item.s, value = math.floor(Economy.sellValue(carried.item) * Sessions.mult(session)) })
+		Net.to(session.player, "yardFull", {
+			k = carried.item.k,
+			v = carried.item.v,
+			s = carried.item.s,
+			value = math.floor(Economy.sellValue(carried.item) * Sessions.mult(session)),
+		})
 	end
 end
 

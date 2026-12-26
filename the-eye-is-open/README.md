@@ -1,0 +1,121 @@
+# 👁️ The Eye Is Open
+
+De día, una granja adorable donde todo tiene ojos saltones. A las **9 de la noche** llega el tornado, y dentro del tornado hay **un Ojo**.
+
+Enganchas cosas y las arrancas de la tormenta. Cada tirón hace ruido. Si entre todos hacéis demasiado, el Ojo se abre… y ve todo lo que se mueve.
+
+| Lo que da miedo | La regla |
+|---|---|
+| 👁️ **El Ojo** | Se despierta con el ruido de todos y avisa unos segundos antes. Con él abierto, ni un paso. El juego dice quién lo despertó |
+| 🌾 **Los espantapájaros** | Solo se mueven cuando nadie los mira |
+| 🐄 **Los impostores** | Parecen tu vaca, pero el nombre está mal escrito («Muonado») y a ratos se les ponen los ojos rojos. Si lo sueltas, premio. Si lo metes en casa, se apaga la luz y se come la mitad del tarro |
+| 💀 **THE HOLLOW** | A las 4 de la madrugada: o tiráis todos juntos, o se os lleva |
+| 🕯️ **Dos velas por noche** | Si llegas a las 6 con una encendida, tu racha crece: +10 % de dinero por noche, hasta +100 %. Si pierdes las dos, la racha vuelve a cero |
+
+El único sitio seguro es tu parcela, **mientras haya luz**. Nadie pierde nunca sus objetos.
+
+La versión alegre sigue intacta en `rob-a-tornado`. Son dos juegos distintos y guardan partidas distintas. El juego está en inglés; esta guía y los comentarios del código, en español.
+
+## 1. Abrirlo en Roblox Studio (5 minutos)
+
+1. Descarga `TheEyeIsOpen.rbxlx` y ábrelo con doble clic (o *File → Open from File*). Lo trae todo menos los sonidos.
+2. *File → Publish to Roblox As…* y crea una experiencia **nueva y privada** (no encima de Rob a Tornado).
+3. *File → Game Settings → Security →* activa **Enable Studio Access to API Services**. Sin esto se juega, pero no se guarda.
+4. Pon el **tamaño del servidor en 8**: hay 8 parcelas.
+5. Pulsa **Play** (F5) y mira la ventana *Output*: no debería salir nada en rojo.
+
+### Lista de prueba en Studio
+El juego está probado en un simulador que imita a Roblox, no en Roblox de verdad. Dedica 10 minutos a confirmarlo:
+
+- [ ] De noche **se ve bien**: oscuro, pero distingues a los espantapájaros. Si está demasiado oscuro o claro, se cambia en `src/client/Night`.
+- [ ] La linterna y las farolas de las parcelas alumbran.
+- [ ] Haces ruido, el Ojo avisa y se abre. Si te mueves, te lleva (la primera vez solo te avisa).
+- [ ] Un espantapájaros se para cuando lo miras y avanza cuando no.
+- [ ] El susto se quita solo y puedes seguir jugando.
+- [ ] Amanece, sale la tarjeta de la noche y la racha se guarda al volver a entrar.
+- [ ] *Test → Device Emulator* con un móvil: los botones no tapan el joystick.
+- [ ] *Test → Clients and Servers* con 2 jugadores: el Ojo se abre para los dos a la vez.
+
+Si algo sale en rojo, copia el texto de *Output* y me lo pasas.
+
+## 2. Sonidos: hazlo antes que nada
+
+En un juego de terror, el sonido es la mitad del miedo. Hay 22 archivos originales en `audio`: susurros, latido, el gruñido del Ojo, el susto… Hasta que los subas se usan los que trae Roblox, y algunos no suenan.
+
+Studio → *Asset Manager* → importar la carpeta `audio` → copiar cada número en `ReplicatedStorage > Shared > Config`, en `Config.Sounds`. El archivo y la línea se llaman igual.
+
+## 3. Lo demás que puedes rellenar en `Config`
+
+Todo lo que vale `0` está apagado y los jugadores no lo ven.
+
+| Qué | Dónde se crea | Dónde se pega |
+|---|---|---|
+| 6 pases (el nuevo es **Extra Candle**: 3 velas por noche) | Creator Hub → *Monetization → Passes* | `Config.Passes`, campo `id` |
+| 7 productos | *Monetization → Developer Products* | `Config.Products`, campo `id` |
+| Tu grupo | Roblox → *Communities* | `Config.GroupId` |
+| Códigos: `DONTMOVE`, `NINEPM`, `DCUK` | Los inventas tú | `Config.Codes` |
+
+`suggested` es un precio orientativo en Robux; el real se pone en Creator Hub.
+
+## 4. Edades: esto cambia respecto al juego alegre
+
+- En el cuestionario de contenido, contesta que **sí hay sustos y tensión**. No hay sangre ni violencia realista. Lo esperable es una clasificación **Moderate (9+)**.
+- Eso te deja fuera de los más pequeños (5–8), y a cambio entras en un género que ahora mismo funciona muy bien con los de 9 en adelante.
+- Contesta con sinceridad: si la clasificación no cuadra con el juego, Roblox puede retirarlo.
+- Hay un interruptor de **Jumpscares** en los ajustes, para quien no quiera sustos.
+- Un juego nuevo empieza visible solo para jugadores de 16+ con la edad verificada, hasta pasar los requisitos. Empieza ese trámite **cuanto antes** y confirma las normas actuales en [Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select).
+
+## 5. Lanzamiento
+
+**Nombre:** `The Eye Is Open 👁️ [HORROR]`. No he podido comprobar si ya existe: **búscalo en Roblox antes de publicar**.
+
+**Imágenes** (carpeta `marketing`): `icono.png` y tres miniaturas de 1920×1080. Sube las tres y deja que Roblox compare cuál funciona mejor.
+
+**Descripción** (en inglés, lista para pegar):
+
+> By day it's a cute little farm. At 9 PM, the storm opens its eye. 👁️
+> 🎣 Hook cows, toilets and buses right out of the tornado
+> 🤫 Every pull makes noise. Too much, and IT WAKES UP
+> 🧍 The Eye is open? DON'T. MOVE.
+> 🌾 Never look away from the scarecrows
+> 🐄 "Muonado" is not a cow. DROP IT
+> 🕯️ Survive until 6 AM and keep your streak alive
+> Code: DONTMOVE
+
+**Vídeos cortos.** Cada regla es un vídeo de 10 segundos:
+1. Ocho personas quietas como estatuas y una que se mueve.
+2. «¿Ves lo que está mal en esta vaca?» (el nombre).
+3. Miras atrás, el espantapájaros está lejos. Miras otra vez. Ya no.
+4. El mensaje de quién despertó al Ojo, y la reacción de sus amigos.
+
+**Primera semana**
+1. **Días 1–2, sin gastar.** Juega con 5–10 amigos y mira en *Analytics* en qué paso se va la gente.
+2. **Días 3–4.** Arregla lo que más eche a la gente. Publica 2–3 vídeos al día.
+3. **Sábado.** Publica una novedad y prueba 10–15 $ de anuncios. Sube la inversión **solo** si la gente se queda.
+4. **Cada sábado,** una criatura o regla nueva y un código.
+
+Que se haga viral no lo puede garantizar nadie. Lo que sí tiene es una regla que se entiende en un segundo y momentos que dan ganas de grabar.
+
+**Ideas para actualizar:** la noche 10 con un final secreto, una casa abandonada, un segundo Ojo, el espantapájaros que imita a un amigo, un modo difícil de una sola vela.
+
+## 6. Ajustar la dificultad
+
+Todos los números del terror están juntos en `src/shared/Horror.luau` (en Studio, `ReplicatedStorage > Shared > Horror`): cuánto ruido hace un tirón, cuánto dura el Ojo abierto, lo rápido que van los espantapájaros, cuántos impostores salen.
+
+Tal como está, en las pruebas con robots llegaron al amanecer 18 de 20 jugadores prudentes, y ninguno de los despistados. Con personas de verdad puede cambiar: míralo en tus primeras partidas.
+
+## 7. Para programadores
+
+`src/server` manda en todo; `src/client` dibuja; `src/shared` son datos y fórmulas.
+
+```
+rojo build -o TheEyeIsOpen.rbxlx       # reconstruir el archivo de Studio
+lune run bake/items|launchers|map|monsters   # regenerar modelos y mapa
+python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night
+lune run tests/horror                  # reglas de la noche, una por una
+lune run tests/survive 4 1             # ¿se puede ganar la noche? jugadores prudentes, semilla 1
+lune run tests/scenarios               # situaciones límite (guardado, compras, tramposos…)
+lune run tests/play 7                  # partida de 7 minutos con jugadores robot
+lune run tests/arrival 0 100 330 352   # cuánto tarda alguien nuevo en conseguir algo
+lune run tests/place                   # comprobar el archivo final
+```
