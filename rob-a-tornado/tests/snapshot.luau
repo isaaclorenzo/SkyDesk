@@ -175,4 +175,5 @@ function S.take(context, name)
 			sky = rgb(lighting:FindFirstChildOfClass("Atmosphere").Color), bright = lighting.Brightness }
 	end)
 end
+S.model = model
 return S

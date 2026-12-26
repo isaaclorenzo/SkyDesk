@@ -55237,6 +55237,12 @@ function Items.displayName(kind: string, variant: string?, size: number?): strin
 	return name
 end
 
+-- Lo que merece que todo el servidor levante la vista.
+function Items.isSpecial(item: { k: string, v: string?, s: number }): boolean
+	local def = Items.ById[item.k]
+	return def.rarity == "Secret" or (def.band >= 5 and (item.s == 3 or item.v == "Cosmic" or item.v == "Golden"))
+end
+
 return Items
 ]]></string>
         </Properties>
@@ -55538,7 +55544,7 @@ Storms.CycleLength = 360
 Storms.Types = {
 	Normal = {
 		id = "Normal", name = "Twister", icon = "🌪️", variant = nil, variantChance = 0,
-		funnel = Color3.fromHex("9FB7C9"), funnel2 = Color3.fromHex("DCEAF4"), sky = Color3.fromHex("8FB0C4"), weight = 46,
+		funnel = Color3.fromHex("6E8CA6"), funnel2 = Color3.fromHex("F1F7FC"), sky = Color3.fromHex("8FB0C4"), weight = 46,
 	},
 	Fire = {
 		id = "Fire", name = "Firenado", icon = "🔥", variant = "Molten", variantChance = 0.35,
@@ -55933,6 +55939,25 @@ local function attach(session: Sessions.Session, carried: Sessions.Carried)
 	weld.Part0 = root
 	weld.Part1 = primary
 	weld.Parent = primary
+	-- Todo el mundo ve lo que llevas y lo que vale: presumir también es jugar.
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "Tag"
+	tag.Size = UDim2.fromScale(11, 2.6)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, (model:GetAttribute("Half") :: number) + 2, 0)
+	tag.MaxDistance = 150
+	tag.PlayerToHideFrom = session.player -- a ti te taparía la vista
+	tag.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Items.RarityColor[Items.ById[carried.item.k].rarity]
+	label.TextStrokeTransparency = 0
+	label.TextStrokeColor3 = Color3.fromHex("1B2444")
+	label.Text = Items.displayName(carried.item.k, carried.item.v, carried.item.s) .. "\n" .. Format.cash(Economy.itemIncome(carried.item) * Sessions.mult(session)) .. "/s"
+	label.Parent = tag
+	tag.Parent = primary
 	model.Name = "Carried"
 	model.Parent = character
 	carried.model = model
@@ -56540,6 +56565,7 @@ Net.on("ready", function(player: Player)
 	local session = Sessions.get(player)
 	if session then
 		session.dirty = true
+		Storm.welcome(session)
 	end
 end)
 
@@ -57439,7 +57465,7 @@ local function populate()
 			local size, variant = Storm.rollSize(), Storm.rollVariant()
 			Storm.spawn({ k = def.id, v = variant, s = size, band = band, rescue = nil })
 			respawnAt[band] = now + 0.25
-			if def.rarity == "Secret" or (band >= 5 and (size == 3 or variant == "Cosmic")) then
+			if Items.isSpecial({ k = def.id, v = variant, s = size }) then
 				Net.all("announce", "✨ " .. string.upper(Items.displayName(def.id, variant, size)) .. " is in the storm!", "rare")
 			end
 		end
@@ -57619,6 +57645,18 @@ function Storm.drop(info: { k: string, v: string?, s: number }, at: Vector3?)
 	Net.all("fall", item.id, item.ground, item.landsAt)
 end
 
+-- Si alguien juega por primera vez cuando no hay tornado, le cae un pato justo delante:
+-- nadie debería pasar sus primeros segundos sin nada que hacer.
+function Storm.welcome(session: Sessions.Session)
+	local data = session.data
+	if Storm.ef > 0 or data.stats.pulls > 0 or #data.items > 0 or data.flags.welcomed then
+		return
+	end
+	data.flags.welcomed = true
+	local spot = (Layout.firstSpawn(session.yard) * CFrame.new(0, 0, -22)).Position
+	Storm.drop({ k = "Duck", v = nil, s = 1 }, Vector3.new(spot.X, 0, spot.Z))
+end
+
 local function rain()
 	for _, item in table.clone(items) do
 		if item.boss or item.rescue then
@@ -57699,7 +57737,9 @@ local function newCycle(index: number)
 		if item.rescue then
 			endRescue(item, false)
 		end
-		Storm.remove(item, "home")
+		if not item.ground then
+			Storm.remove(item, "home")
+		end
 	end
 	Storm.cycle = index
 	Storm.seed = index
@@ -57738,9 +57778,12 @@ function Storm.step()
 		Storm.ef = phase.ef
 		if phase.name == "Rain" then
 			rain()
-		elseif phase.name == "Calm" then
+		elseif phase.name == "EF1" then
+			-- Lo que quedó en el suelo se puede recoger hasta que vuelve el viento.
 			for _, item in table.clone(items) do
-				Storm.remove(item, "faded")
+				if item.ground then
+					Storm.remove(item, "faded")
+				end
 			end
 		end
 	end
@@ -58826,7 +58869,22 @@ function Guide.start()
 		elseif State.tug then
 			point(nil, if p.stats.pulls < 1 then "HOLD TO PULL IT OUT!" else nil, root)
 		elseif p.stats.pulls == 0 then
+			local loot: any = nil
 			if phase.ef == 0 then
+				local nearest = 1e9
+				for _, entity in World.entities do
+					local rec = entity.rec
+					if rec.ground and rec.weight <= p.power * 2.5 then
+						local distance = (rec.ground - root.Position).Magnitude
+						if distance < nearest then
+							loot, nearest = entity, distance
+						end
+					end
+				end
+			end
+			if loot then
+				point(loot.rec.ground, "GRAB IT!", root)
+			elseif phase.ef == 0 then
 				point(nil, "THE STORM IS ABOUT TO HIT. GET READY!", root)
 			elseif State.target then
 				point(nil, "HOOK IT!", root)
@@ -59482,7 +59540,7 @@ local function buildFunnel(ef: number, stormId: string)
 			slab.Color = def.funnel:Lerp(def.funnel2, (s % 3) / 2 * 0.8 + f * 0.2)
 			ghost(slab)
 			slab.Massless = true
-			local tr = (if stormId == "Fire" or stormId == "Galaxy" then 0.6 else 0.45) + f * 0.12 + (s % 2) * 0.1
+			local tr = (if stormId == "Fire" or stormId == "Galaxy" then 0.6 else 0.3) + f * 0.12 + (s % 2) * 0.1
 			slab.Transparency = 1
 			local weld = Instance.new("Weld")
 			weld.Part0 = root
@@ -59596,6 +59654,28 @@ local function add(rec: any)
 		highlight.FillTransparency = 1
 		highlight.OutlineColor = if rec.boss then Color3.fromHex("FF4D4D") else Color3.fromHex("FFD23F")
 		highlight.Parent = model
+	end
+	if Items.isSpecial(rec) and not rec.boss and not rec.rescue then
+		-- Baliza: se ve desde cualquier parcela.
+		local beacon = Instance.new("BillboardGui")
+		beacon.Name = "Beacon"
+		beacon.Size = UDim2.fromOffset(260, 50)
+		beacon.StudsOffsetWorldSpace = Vector3.new(0, extent + 4, 0)
+		beacon.AlwaysOnTop = true
+		beacon.LightInfluence = 0
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.FredokaOne
+		label.TextSize = 22
+		label.TextColor3 = rarityColor(rec.k)
+		label.Text = "✨ " .. string.upper(Items.displayName(rec.k, rec.v, rec.s)) .. "\n▼"
+		local outline = Instance.new("UIStroke")
+		outline.Color = Color3.fromHex("1B2444")
+		outline.Thickness = 2.5
+		outline.Parent = label
+		label.Parent = beacon
+		beacon.Parent = root
 	end
 	model.Parent = folder
 	entities[rec.id] = entity
@@ -59752,7 +59832,7 @@ local function step(dt: number)
 		Fx.loop("Wind", 0.05)
 	end
 	Fx.loop("Music", 0.35)
-	Fx.loop("Siren", if storm.rescue then 0.4 else 0)
+	Fx.loop("Siren", if storm.rescue then 0.16 else 0)
 end
 
 ---------------------------------------------------------------- Viento que te empuja
@@ -60020,10 +60100,12 @@ end
 
 function Hud.start(openPanel: (string) -> ())
 	local left: Frame
+	local arrange: (() -> ())? = nil
+	local screenHeight = 684
 	local root = Theme.canvas("Hud", 1, function(_, height)
-		-- En pantallas bajas la columna sube para dejar sitio al joystick.
-		if left then
-			left.Position = UDim2.fromOffset(14, math.max(2, (height - 330) * (if height < 600 then 0.12 else 0.4)))
+		screenHeight = height
+		if arrange then
+			arrange()
 		end
 	end)
 
@@ -60038,11 +60120,19 @@ function Hud.start(openPanel: (string) -> ())
 	bar.Name = "PhaseBar"
 
 	---------------------------------------------------------------- Recursos
-	left = new("Frame", { Position = UDim2.fromOffset(14, 130), Size = UDim2.fromOffset(230, 330), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
+	left = new("Frame", { Position = UDim2.fromOffset(14, 130), Size = UDim2.fromOffset(230, 372), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
 	local cash = text("$0", 40, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("7CFF8A"), LayoutOrder = 1, Parent = left }, 3.5)
 	local income = text("", 19, { TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = left })
 	local power = text("", 28, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("FFD94D"), LayoutOrder = 3, Parent = left }, 3)
-	local grid = new("Frame", { Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left }, {
+	-- La siguiente meta, siempre a la vista: nadie debería preguntarse "¿y ahora qué?"
+	local goal = new("TextButton", { Name = "Goal", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(222, 38), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left })
+	local goalText = text("", 16, { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = goal }, 2)
+	local _, setGoal, goalFill = Theme.bar(Theme.Blue, { Position = UDim2.fromOffset(2, 23), Size = UDim2.new(1, -4, 0, 11), Parent = goal })
+	local goalPanel = "Gear"
+	goal.Activated:Connect(function()
+		openPanel(goalPanel)
+	end)
+	local grid = new("Frame", { Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 5, Parent = left }, {
 		new("UIGridLayout", { CellSize = UDim2.fromOffset(68, 68), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }),
 		new("UIPadding", { PaddingTop = UDim.new(0, 6) }),
 	})
@@ -60065,11 +60155,19 @@ function Hud.start(openPanel: (string) -> ())
 	end
 
 	---------------------------------------------------------------- Invitar
-	Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 5, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
+	local invite = Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 6, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
 		pcall(function()
 			SocialService:PromptGameInvite(Players.LocalPlayer)
 		end)
 	end)
+
+	arrange = function()
+		-- En el móvil la columna sube y se acorta: abajo a la izquierda va el pulgar que mueve al personaje.
+		local phone = screenHeight < 600
+		invite.Visible = not phone -- sigue estando en GIFTS
+		left.Position = UDim2.fromOffset(14, if phone then 0 else math.max(2, (screenHeight - 372) * 0.4))
+	end
+	arrange()
 
 	---------------------------------------------------------------- Botón de gancho
 	local hook = new("TextButton", {
@@ -60133,6 +60231,12 @@ function Hud.start(openPanel: (string) -> ())
 		if (nextGear and p.cash >= nextGear.cost) or (nextTrainer and p.cash >= nextTrainer.cost) or (p.slots < Config.MaxSlots and p.cash >= Gear.slotCost(p.slots, Config.StartSlots)) then
 			badges.Gear.Visible = true
 		end
+		local ranking = p.launcher >= Gear.rankLauncher(p.rank)
+		local cost = if ranking then p.rankCost elseif nextGear then nextGear.cost else p.rankCost
+		goalPanel = if ranking then "Rank" else "Gear"
+		goalText.Text = (if ranking or not nextGear then "⭐ Storm Rank " .. (p.rank + 1) else "🎯 " .. nextGear.name) .. ": " .. Format.cash(cost)
+		setGoal(p.cash / cost)
+		goalFill.BackgroundColor3 = if p.cash >= cost then Theme.Green else Theme.Blue
 		badges.Rank.Visible = p.launcher >= Gear.rankLauncher(p.rank) and p.cash >= p.rankCost
 		income.Text = "+" .. Format.cash(p.income) .. "/s"
 	end)
@@ -60162,7 +60266,7 @@ function Hud.start(openPanel: (string) -> ())
 		end
 		shownPower += (p.power - shownPower) * math.min(1, dt * 9)
 		cash.Text = Format.cash(shownCash)
-		power.Text = "💪 " .. Format.short(math.floor(shownPower)) .. " POWER"
+		power.Text = "💪 " .. Format.short(math.floor(shownPower + 0.05)) .. " POWER"
 
 		local phase, remaining, t = World.phase()
 		local def = Storms.Types[storm.type]
@@ -60297,6 +60401,7 @@ local title: TextLabel
 local body: ScrollingFrame
 local current: string? = nil
 local signature = ""
+local upcomingEvent: any = nil
 local live: { () -> () } = {} -- se ejecutan cada medio segundo con la ventana abierta
 
 local function card(order: number, height: number, props: any?): Frame
@@ -60505,6 +60610,15 @@ function builders.Rewards(p)
 		end)
 	end
 
+	-- Próxima actualización: sale solo si has creado un evento en Creator Hub.
+	if upcomingEvent then
+		buyRow(14, "🗓️", upcomingEvent.DisplayTitle or upcomingEvent.Title or "Next update", "Tell me when it starts", "REMIND ME", true, function()
+			pcall(function()
+				SocialService:PromptRsvpToEventAsync(upcomingEvent.Id)
+			end)
+		end)
+	end
+
 	heading(15, "Codes")
 	local frame = card(16, 62)
 	local box = new("TextBox", {
@@ -60673,6 +60787,17 @@ function Panels.open(name: string)
 end
 
 function Panels.start()
+	task.spawn(function()
+		local ok, events = pcall(function()
+			return (SocialService :: any):GetUpcomingExperienceEventsAsync()
+		end)
+		for _, event in if ok and events then events else {} do
+			if not event.HasStarted then
+				upcomingEvent = event
+				break
+			end
+		end
+	end)
 	root = Theme.canvas("Panels", 5, function(_, height)
 		if window then
 			window.Size = UDim2.fromOffset(740, math.min(560, height - 14))
@@ -60789,7 +60914,7 @@ function Popups.caught(info: any)
 		celebration:Destroy()
 	end
 	local frame = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = if special then UDim2.fromOffset(300, 250) else UDim2.fromOffset(210, 176),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 34), Size = if special then UDim2.fromOffset(300, 250) else UDim2.fromOffset(210, 176),
 		BackgroundTransparency = 1, Parent = root,
 	})
 	celebration = frame

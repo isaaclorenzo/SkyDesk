@@ -21,7 +21,7 @@ Storms.CycleLength = 360
 Storms.Types = {
 	Normal = {
 		id = "Normal", name = "Twister", icon = "🌪️", variant = nil, variantChance = 0,
-		funnel = Color3.fromHex("9FB7C9"), funnel2 = Color3.fromHex("DCEAF4"), sky = Color3.fromHex("8FB0C4"), weight = 46,
+		funnel = Color3.fromHex("6E8CA6"), funnel2 = Color3.fromHex("F1F7FC"), sky = Color3.fromHex("8FB0C4"), weight = 46,
 	},
 	Fire = {
 		id = "Fire", name = "Firenado", icon = "🔥", variant = "Molten", variantChance = 0.35,

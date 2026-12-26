@@ -44,10 +44,12 @@ end
 
 function Hud.start(openPanel: (string) -> ())
 	local left: Frame
+	local arrange: (() -> ())? = nil
+	local screenHeight = 684
 	local root = Theme.canvas("Hud", 1, function(_, height)
-		-- En pantallas bajas la columna sube para dejar sitio al joystick.
-		if left then
-			left.Position = UDim2.fromOffset(14, math.max(2, (height - 372) * (if height < 600 then 0.12 else 0.4)))
+		screenHeight = height
+		if arrange then
+			arrange()
 		end
 	end)
 
@@ -97,11 +99,19 @@ function Hud.start(openPanel: (string) -> ())
 	end
 
 	---------------------------------------------------------------- Invitar
-	Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 6, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
+	local invite = Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 6, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
 		pcall(function()
 			SocialService:PromptGameInvite(Players.LocalPlayer)
 		end)
 	end)
+
+	arrange = function()
+		-- En el móvil la columna sube y se acorta: abajo a la izquierda va el pulgar que mueve al personaje.
+		local phone = screenHeight < 600
+		invite.Visible = not phone -- sigue estando en GIFTS
+		left.Position = UDim2.fromOffset(14, if phone then 0 else math.max(2, (screenHeight - 372) * 0.4))
+	end
+	arrange()
 
 	---------------------------------------------------------------- Botón de gancho
 	local hook = new("TextButton", {
@@ -200,7 +210,7 @@ function Hud.start(openPanel: (string) -> ())
 		end
 		shownPower += (p.power - shownPower) * math.min(1, dt * 9)
 		cash.Text = Format.cash(shownCash)
-		power.Text = "💪 " .. Format.short(math.floor(shownPower)) .. " POWER"
+		power.Text = "💪 " .. Format.short(math.floor(shownPower + 0.05)) .. " POWER"
 
 		local phase, remaining, t = World.phase()
 		local def = Storms.Types[storm.type]

@@ -69,7 +69,7 @@ function Popups.caught(info: any)
 		celebration:Destroy()
 	end
 	local frame = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = if special then UDim2.fromOffset(300, 250) else UDim2.fromOffset(210, 176),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 34), Size = if special then UDim2.fromOffset(300, 250) else UDim2.fromOffset(210, 176),
 		BackgroundTransparency = 1, Parent = root,
 	})
 	celebration = frame

@@ -58,6 +58,7 @@ local function attach(session: Sessions.Session, carried: Sessions.Carried)
 	tag.Size = UDim2.fromScale(11, 2.6)
 	tag.StudsOffsetWorldSpace = Vector3.new(0, (model:GetAttribute("Half") :: number) + 2, 0)
 	tag.MaxDistance = 150
+	tag.PlayerToHideFrom = session.player -- a ti te taparía la vista
 	tag.LightInfluence = 0
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1

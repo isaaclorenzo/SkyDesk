@@ -111,7 +111,7 @@ local function buildFunnel(ef: number, stormId: string)
 			slab.Color = def.funnel:Lerp(def.funnel2, (s % 3) / 2 * 0.8 + f * 0.2)
 			ghost(slab)
 			slab.Massless = true
-			local tr = (if stormId == "Fire" or stormId == "Galaxy" then 0.6 else 0.45) + f * 0.12 + (s % 2) * 0.1
+			local tr = (if stormId == "Fire" or stormId == "Galaxy" then 0.6 else 0.3) + f * 0.12 + (s % 2) * 0.1
 			slab.Transparency = 1
 			local weld = Instance.new("Weld")
 			weld.Part0 = root
