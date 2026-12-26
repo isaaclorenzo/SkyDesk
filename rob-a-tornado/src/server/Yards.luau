@@ -261,12 +261,15 @@ local function rankUp(session: Sessions.Session)
 end
 
 local lastAction: { [Player]: number } = {}
-local actions = { sell = sell, fuse = fuse, launcher = buyLauncher, trainer = buyTrainer, slot = buySlot, rank = rankUp } :: { [string]: any }
+local actions: any = { sell = sell, fuse = fuse, launcher = buyLauncher, trainer = buyTrainer, slot = buySlot, rank = rankUp }
 
 function Yards.start()
 	Net.on("yard", function(player: Player, action: any, arg: any)
 		local session = Sessions.get(player)
-		local fn = if type(action) == "string" then (actions :: any)[action] :: any else nil
+		if type(action) ~= "string" then
+			return
+		end
+		local fn = actions[action] :: ((any, any) -> ())?
 		local now = os.clock()
 		if not session or not fn or now - (lastAction[player] or 0) < 0.08 then
 			return

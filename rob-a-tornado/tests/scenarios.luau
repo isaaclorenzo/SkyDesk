@@ -186,6 +186,10 @@ advance(8)
 s.data.launcher = 6
 s.data.cash = 9e6
 s.data.items[1].v = "Golden"
+send(a, "letgo") advance(1)
+for _ = 1, 60 do if next(s.lifted) or s.flight then advance(1) end end
+Carry.dropAll(s)
+s.data.cash = 9e6
 send(a, "yard", "rank") advance(0.5)
 check("sube de rango", s.data.rank == 1 and s.data.launcher == 1 and #s.data.items <= 3, s.data.rank)
 check("conserva fuerza inicial del rango", s.data.power == Gear.startPower(1), s.data.power)

@@ -37,7 +37,7 @@ local function attach(session: Sessions.Session, carried: Sessions.Carried)
 	if not character or not root then
 		return
 	end
-	local model = ItemVisual.create(carried.item.k, carried.item.v, carried.item.s, 0.75, 7 + carried.item.s * 1.5)
+	local model = ItemVisual.create(carried.item.k, carried.item.v, carried.item.s, 0.7, 4.6 + carried.item.s)
 	local base = 0
 	for _, other in session.carry do
 		if other ~= carried and other.model then

@@ -13,14 +13,13 @@ local Economy = require(Shared.Economy)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local Theme = require(script.Parent.Theme)
-local Hud = require(script.Parent.Hud)
 local State = require(script.Parent.Parent.State)
 
 local Panels = {}
 local new, text = Theme.new, Theme.text
 
 local COLORS = { Gear = Theme.Blue, Yard = Theme.Green, Album = Theme.Purple, Rewards = Theme.Pink, Rank = Theme.Orange, Shop = Theme.Yellow } :: { [string]: Color3 }
-local TITLES = { Gear = "🔫 GEAR", Yard = "🏡 MY YARD", Album = "📖 STORM ALBUM", Rewards = "🎁 REWARDS", Rank = "⭐ STORM RANK", Shop = "🛒 SHOP" } :: { [string]: string }
+local TITLES = { Gear = "🛠️ GEAR", Yard = "🏡 MY YARD", Album = "📖 STORM ALBUM", Rewards = "🎁 REWARDS", Rank = "⭐ STORM RANK", Shop = "🛒 SHOP" } :: { [string]: string }
 
 local root: Frame
 local window: Frame
@@ -62,11 +61,11 @@ function builders.Gear(p)
 	local gear, nextGear = Gear.Launchers[p.launcher], Gear.Launchers[p.launcher + 1]
 	heading(1, "Launcher: reach higher, find rarer things")
 	if nextGear then
-		buyRow(2, "🪝", nextGear.name, string.format("Reach %d → %d", gear.range, nextGear.range), Format.cash(nextGear.cost), p.cash >= nextGear.cost, function()
+		buyRow(2, "🎣", nextGear.name, string.format("Reach %d → %d", gear.range, nextGear.range), Format.cash(nextGear.cost), p.cash >= nextGear.cost, function()
 			Net.toServer("yard", "launcher")
 		end)
 	else
-		buyRow(2, "🪝", gear.name, "The best launcher in the world!", "MAX", false, nil)
+		buyRow(2, "🎣", gear.name, "The best launcher in the world!", "MAX", false, nil)
 	end
 	heading(3, "Tug-O-Matic: stand on it to get stronger")
 	local trainer, nextTrainer = Gear.Trainers[p.trainer], Gear.Trainers[p.trainer + 1]
@@ -298,48 +297,47 @@ function builders.Rank(p)
 end
 
 function builders.Shop(p)
+	local studio = RunService:IsStudio()
+	local order = 1
 	local any = false
-	heading(1, "Passes: yours forever")
-	local order = 2
-	for _, key in { "DoubleCash", "VIP", "BigBackpack", "SteadyHands", "StormRadar" } do
-		local pass = (Config.Passes :: any)[key]
-		if pass.id ~= 0 or RunService:IsStudio() then
-			any = true
-			local owned = p.passes[key]
-			buyRow(order, pass.icon, pass.name, pass.desc, if owned then "OWNED" elseif pass.id == 0 then "NO ID YET" else "BUY", not owned and pass.id ~= 0, function()
-				Net.toServer("buy", "pass", key)
-			end)
-			order += 1
-		end
-	end
-	heading(order, "Cash")
-	order += 1
-	for _, key in { "CashSmall", "CashMedium", "CashLarge" } do
-		local product = (Config.Products :: any)[key]
-		if product.id ~= 0 or RunService:IsStudio() then
-			any = true
-			buyRow(order, product.icon, product.name, product.desc .. " (now " .. Format.cash(math.max(product.floor * (1 + 0.5 * p.rank), p.income * 60 * product.minutes)) .. ")", if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
-				Net.toServer("buy", "product", key)
-			end)
-			order += 1
-		end
-	end
-	if not p.restricted then
-		heading(order, "Summon a storm for EVERYONE here")
-		order += 1
-		for _, key in { "SummonFire", "SummonIce", "SummonCandy", "SummonGalaxy" } do
-			local product = (Config.Products :: any)[key]
-			if product.id ~= 0 or RunService:IsStudio() then
-				any = true
-				local storm = Storms.Types[product.storm]
-				local variant = Items.Variants[storm.variant :: string]
-				-- Probabilidades a la vista, como pide Roblox para lo que influye en resultados al azar.
-				buyRow(order, product.icon, product.name, string.format("6 min. New items: %d%% %s (x%d cash), 2%% Golden, the rest normal", math.floor(storm.variantChance * 98 + 0.5), variant.name, variant.mult), if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
-					Net.toServer("buy", "product", key)
-				end)
+	-- Lo que aún no tiene número de Roblox solo se ve en Studio.
+	local function section(label: string, list: any, keys: { string }, row: (string, any) -> ())
+		local shown = false
+		for _, key in keys do
+			local entry = list[key]
+			if entry.id ~= 0 or studio then
+				if not shown then
+					shown, any = true, true
+					heading(order, label)
+					order += 1
+				end
+				row(key, entry)
 				order += 1
 			end
 		end
+	end
+	section("Passes: yours forever", Config.Passes, { "DoubleCash", "VIP", "BigBackpack", "SteadyHands", "StormRadar" }, function(key, pass)
+		local owned = p.passes[key]
+		buyRow(order, pass.icon, pass.name, pass.desc, if owned then "OWNED" elseif pass.id == 0 then "NO ID YET" else "BUY", not owned and pass.id ~= 0, function()
+			Net.toServer("buy", "pass", key)
+		end)
+	end)
+	section("Cash", Config.Products, { "CashSmall", "CashMedium", "CashLarge" }, function(key, product)
+		local now = math.max(product.floor * (1 + 0.5 * p.rank), p.income * 60 * product.minutes)
+		buyRow(order, product.icon, product.name, product.desc .. " (now " .. Format.cash(now) .. ")", if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
+			Net.toServer("buy", "product", key)
+		end)
+	end)
+	if not p.restricted then
+		section("Summon a storm for EVERYONE here", Config.Products, { "SummonFire", "SummonIce", "SummonCandy", "SummonGalaxy" }, function(key, product)
+			local storm = Storms.Types[product.storm]
+			local variant = Items.Variants[storm.variant :: string]
+			-- Probabilidades a la vista, como pide Roblox para lo que influye en resultados al azar.
+			local odds = string.format("6 min. New items: %d%% %s (x%d cash), 2%% Golden, the rest normal", math.floor(storm.variantChance * 98 + 0.5), variant.name, variant.mult)
+			buyRow(order, product.icon, product.name, odds, if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
+				Net.toServer("buy", "product", key)
+			end)
+		end)
 	end
 	if not any then
 		heading(order, "The shop opens soon!")
@@ -405,9 +403,13 @@ function Panels.open(name: string)
 end
 
 function Panels.start()
-	root = Hud.canvas("Panels", 5)
+	root = Theme.canvas("Panels", 5, function(_, height)
+		if window then
+			window.Size = UDim2.fromOffset(740, math.min(560, height - 14))
+		end
+	end)
 	window = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(740, 540),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(740, math.min(560, root.AbsoluteSize.Y / Theme.scale - 14)),
 		BackgroundColor3 = Theme.Panel, Visible = false, Active = true, Parent = root,
 	}, { Theme.corner(22), Theme.stroke(Theme.Ink, 5) })
 	new("Frame", { Name = "Header", BackgroundColor3 = Theme.Blue, Size = UDim2.new(1, 0, 0, 62), Parent = window }, { Theme.corner(20) })

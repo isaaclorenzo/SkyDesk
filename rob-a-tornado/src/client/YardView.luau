@@ -43,7 +43,7 @@ local function label(model: Instance)
 	end
 	local variant: any = model:GetAttribute("Variant")
 	local stars: number = (model:GetAttribute("Stars") :: any) or 0
-	local gui = billboard(primary, Vector2.new(8.5, 3), (model:GetAttribute("Half") :: number) + 1.9, 70)
+	local gui = billboard(primary, Vector2.new(8.5, 3), (model:GetAttribute("Half") :: number) + 1.9, 48)
 	scaled(Items.displayName(kind, if variant ~= "" then variant else nil, model:GetAttribute("SizeTier") :: any), { Size = UDim2.fromScale(1, 0.42), TextColor3 = Items.RarityColor[def.rarity], Parent = gui })
 	scaled(Format.cash(model:GetAttribute("Income") :: any) .. "/s", { Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.34), TextColor3 = Color3.fromHex("7CFF8A"), Parent = gui })
 	if stars > 0 then
@@ -101,6 +101,7 @@ function YardView.start()
 
 	-- Tarro y máquina de tu parcela
 	local jarAnchor: BasePart, trainerAnchor: BasePart
+	local jarGui: any, trainerGui: any
 	local jarText: any, jarSub: any, trainerText: any, trainerSub: any
 	local function anchor(): BasePart
 		return new("Part", { Size = Vector3.one, Transparency = 1, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Parent = Fx.folder })
@@ -113,10 +114,10 @@ function YardView.start()
 			jarAnchor, trainerAnchor = anchor(), anchor()
 			jarAnchor.CFrame = yard * CFrame.new(Layout.JarOffset + Vector3.new(0, 9, 0))
 			trainerAnchor.CFrame = yard * CFrame.new(Layout.TrainerOffset + Vector3.new(0, 11, 0))
-			local jarGui = billboard(jarAnchor, Vector2.new(13, 4.4), 0, 220)
+			jarGui = billboard(jarAnchor, Vector2.new(13, 4.4), 0, 220)
 			jarText = scaled("$0", { Size = UDim2.fromScale(1, 0.6), TextColor3 = Color3.fromHex("7CFF8A"), Parent = jarGui }, 3)
 			jarSub = scaled("STEP HERE TO COLLECT", { Position = UDim2.fromScale(0, 0.62), Size = UDim2.fromScale(1, 0.3), Parent = jarGui })
-			local trainerGui = billboard(trainerAnchor, Vector2.new(13, 4.4), 0, 120)
+			trainerGui = billboard(trainerAnchor, Vector2.new(13, 4.4), 0, 120)
 			trainerText = scaled("TUG-O-MATIC", { Size = UDim2.fromScale(1, 0.5), TextColor3 = Color3.fromHex("FFD94D"), Parent = trainerGui }, 3)
 			trainerSub = scaled("", { Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.35), Parent = trainerGui })
 		end
@@ -126,6 +127,12 @@ function YardView.start()
 		local p = State.profile
 		if built and p then
 			jarText.Text = Format.cash(p.jar)
+			-- De cerca dejan de crecer para no tapar la pantalla.
+			local eye = Workspace.CurrentCamera.CFrame.Position
+			for gui, base in { [jarGui] = jarAnchor, [trainerGui] = trainerAnchor } :: { [any]: BasePart } do
+				local f = math.min(1, (base.Position - eye).Magnitude / 36)
+				gui.Size = UDim2.fromScale(13 * f, 4.4 * f)
+			end
 			jarSub.Visible = p.jar >= 1
 			trainerText.TextColor3 = if player:GetAttribute("Training") then Color3.fromHex("7CFF8A") else Color3.fromHex("FFD94D")
 		end

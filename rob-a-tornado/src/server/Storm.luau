@@ -162,7 +162,7 @@ function Storm.spawn(info: SpawnInfo): StormItem
 	local h = info.h or (StormMath.BandHeight[info.band] + rng:NextNumber(-9, 9))
 	local item: StormItem = {
 		id = nextId, k = info.k, v = info.v, s = info.s, h = h,
-		r = StormMath.funnelRadius(h, Storm.ef) + rng:NextNumber(9, 16),
+		r = StormMath.funnelRadius(h, Storm.ef) + (if info.boss then 34 else rng:NextNumber(9, 16)),
 		w = 0.62 - info.band * 0.05 + rng:NextNumber(-0.05, 0.05),
 		a = rng:NextNumber(0, math.pi * 2),
 		band = info.band,

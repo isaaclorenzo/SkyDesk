@@ -11,14 +11,13 @@ local World = require(script.Parent.World)
 local Hook = require(script.Parent.Hook)
 local Fx = require(script.Parent.Fx)
 local Theme = require(script.Parent.ui.Theme)
-local Hud = require(script.Parent.ui.Hud)
 
 local Guide = {}
 local player = Players.LocalPlayer
 
 function Guide.start()
 	local new = Theme.new
-	local rootFrame = Hud.canvas("Guide", 0)
+	local rootFrame = Theme.canvas("Guide", 0)
 	local banner = Theme.text("", 34, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.fromOffset(900, 44), Visible = false, Parent = rootFrame }, 4)
 	banner.TextColor3 = Theme.Yellow
 
@@ -97,7 +96,7 @@ function Guide.start()
 				point(center + (if away.Magnitude > 1 then away.Unit else Vector3.xAxis) * math.min(edge, away.Magnitude), "GET CLOSER TO THE TORNADO!", root)
 			end
 		elseif p.launcher == 1 and p.cash >= Gear.Launchers[2].cost then
-			point(nil, "OPEN 🔫 GEAR AND UPGRADE YOUR LAUNCHER!", root)
+			point(nil, "OPEN 🛠️ GEAR AND UPGRADE YOUR LAUNCHER!", root)
 		elseif p.launcher == 1 and p.jar + p.cash >= Gear.Launchers[2].cost and #p.items > 0 then
 			point(yard:PointToWorldSpace(Layout.JarOffset), "COLLECT YOUR CASH!", root)
 		else

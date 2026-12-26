@@ -81,7 +81,9 @@ local function pick(point: Vector2, maxPixels: number, onlyReachable: boolean): 
 		-- Prefiere lo que está cerca del puntero; a igualdad, lo valioso que sí puedes arrancar.
 		local score = pixels
 		local level = Hook.difficulty(rec.weight)
-		if rec.boss or rec.rescue == player.UserId or rec.reserved == player.UserId then
+		if rec.boss then
+			score -= maxPixels * 0.9
+		elseif rec.rescue == player.UserId or rec.reserved == player.UserId then
 			score -= maxPixels * 0.5
 		elseif level == "heavy" then
 			score += maxPixels * 0.35
@@ -136,7 +138,7 @@ local function makeRope(who: Player, itemId: number)
 	a0.Position = Vector3.new(1.2, 1.3, -0.8)
 	a0.Parent = root
 	local anchor = Instance.new("Part")
-	anchor.Size = Vector3.one * 1.4
+	anchor.Size = Vector3.one * 2
 	anchor.Shape = Enum.PartType.Ball
 	anchor.Material = Enum.Material.Neon
 	anchor.Anchored = true
@@ -152,8 +154,8 @@ local function makeRope(who: Player, itemId: number)
 	local beam = Instance.new("Beam")
 	beam.Attachment0 = a0
 	beam.Attachment1 = a1
-	beam.Width0 = 0.35
-	beam.Width1 = 0.5
+	beam.Width0 = 0.6
+	beam.Width1 = 0.9
 	beam.FaceCamera = true
 	beam.Segments = 12
 	beam.LightInfluence = 0

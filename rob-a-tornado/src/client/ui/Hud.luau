@@ -21,20 +21,6 @@ local Flight = require(Client.Flight)
 local Hud = {}
 local new, text = Theme.new, Theme.text
 
--- Marco de tamaño completo que contrarresta la escala, para poder anclar a los bordes.
-local function canvas(name: string, order: number): (Frame, ScreenGui)
-	local gui, scale = Theme.screen(name, order)
-	local frame = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui })
-	scale.Parent = frame
-	local function fit()
-		frame.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
-	end
-	fit()
-	scale:GetPropertyChangedSignal("Scale"):Connect(fit)
-	return frame, gui
-end
-Hud.canvas = canvas
-
 function Hud.questReady(): number
 	local p = State.profile
 	local ready = 0
@@ -57,7 +43,13 @@ function Hud.questReady(): number
 end
 
 function Hud.start(openPanel: (string) -> ())
-	local root = canvas("Hud", 1)
+	local left: Frame
+	local root = Theme.canvas("Hud", 1, function(_, height)
+		-- En pantallas bajas la columna sube para dejar sitio al joystick.
+		if left then
+			left.Position = UDim2.fromOffset(14, math.max(2, (height - 330) * (if height < 600 then 0.12 else 0.4)))
+		end
+	end)
 
 	---------------------------------------------------------------- Previsión
 	local forecast = new("Frame", {
@@ -70,17 +62,17 @@ function Hud.start(openPanel: (string) -> ())
 	bar.Name = "PhaseBar"
 
 	---------------------------------------------------------------- Recursos
-	local left = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.44, 0), Size = UDim2.fromOffset(230, 330), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
+	left = new("Frame", { Position = UDim2.fromOffset(14, 130), Size = UDim2.fromOffset(230, 330), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
 	local cash = text("$0", 40, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("7CFF8A"), LayoutOrder = 1, Parent = left }, 3.5)
 	local income = text("", 19, { TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = left })
 	local power = text("", 28, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("FFD94D"), LayoutOrder = 3, Parent = left }, 3)
-	local grid = new("Frame", { Size = UDim2.fromOffset(230, 190), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left }, {
+	local grid = new("Frame", { Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left }, {
 		new("UIGridLayout", { CellSize = UDim2.fromOffset(68, 68), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }),
 		new("UIPadding", { PaddingTop = UDim.new(0, 6) }),
 	})
 	local badges: { [string]: TextLabel } = {}
 	for i, info: any in {
-		{ "Gear", "🔫", "GEAR", Theme.Blue }, { "Yard", "🏡", "YARD", Theme.Green }, { "Album", "📖", "ALBUM", Theme.Purple },
+		{ "Gear", "🛠️", "GEAR", Theme.Blue }, { "Yard", "🏡", "YARD", Theme.Green }, { "Album", "📖", "ALBUM", Theme.Purple },
 		{ "Rewards", "🎁", "GIFTS", Theme.Pink }, { "Rank", "⭐", "RANK", Theme.Orange }, { "Shop", "🛒", "SHOP", Theme.Yellow },
 	} do
 		local button = Theme.button("", info[4], { Name = info[1], LayoutOrder = i, Parent = grid }, function()
@@ -97,9 +89,7 @@ function Hud.start(openPanel: (string) -> ())
 	end
 
 	---------------------------------------------------------------- Invitar
-	Theme.button("👥 +10% CASH", Theme.Green, {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.fromOffset(160, 42), TextSize = 18, Parent = root,
-	}, function()
+	Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 5, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
 		pcall(function()
 			SocialService:PromptGameInvite(Players.LocalPlayer)
 		end)
@@ -110,7 +100,7 @@ function Hud.start(openPanel: (string) -> ())
 		Name = "HookButton", AutoButtonColor = false, Text = "", BackgroundColor3 = Theme.Orange, AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -26, 1, -150), Size = UDim2.fromOffset(138, 138), Parent = root,
 	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), Theme.stroke(Theme.Ink, 5) })
-	local hookIcon = text("🪝", 54, { Size = UDim2.new(1, 0, 0, 66), Position = UDim2.fromOffset(0, 14), Parent = hook }, 0)
+	local hookIcon = text("🎣", 54, { Size = UDim2.new(1, 0, 0, 66), Position = UDim2.fromOffset(0, 14), Parent = hook }, 0)
 	local hookText = text("HOOK", 26, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -52), Parent = hook }, 3)
 	local hookScale = new("UIScale", { Parent = hook })
 	local keyHint = text("", 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, 6), Parent = hook }, 1.5)
@@ -196,7 +186,7 @@ function Hud.start(openPanel: (string) -> ())
 		end
 		shownPower += (p.power - shownPower) * math.min(1, dt * 9)
 		cash.Text = Format.cash(shownCash)
-		power.Text = "💪 " .. Format.short(shownPower) .. " POWER"
+		power.Text = "💪 " .. Format.short(math.floor(shownPower)) .. " POWER"
 
 		local phase, remaining, t = World.phase()
 		local def = Storms.Types[storm.type]
@@ -214,7 +204,7 @@ function Hud.start(openPanel: (string) -> ())
 		if phase.ef > 0 and phase.ef < 5 then
 			upcoming = string.format("EF%d in %s   •   Next: %s", phase.ef + 1, Format.time(remaining), first.icon)
 		end
-		nextLabel.Text = upcoming .. "   •   🌌 " .. Format.time(Storms.secondsToGalaxy(World.now()))
+		nextLabel.Text = upcoming .. "   •   🌌 " .. (if storm.type == "Galaxy" then "NOW!" else Format.time(Storms.secondsToGalaxy(World.now())))
 
 		questClock += dt
 		if questClock > 1 then
@@ -265,7 +255,7 @@ function Hud.start(openPanel: (string) -> ())
 			local shiver = if danger and tug.pulling then math.sin(os.clock() * 50) * 4 else 0
 			tugFrame.Position = UDim2.new(0.5, shiver, 1, -96)
 		else
-			hookIcon.Text = "🪝"
+			hookIcon.Text = "🎣"
 			hookText.Text = "HOOK"
 			hook.BackgroundColor3 = if target then Theme.Orange else Theme.Grey
 			if target then

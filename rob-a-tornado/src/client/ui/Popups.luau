@@ -10,7 +10,6 @@ local Gear = require(Shared.Gear)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local Theme = require(script.Parent.Theme)
-local Hud = require(script.Parent.Hud)
 local Client = script.Parent.Parent
 local State = require(Client.State)
 local World = require(Client.World)
@@ -70,7 +69,7 @@ function Popups.caught(info: any)
 		celebration:Destroy()
 	end
 	local frame = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = if special then UDim2.fromOffset(330, 292) else UDim2.fromOffset(240, 200),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = if special then UDim2.fromOffset(300, 250) else UDim2.fromOffset(210, 176),
 		BackgroundTransparency = 1, Parent = root,
 	})
 	celebration = frame
@@ -79,7 +78,7 @@ function Popups.caught(info: any)
 	if special then
 		for i = 1, 6 do
 			new("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(30, 330), Rotation = i * 30,
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(28, 280), Rotation = i * 30,
 				BackgroundColor3 = color, BackgroundTransparency = 0.55, ZIndex = 0, Parent = frame,
 			}, { Theme.corner(15) })
 		end
@@ -105,7 +104,16 @@ function Popups.caught(info: any)
 			end)
 		end)
 	end
-	Debris:AddItem(frame, if special then 3.6 else 2)
+	-- Mientras dura, los mensajes bajan para no taparla.
+	toastList.Position = UDim2.new(0.5, 0, 1, -64)
+	local life = if special then 3.6 else 2
+	task.delay(life, function()
+		frame:Destroy()
+		if celebration == frame then
+			celebration = nil
+			toastList.Position = UDim2.new(0.5, 0, 1, -270)
+		end
+	end)
 end
 
 ---------------------------------------------------------------- Ventanas pequeñas
@@ -163,9 +171,10 @@ local function yardFull(info: any)
 	end)
 end
 
+-- Los números saltan a los lados para no tapar lo que pasa en el centro.
 local function floating(message: string, color: Color3, size: number)
 	local label = text(message, size, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.1, 0.55), Size = UDim2.fromOffset(600, size + 8), TextColor3 = color, Parent = root,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if math.random() < 0.5 then 0.3 else 0.7, 0.55), Size = UDim2.fromOffset(500, size + 8), TextColor3 = color, Parent = root,
 	}, 4)
 	label.Rotation = (math.random() - 0.5) * 14
 	Theme.pop(label, 0.4)
@@ -174,10 +183,10 @@ local function floating(message: string, color: Color3, size: number)
 end
 
 function Popups.start()
-	root = Hud.canvas("Popups", 8)
+	root = Theme.canvas("Popups", 8)
 	toastList = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -270), Size = UDim2.fromOffset(700, 130), BackgroundTransparency = 1, Parent = root }, { Theme.list(2, false, Enum.HorizontalAlignment.Center) })
 	toastList:FindFirstChildOfClass("UIListLayout").VerticalAlignment = Enum.VerticalAlignment.Bottom
-	announceList = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 162), Size = UDim2.fromOffset(620, 130), BackgroundTransparency = 1, Parent = root }, { Theme.list(5, false, Enum.HorizontalAlignment.Center) })
+	announceList = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 160), Size = UDim2.fromOffset(620, 130), BackgroundTransparency = 1, Parent = root }, { Theme.list(5, false, Enum.HorizontalAlignment.Center) })
 
 	Net.on("toast", Popups.toast)
 	Net.on("announce", Popups.announce)
@@ -203,7 +212,7 @@ function Popups.start()
 		Fx.play("Upgrade")
 		Fx.shake(0.5)
 		if kind == "launcher" then
-			Popups.announce("🪝 " .. Gear.Launchers[level].name .. "! You can reach higher now!", "gold")
+			Popups.announce("🎣 " .. Gear.Launchers[level].name .. "! You can reach higher now!", "gold")
 		elseif kind == "rank" then
 			Popups.announce("⭐ STORM RANK " .. level .. "! +50% cash forever!", "gold")
 		else

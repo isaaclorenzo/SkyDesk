@@ -337,6 +337,9 @@ function meta.__index(self, name)
 	local value = r.props[name]
 	if value ~= nil then return value end
 	local class = r.class
+	if name == "AbsoluteSize" and current.camera then
+		return current.camera.ViewportSize - Vector2.new(if current.camera.ViewportSize.Y < 500 then 94 else 0, 36)
+	end
 	local info = member(class, name)
 	if info then
 		local kind = info[1]
@@ -400,6 +403,8 @@ function meta.__newindex(self, name, value)
 		r.props.CFrame = cf - cf.Position + value
 	elseif name == "CFrame" and isA(r.class, "BasePart") then
 		r.props.Position = value.Position
+	elseif r.class == "WeldConstraint" and r.props.Part0 and r.props.Part1 then
+		r.offset = r.props.Part0.CFrame:Inverse() * r.props.Part1.CFrame
 	elseif name == "Health" and value <= 0 and r.class == "Humanoid" and (old == nil or old > 0) then
 		fire(self.Died, nil)
 	end
@@ -600,9 +605,19 @@ Methods.Model = {
 	end,
 	ScaleTo = function(self, scale)
 		assert(scale > 0, "ScaleTo debe ser positivo")
+		local factor = scale / (raw(self).scale or 1)
 		raw(self).scale = scale
+		local pivot = Methods.Model.GetPivot(self)
 		for _, d in M.GetDescendants(self) do
-			if isA(raw(d).class, "BasePart") then d.Size = d.Size * scale end
+			local r = raw(d)
+			if isA(r.class, "BasePart") then
+				d.Size = d.Size * factor
+				local rel = pivot:Inverse() * d.CFrame
+				d.CFrame = pivot * (rel - rel.Position + rel.Position * factor)
+			elseif r.class == "Weld" then
+				local c = r.props.C0
+				r.props.C0 = c - c.Position + c.Position * factor
+			end
 		end
 	end,
 }

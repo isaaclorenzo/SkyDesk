@@ -2,7 +2,6 @@
 -- Piezas de interfaz reutilizables: mismo trazo grueso y mismos colores en todo el juego.
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
 local Fx = require(script.Parent.Parent.Fx)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ItemVisual = require(Shared.ItemVisual)
@@ -49,13 +48,19 @@ function Theme.corner(radius: number?): UICorner
 	return new("UICorner", { CornerRadius = UDim.new(0, radius or 14) })
 end
 
+-- UIScale no afecta al grosor de los contornos: se ajustan aquí.
+Theme.scale = 1
+local strokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 function Theme.stroke(color: Color3?, thickness: number?, onText: boolean?): UIStroke
-	return new("UIStroke", {
+	local stroke = new("UIStroke", {
 		Color = color or Theme.Ink,
-		Thickness = thickness or 3,
+		Thickness = math.max(1, (thickness or 3) * Theme.scale),
 		ApplyStrokeMode = if onText then Enum.ApplyStrokeMode.Contextual else Enum.ApplyStrokeMode.Border,
 		LineJoinMode = Enum.LineJoinMode.Round,
 	})
+	strokes[stroke] = thickness or 3
+	return stroke
 end
 
 function Theme.pad(x: number, y: number?): UIPadding
@@ -174,8 +179,9 @@ function Theme.portrait(kind: string, variant: string?, size: number, props: Pro
 	return frame
 end
 
--- Pantalla raíz: todo se diseña para 1280x720 y se escala al dispositivo.
-function Theme.screen(name: string, order: number): (ScreenGui, UIScale)
+-- Marco raíz del tamaño de la pantalla segura. Dentro, todo se diseña para 1280x720 y se escala solo;
+-- en teléfonos se agranda para que se lea y se pueda tocar. onFit(ancho, alto) recibe el espacio disponible.
+function Theme.canvas(name: string, order: number, onFit: ((number, number) -> ())?): Frame
 	local gui = new("ScreenGui", {
 		Name = name,
 		ResetOnSpawn = false,
@@ -184,19 +190,33 @@ function Theme.screen(name: string, order: number): (ScreenGui, UIScale)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
 	local scale = new("UIScale", {})
-	local function resize()
-		local camera = Workspace.CurrentCamera
-		if camera then
-			local size = camera.ViewportSize
-			scale.Scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.5, 1.7)
+	local frame = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui }, { scale })
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local function fit()
+		local size = gui.AbsoluteSize
+		if size.X < 10 or size.Y < 10 then
+			size = Vector2.new(1280, 684)
+		end
+		local value = math.min(size.X / 1280, size.Y / 684)
+		if size.Y < 500 then
+			value *= 1.35
+		end
+		value = math.clamp(value, 0.5, 1.6)
+		scale.Scale = value
+		frame.Size = UDim2.fromScale(1 / value, 1 / value)
+		if Theme.scale ~= value then
+			Theme.scale = value
+			for stroke, base in strokes do
+				stroke.Thickness = math.max(1, base * value)
+			end
+		end
+		if onFit then
+			onFit(size.X / value, size.Y / value)
 		end
 	end
-	resize()
-	if Workspace.CurrentCamera then
-		Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
-	end
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	return gui, scale
+	fit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	return frame
 end
 
 return Theme

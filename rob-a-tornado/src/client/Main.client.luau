@@ -40,6 +40,17 @@ task.spawn(function()
 	end
 end)
 
+-- Empieza con la cámara alejada: el tornado tiene que caber en pantalla.
+task.spawn(function()
+	local player = game:GetService("Players").LocalPlayer
+	if not player.Character then
+		player.CharacterAdded:Wait()
+	end
+	player.CameraMinZoomDistance = 24
+	task.wait(0.5)
+	player.CameraMinZoomDistance = 8
+end)
+
 World.start()
 Hud.start(Panels.open)
 Panels.start()

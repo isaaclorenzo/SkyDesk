@@ -191,7 +191,7 @@ local function applySky(stormId: string, ef: number)
 	for _, cloud in clouds do
 		TweenService:Create(cloud, info, {
 			Color = Color3.fromHex("E3EEF5"):Lerp(def.funnel, 0.25 + power * 0.3):Lerp(Color3.new(0, 0, 0), power * 0.3),
-			Transparency = if ef == 0 then 0.45 else 0.06,
+			Transparency = if ef == 0 then 0.6 else 0.06,
 		}):Play()
 	end
 end
@@ -209,8 +209,8 @@ local function add(rec: any)
 	if not def then
 		return
 	end
-	local scale = if rec.boss then 5.5 else BAND_SCALE[def.band]
-	local model = ItemVisual.create(rec.k, rec.v, rec.s, scale)
+	-- THE BIG ONE mide siempre unos 62 studs, sea lo que sea: tiene que dar risa y miedo a la vez.
+	local model = if rec.boss then ItemVisual.create(rec.k, rec.v, 1, 1000, 62) else ItemVisual.create(rec.k, rec.v, rec.s, BAND_SCALE[def.band])
 	model.Name = "Item" .. rec.id
 	local root = model.PrimaryPart :: BasePart
 	local extent = (model:GetAttribute("Extent") :: Vector3).Magnitude / 2

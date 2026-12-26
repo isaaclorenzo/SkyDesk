@@ -54887,7 +54887,7 @@ local Config = require(script.Parent.Config)
 
 local Economy = {}
 
-function Economy.itemIncome(item: { k: string, v: string?, s: number?, r: number? }): number
+function Economy.itemIncome(item: any): number
 	local def = Items.ById[item.k]
 	if not def then
 		return 0
@@ -54899,12 +54899,12 @@ function Economy.itemIncome(item: { k: string, v: string?, s: number?, r: number
 	return value * (1 + 0.25 * (item.r or 0))
 end
 
-function Economy.itemWeight(item: { k: string, s: number? }): number
+function Economy.itemWeight(item: any): number
 	local def = Items.ById[item.k]
 	return def.weight * Items.Sizes[item.s or 1].weight
 end
 
-function Economy.sellValue(item: { k: string, v: string?, s: number?, r: number? }): number
+function Economy.sellValue(item: any): number
 	return math.floor(Economy.itemIncome(item) * 40)
 end
 
@@ -55277,7 +55277,7 @@ end
 
 -- Punto delante de la parcela donde se planta el tornado durante un rescate.
 function Layout.rescuePoint(index: number): Vector3
-	return Layout.yardCFrame(index):PointToWorldSpace(Vector3.new(0, 0, -62))
+	return (Layout.yardCFrame(index) * CFrame.new(0, 0, -62)).Position
 end
 
 -- Los jugadores nuevos aparecen ya en el campo, frente al tornado.
@@ -55304,10 +55304,15 @@ local fast = remotes:WaitForChild("Fast") :: UnreliableRemoteEvent
 
 local Net = {}
 local handlers: { [string]: (...any) -> () } = {}
+local early: { [string]: { { any } } } = {} -- lo que llegó al cliente antes de que hubiera quien lo atendiera
 
 function Net.on(name: string, fn: (...any) -> ())
 	assert(not handlers[name], "Mensaje ya registrado: " .. name)
 	handlers[name] = fn
+	for _, args in early[name] or {} do
+		task.spawn(fn, table.unpack(args, 1, args.n :: any))
+	end
+	early[name] = nil
 end
 
 if RunService:IsServer() then
@@ -55337,6 +55342,9 @@ else
 		local fn = handlers[name]
 		if fn then
 			fn(...)
+		else
+			early[name] = early[name] or {}
+			table.insert(early[name], table.pack(...) :: any)
 		end
 	end
 	reliable.OnClientEvent:Connect(dispatch)
@@ -55369,17 +55377,17 @@ export type Quest = { id: string, text: string, goal: number, minutes: number }
 local Quests = {}
 
 Quests.Pool = {
-	{ id = "pull", text = "Pull 15 things out of the storm", goal = 15, minutes = 12 },
-	{ id = "pull", text = "Pull 30 things out of the storm", goal = 30, minutes = 22 },
-	{ id = "perfect", text = "Do 20 PERFECT releases", goal = 20, minutes = 14 },
-	{ id = "assist", text = "Help other players pull 3 times", goal = 3, minutes = 15 },
-	{ id = "bigone", text = "Help take down THE BIG ONE", goal = 1, minutes = 20 },
-	{ id = "flight", text = "Get sucked into the tornado 3 times", goal = 3, minutes = 10 },
-	{ id = "grab", text = "Grab something while flying", goal = 1, minutes = 18 },
-	{ id = "variant", text = "Catch 3 special variants", goal = 3, minutes = 18 },
-	{ id = "rescue", text = "Rescue an item in your yard", goal = 1, minutes = 15 },
-	{ id = "rain", text = "Pick up 3 things during Debris Rain", goal = 3, minutes = 12 },
-	{ id = "giant", text = "Catch something Giant", goal = 1, minutes = 16 },
+	{ id = "pull", text = "Pull 15 things out of the storm", goal = 15, minutes = 4 },
+	{ id = "pull", text = "Pull 30 things out of the storm", goal = 30, minutes = 8 },
+	{ id = "perfect", text = "Do 20 PERFECT releases", goal = 20, minutes = 5 },
+	{ id = "assist", text = "Help other players pull 3 times", goal = 3, minutes = 5 },
+	{ id = "bigone", text = "Help take down THE BIG ONE", goal = 1, minutes = 7 },
+	{ id = "flight", text = "Get sucked into the tornado 3 times", goal = 3, minutes = 4 },
+	{ id = "grab", text = "Grab something while flying", goal = 1, minutes = 6 },
+	{ id = "variant", text = "Catch 3 special variants", goal = 3, minutes = 6 },
+	{ id = "rescue", text = "Rescue an item in your yard", goal = 1, minutes = 5 },
+	{ id = "rain", text = "Pick up 3 things during Debris Rain", goal = 3, minutes = 4 },
+	{ id = "giant", text = "Catch something Giant", goal = 1, minutes = 6 },
 } :: { Quest }
 
 function Quests.day(now: number): number
@@ -55401,22 +55409,22 @@ end
 
 -- Regalos por tiempo de juego en el día (minutos -> minutos de ingresos).
 Quests.Gifts = {
-	{ at = 5, minutes = 5, floor = 120 },
-	{ at = 12, minutes = 8, floor = 600 },
-	{ at = 25, minutes = 15, floor = 3000 },
-	{ at = 45, minutes = 25, floor = 12000 },
-	{ at = 75, minutes = 45, floor = 50000 },
+	{ at = 5, minutes = 3, floor = 60 },
+	{ at = 12, minutes = 4, floor = 300 },
+	{ at = 25, minutes = 6, floor = 1500 },
+	{ at = 45, minutes = 10, floor = 6000 },
+	{ at = 75, minutes = 15, floor = 25000 },
 }
 
 -- Premio diario. No se pierde la racha por faltar: simplemente avanza un día cada vez que vuelves.
 Quests.Daily = {
-	{ minutes = 10, floor = 300 },
-	{ minutes = 15, floor = 800 },
-	{ minutes = 20, floor = 2000, item = { k = "Cow", v = "Golden", s = 1 } },
-	{ minutes = 25, floor = 5000 },
-	{ minutes = 35, floor = 12000 },
-	{ minutes = 45, floor = 30000 },
-	{ minutes = 60, floor = 80000, item = { k = "Duck", v = "Cosmic", s = 3 } },
+	{ minutes = 5, floor = 150 },
+	{ minutes = 7, floor = 400 },
+	{ minutes = 9, floor = 1000, item = { k = "Cow", v = "Golden", s = 1 } },
+	{ minutes = 12, floor = 2500 },
+	{ minutes = 15, floor = 6000 },
+	{ minutes = 20, floor = 15000 },
+	{ minutes = 30, floor = 40000, item = { k = "Duck", v = "Cosmic", s = 3 } },
 } :: { { minutes: number, floor: number, item: { k: string, v: string?, s: number }? } }
 
 return Quests
@@ -55630,6 +55638,7 @@ export type Puller = {
 	perfectAt: number,
 	seed: number,
 	overload: number,
+	hot: number, -- segundos con la cuerda al rojo
 }
 export type State = {
 	weight: number,
@@ -55639,7 +55648,7 @@ export type State = {
 	pullers: { [any]: Puller },
 	perfects: number,
 }
-export type Event = { kind: "snap" | "yank" | "perfect" | "done", who: any }
+export type Event = { kind: string, who: any }
 
 local Tug = {}
 
@@ -55649,6 +55658,7 @@ Tug.WarnStart = 1.35
 Tug.PerfectMin = 0.7
 Tug.HopelessRatio = 0.3
 Tug.YankDelay = 1.6
+Tug.HotGrace = 0.45 -- margen al rojo vivo antes de romperse (compensa el retardo de la red)
 
 function Tug.new(weight: number, boss: boolean?): State
 	return { weight = weight, boss = boss == true, time = 0, progress = 0, pullers = {}, perfects = 0 }
@@ -55664,6 +55674,7 @@ function Tug.join(state: State, who: any, power: number, grip: number, safe: boo
 		perfectAt = -10,
 		seed = seed,
 		overload = 0,
+		hot = 0,
 	}
 end
 
@@ -55683,9 +55694,18 @@ function Tug.ratio(state: State): number
 	return total / state.weight
 end
 
+-- Cuenta a todos los enganchados, tiren o no en este instante: decide si la cosa pesa demasiado.
+function Tug.teamRatio(state: State): number
+	local total = 0
+	for _, p in state.pullers do
+		total += p.power
+	end
+	return total / state.weight
+end
+
 function Tug.rate(ratio: number, boss: boolean): number
 	if boss then
-		return math.clamp(0.05 * ratio ^ 0.8, 0, 0.11)
+		return math.clamp(0.042 * ratio ^ 0.8, 0, 0.1)
 	end
 	return math.clamp(0.19 * ratio ^ 0.7, 0.03, 0.75)
 end
@@ -55713,21 +55733,28 @@ function Tug.step(state: State, dt: number): { Event }
 	local ratio = Tug.ratio(state)
 	local anyPulling = false
 
+	local team = Tug.teamRatio(state)
+	-- A THE BIG ONE se le puede tirar aunque falte gente: solo se avanza más despacio.
+	local hopeless = team < Tug.HopelessRatio and not state.boss
 	for who, p in state.pullers do
 		if p.pulling then
 			anyPulling = true
-			local rise = 0.08 + 0.3 / math.max(ratio, 0.4)
-			if Tug.gust(state.time, p.seed) == 2 then
-				rise *= 2.5
-			end
-			p.tension += rise * (1 - p.grip) * dt
-			if ratio < Tug.HopelessRatio and not p.safe then
+			if hopeless and not p.safe then
+				-- Con algo demasiado pesado la cuerda aguanta... y el que sale volando eres tú.
 				p.overload += dt
+				p.tension += math.max(0, 0.96 - p.tension) / math.max(1, (Tug.YankDelay - p.overload) / dt)
 				if p.overload >= Tug.YankDelay then
 					table.insert(events, { kind = "yank", who = who })
 				end
+			else
+				local rise = if state.boss then 0.34 else 0.08 + 0.26 / math.max(team, 0.4)
+				if Tug.gust(state.time, p.seed) == 2 then
+					rise *= 1.9
+				end
+				p.tension = math.min(1, p.tension + rise * (1 - p.grip) * dt)
 			end
-			if p.tension >= 1 then
+			p.hot = if p.tension >= 1 then p.hot + dt else 0
+			if p.hot >= Tug.HotGrace then
 				if p.safe then
 					p.tension = 0.97
 				else
@@ -55737,10 +55764,11 @@ function Tug.step(state: State, dt: number): { Event }
 		else
 			p.tension = math.max(0, p.tension - 1.15 * dt)
 			p.overload = math.max(0, p.overload - dt)
+			p.hot = 0
 		end
 	end
 
-	if anyPulling and ratio >= Tug.HopelessRatio then
+	if anyPulling and not hopeless then
 		state.progress += Tug.rate(ratio, state.boss) * dt
 	elseif not anyPulling then
 		state.progress = math.max(0, state.progress - (if state.boss then 0.008 else 0.03) * dt)
@@ -55890,7 +55918,7 @@ local function attach(session: Sessions.Session, carried: Sessions.Carried)
 	if not character or not root then
 		return
 	end
-	local model = ItemVisual.create(carried.item.k, carried.item.v, carried.item.s, 0.75, 7 + carried.item.s * 1.5)
+	local model = ItemVisual.create(carried.item.k, carried.item.v, carried.item.s, 0.7, 4.6 + carried.item.s)
 	local base = 0
 	for _, other in session.carry do
 		if other ~= carried and other.model then
@@ -56227,7 +56255,9 @@ function Data.start(beforeSave: (Player, boolean) -> ())
 			task.wait(AUTOSAVE)
 			for player in table.clone(loaded) do
 				beforeSave(player, false)
-				task.spawn(Data.save, player)
+				task.spawn(function()
+					Data.save(player)
+				end)
 				task.wait(0.5)
 			end
 		end
@@ -56757,7 +56787,7 @@ function claims.code(session, text)
 	if type(text) ~= "string" or #text > 30 then
 		return
 	end
-	local id = string.upper(string.gsub(text, "%s", ""))
+	local id = string.upper((string.gsub(text, "%s", "")))
 	local code = (Config.Codes :: { [string]: any })[id]
 	if not code then
 		Sessions.toast(session, "That code doesn't exist", "bad")
@@ -56825,7 +56855,7 @@ function Rewards.referral(session: Sessions.Session)
 	local ok, joinData = pcall(function()
 		return session.player:GetJoinData()
 	end)
-	local inviterId = ok and joinData and joinData.ReferredByPlayerId
+	local inviterId = ok and joinData and (joinData :: any).ReferredByPlayerId
 	if not inviterId or inviterId == 0 or inviterId == session.player.UserId or session.data.flags.referred or session.data.stats.pulls > 0 then
 		return
 	end
@@ -57376,7 +57406,7 @@ function Storm.spawn(info: SpawnInfo): StormItem
 	local h = info.h or (StormMath.BandHeight[info.band] + rng:NextNumber(-9, 9))
 	local item: StormItem = {
 		id = nextId, k = info.k, v = info.v, s = info.s, h = h,
-		r = StormMath.funnelRadius(h, Storm.ef) + rng:NextNumber(9, 16),
+		r = StormMath.funnelRadius(h, Storm.ef) + (if info.boss then 34 else rng:NextNumber(9, 16)),
 		w = 0.62 - info.band * 0.05 + rng:NextNumber(-0.05, 0.05),
 		a = rng:NextNumber(0, math.pi * 2),
 		band = info.band,
@@ -57417,7 +57447,7 @@ local function populate()
 end
 
 -- Un objeto que alguien soltó vuelve a girar abajo, reservado un rato para él.
-function Storm.giveBack(item: { k: string, v: string?, s: number }, userId: number)
+function Storm.giveBack(item: any, userId: number)
 	if Storm.ef == 0 then
 		return
 	end
@@ -57431,7 +57461,7 @@ local function lightning(now: number)
 		return
 	end
 	nextZap = now + rng:NextNumber(12, 20)
-	local pool = {}
+	local pool: { StormItem } = {}
 	for _, item in items do
 		if not item.v and not item.tug and not item.boss and not item.rescue and not item.ground then
 			table.insert(pool, item)
@@ -57516,7 +57546,7 @@ local function rescues(now: number, t: number)
 		pendingLift = nil
 		local session = lift.session
 		if Sessions.get(session.player) == session then
-			local pool = {}
+			local pool: { any } = {}
 			for _, item in session.data.items do
 				if item.r < Items.MaxStars then
 					table.insert(pool, item)
@@ -57559,7 +57589,7 @@ local function bigOne(now: number, t: number)
 		end
 		local item = Storm.spawn({
 			k = BIG_ONES[rng:NextInteger(1, #BIG_ONES)], v = Storms.Types[Storm.type].variant, s = 1, band = 3, h = 82,
-			weight = math.max(10, total * 0.8), boss = true, rescue = nil,
+			weight = math.max(10, total * 0.5), boss = true, rescue = nil,
 		})
 		Storm.bigOne = { id = item.id, ends = now + Storms.BigOneLength }
 		Net.all("bigone", item.id, now + Storms.BigOneLength)
@@ -57647,7 +57677,7 @@ local function pickup(now: number)
 end
 
 -- Aviso de captura: al jugador siempre; a todo el servidor si es algo especial.
-function Storm.celebrate(session: Sessions.Session, item: { k: string, v: string?, s: number })
+function Storm.celebrate(session: Sessions.Session, item: any)
 	local def = Items.ById[item.k]
 	local isNew = Sessions.discover(session, item)
 	Net.to(session.player, "caught", { k = item.k, v = item.v, s = item.s, isNew = isNew, income = Economy.itemIncome(item) * Sessions.mult(session) })
@@ -57933,7 +57963,7 @@ local function hook(player: Player, itemId: any)
 	current.helpers[player] = current.helpers[player] or 0
 	session.tug = current
 	session.training = false
-	Net.all("hooked", item.id, player.UserId, if current.owner then current.owner.UserId else 0, Tug.ratio(current.state))
+	Net.all("hooked", item.id, player.UserId, if current.owner then current.owner.UserId else 0, Tug.teamRatio(current.state))
 	Sessions.funnel(session, 2, "First hook")
 end
 
@@ -57999,7 +58029,7 @@ function Tugs.step(dt: number)
 			for player, p in tug.state.pullers do
 				table.insert(pullers, { player.UserId, math.floor(p.tension * 100), p.pulling, Tug.gust(tug.state.time, p.seed) })
 			end
-			table.insert(packed, { id, math.floor(tug.state.progress * 1000) / 1000, pullers, math.floor(Tug.ratio(tug.state) * 100) / 100 })
+			table.insert(packed, { id, math.floor(tug.state.progress * 1000) / 1000, pullers, math.floor(Tug.teamRatio(tug.state) * 100) / 100 })
 		end
 		if #packed > 0 then
 			Net.fastAll("tugs", packed)
@@ -58161,7 +58191,7 @@ function Yards.refresh(session: Sessions.Session)
 	for uid, model in models do
 		if not alive[uid] then
 			model:Destroy()
-			models[uid] = nil
+			models[uid] = nil :: any
 		end
 	end
 	-- Los huecos comprados se ven; el resto quedan apagados.
@@ -58195,7 +58225,7 @@ function Yards.release(player: Player, index: number)
 end
 
 -- Añade un objeto a la partida. Devuelve false si no cabe.
-function Yards.add(session: Sessions.Session, item: { k: string, v: string?, s: number, r: number? }): boolean
+function Yards.add(session: Sessions.Session, item: any): boolean
 	local data = session.data
 	if #data.items >= data.slots then
 		return false
@@ -58257,7 +58287,7 @@ local function fuse(session: Sessions.Session, uid: any)
 		Sessions.toast(session, "You need 3 of the same to fuse", "bad")
 		return
 	end
-	table.sort(matches, function(a, b)
+	table.sort(matches, function(a: any, b: any)
 		return a.r < b.r
 	end)
 	local stars = 0
@@ -58331,12 +58361,15 @@ local function rankUp(session: Sessions.Session)
 end
 
 local lastAction: { [Player]: number } = {}
-local actions = { sell = sell, fuse = fuse, launcher = buyLauncher, trainer = buyTrainer, slot = buySlot, rank = rankUp } :: { [string]: any }
+local actions: any = { sell = sell, fuse = fuse, launcher = buyLauncher, trainer = buyTrainer, slot = buySlot, rank = rankUp }
 
 function Yards.start()
 	Net.on("yard", function(player: Player, action: any, arg: any)
 		local session = Sessions.get(player)
-		local fn = if type(action) == "string" then actions[action] else nil
+		if type(action) ~= "string" then
+			return
+		end
+		local fn = actions[action] :: ((any, any) -> ())?
 		local now = os.clock()
 		if not session or not fn or now - (lastAction[player] or 0) < 0.08 then
 			return
@@ -58720,14 +58753,13 @@ local World = require(script.Parent.World)
 local Hook = require(script.Parent.Hook)
 local Fx = require(script.Parent.Fx)
 local Theme = require(script.Parent.ui.Theme)
-local Hud = require(script.Parent.ui.Hud)
 
 local Guide = {}
 local player = Players.LocalPlayer
 
 function Guide.start()
 	local new = Theme.new
-	local rootFrame = Hud.canvas("Guide", 0)
+	local rootFrame = Theme.canvas("Guide", 0)
 	local banner = Theme.text("", 34, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.fromOffset(900, 44), Visible = false, Parent = rootFrame }, 4)
 	banner.TextColor3 = Theme.Yellow
 
@@ -58757,9 +58789,8 @@ function Guide.start()
 				if a0 then
 					a0:Destroy()
 				end
-				a0 = new("Attachment", { Position = Vector3.new(0, -2.6, 0), Parent = root })
-				-- Tumbada en el suelo
-				a0.CFrame = CFrame.new(0, -2.6, 0) * CFrame.Angles(0, 0, math.rad(90))
+				-- Girada para que la flecha quede tumbada en el suelo
+				a0 = new("Attachment", { CFrame = CFrame.new(0, -2.6, 0) * CFrame.Angles(0, 0, math.rad(90)), Parent = root })
 			end
 			a1.CFrame = CFrame.Angles(0, 0, math.rad(90))
 			target.CFrame = CFrame.new(goal.X, 0.5, goal.Z)
@@ -58790,7 +58821,7 @@ function Guide.start()
 		local yard = Layout.yardCFrame(p.yard)
 		if State.flying then
 			point(nil, nil, root)
-		elseif (player:GetAttribute("Carrying") or 0) > 0 and not State.tug then
+		elseif ((player:GetAttribute("Carrying") :: any) or 0) > 0 and not State.tug then
 			point(yard:PointToWorldSpace(Vector3.new(0, 0, -22)), if p.stats.pulls <= 3 then "TAKE IT TO YOUR YARD!" else nil, root)
 		elseif State.tug then
 			point(nil, if p.stats.pulls < 1 then "HOLD TO PULL IT OUT!" else nil, root)
@@ -58807,7 +58838,7 @@ function Guide.start()
 				point(center + (if away.Magnitude > 1 then away.Unit else Vector3.xAxis) * math.min(edge, away.Magnitude), "GET CLOSER TO THE TORNADO!", root)
 			end
 		elseif p.launcher == 1 and p.cash >= Gear.Launchers[2].cost then
-			point(nil, "OPEN 🔫 GEAR AND UPGRADE YOUR LAUNCHER!", root)
+			point(nil, "OPEN 🛠️ GEAR AND UPGRADE YOUR LAUNCHER!", root)
 		elseif p.launcher == 1 and p.jar + p.cash >= Gear.Launchers[2].cost and #p.items > 0 then
 			point(yard:PointToWorldSpace(Layout.JarOffset), "COLLECT YOUR CASH!", root)
 		else
@@ -58934,7 +58965,9 @@ local function pick(point: Vector2, maxPixels: number, onlyReachable: boolean): 
 		-- Prefiere lo que está cerca del puntero; a igualdad, lo valioso que sí puedes arrancar.
 		local score = pixels
 		local level = Hook.difficulty(rec.weight)
-		if rec.boss or rec.rescue == player.UserId or rec.reserved == player.UserId then
+		if rec.boss then
+			score -= maxPixels * 0.9
+		elseif rec.rescue == player.UserId or rec.reserved == player.UserId then
 			score -= maxPixels * 0.5
 		elseif level == "heavy" then
 			score += maxPixels * 0.35
@@ -58989,7 +59022,7 @@ local function makeRope(who: Player, itemId: number)
 	a0.Position = Vector3.new(1.2, 1.3, -0.8)
 	a0.Parent = root
 	local anchor = Instance.new("Part")
-	anchor.Size = Vector3.one * 1.4
+	anchor.Size = Vector3.one * 2
 	anchor.Shape = Enum.PartType.Ball
 	anchor.Material = Enum.Material.Neon
 	anchor.Anchored = true
@@ -59005,8 +59038,8 @@ local function makeRope(who: Player, itemId: number)
 	local beam = Instance.new("Beam")
 	beam.Attachment0 = a0
 	beam.Attachment1 = a1
-	beam.Width0 = 0.35
-	beam.Width1 = 0.5
+	beam.Width0 = 0.6
+	beam.Width1 = 0.9
 	beam.FaceCamera = true
 	beam.Segments = 12
 	beam.LightInfluence = 0
@@ -59277,6 +59310,17 @@ task.spawn(function()
 	end
 end)
 
+-- Empieza con la cámara alejada: el tornado tiene que caber en pantalla.
+task.spawn(function()
+	local player = game:GetService("Players").LocalPlayer
+	if not player.Character then
+		player.CharacterAdded:Wait()
+	end
+	player.CameraMinZoomDistance = 24
+	task.wait(0.5)
+	player.CameraMinZoomDistance = 8
+end)
+
 World.start()
 Hud.start(Panels.open)
 Panels.start()
@@ -59399,7 +59443,6 @@ local funnelEf = -1
 local funnelType = ""
 local appear = 0 -- 0 invisible, 1 completo
 local funnelParts: { { part: BasePart, tr: number } } = {}
-local dust: ParticleEmitter? = nil
 local dustPart: BasePart? = nil
 
 local function ghost(part: BasePart)
@@ -59413,7 +59456,7 @@ local function buildFunnel(ef: number, stormId: string)
 	funnelFolder:ClearAllChildren()
 	table.clear(funnel)
 	table.clear(funnelParts)
-	dust, dustPart = nil, nil
+	dustPart = nil
 	if ef == 0 then
 		return
 	end
@@ -59473,7 +59516,7 @@ local function buildFunnel(ef: number, stormId: string)
 	emitter.Rotation = NumberRange.new(0, 360)
 	emitter.Parent = base
 	base.Parent = funnelFolder
-	dust, dustPart = emitter, base
+	dustPart = base
 end
 
 ---------------------------------------------------------------- Cielo
@@ -59519,7 +59562,7 @@ local function applySky(stormId: string, ef: number)
 	for _, cloud in clouds do
 		TweenService:Create(cloud, info, {
 			Color = Color3.fromHex("E3EEF5"):Lerp(def.funnel, 0.25 + power * 0.3):Lerp(Color3.new(0, 0, 0), power * 0.3),
-			Transparency = if ef == 0 then 0.45 else 0.06,
+			Transparency = if ef == 0 then 0.6 else 0.06,
 		}):Play()
 	end
 end
@@ -59537,8 +59580,8 @@ local function add(rec: any)
 	if not def then
 		return
 	end
-	local scale = if rec.boss then 5.5 else BAND_SCALE[def.band]
-	local model = ItemVisual.create(rec.k, rec.v, rec.s, scale)
+	-- THE BIG ONE mide siempre unos 62 studs, sea lo que sea: tiene que dar risa y miedo a la vez.
+	local model = if rec.boss then ItemVisual.create(rec.k, rec.v, 1, 1000, 62) else ItemVisual.create(rec.k, rec.v, rec.s, BAND_SCALE[def.band])
 	model.Name = "Item" .. rec.id
 	local root = model.PrimaryPart :: BasePart
 	local extent = (model:GetAttribute("Extent") :: Vector3).Magnitude / 2
@@ -59817,16 +59860,16 @@ local function label(model: Instance)
 		return
 	end
 	local primary = model.PrimaryPart
-	local kind = model:GetAttribute("Kind")
+	local kind: any = model:GetAttribute("Kind")
 	local def = kind and Items.ById[kind]
 	if not primary or not def then
 		return
 	end
-	local variant = model:GetAttribute("Variant")
-	local stars = model:GetAttribute("Stars") or 0
-	local gui = billboard(primary, Vector2.new(8.5, 3), (model:GetAttribute("Half") :: number) + 1.9, 70)
-	scaled(Items.displayName(kind, if variant ~= "" then variant else nil, model:GetAttribute("SizeTier")), { Size = UDim2.fromScale(1, 0.42), TextColor3 = Items.RarityColor[def.rarity], Parent = gui })
-	scaled(Format.cash(model:GetAttribute("Income")) .. "/s", { Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.34), TextColor3 = Color3.fromHex("7CFF8A"), Parent = gui })
+	local variant: any = model:GetAttribute("Variant")
+	local stars: number = (model:GetAttribute("Stars") :: any) or 0
+	local gui = billboard(primary, Vector2.new(8.5, 3), (model:GetAttribute("Half") :: number) + 1.9, 48)
+	scaled(Items.displayName(kind, if variant ~= "" then variant else nil, model:GetAttribute("SizeTier") :: any), { Size = UDim2.fromScale(1, 0.42), TextColor3 = Items.RarityColor[def.rarity], Parent = gui })
+	scaled(Format.cash(model:GetAttribute("Income") :: any) .. "/s", { Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.34), TextColor3 = Color3.fromHex("7CFF8A"), Parent = gui })
 	if stars > 0 then
 		scaled(string.rep("⭐", stars), { Position = UDim2.fromScale(0, 0.72), Size = UDim2.fromScale(1, 0.28), Parent = gui })
 	end
@@ -59844,9 +59887,9 @@ local function watchSlots(yard: Instance)
 		return
 	end
 	local function refresh()
-		local slots = yard:GetAttribute("Slots") or 0
+		local slots: number = (yard:GetAttribute("Slots") :: any) or 0
 		for _, pad in pads:GetChildren() do
-			local index = pad:GetAttribute("Slot")
+			local index: any = pad:GetAttribute("Slot")
 			if pad:IsA("BasePart") and index then
 				local open = index <= slots
 				pad.Transparency = if open then 0 else 0.75
@@ -59881,8 +59924,9 @@ function YardView.start()
 	end)
 
 	-- Tarro y máquina de tu parcela
-	local jarAnchor, trainerAnchor: BasePart, BasePart
-	local jarText, jarSub, trainerText, trainerSub
+	local jarAnchor: BasePart, trainerAnchor: BasePart
+	local jarGui: any, trainerGui: any
+	local jarText: any, jarSub: any, trainerText: any, trainerSub: any
 	local function anchor(): BasePart
 		return new("Part", { Size = Vector3.one, Transparency = 1, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Parent = Fx.folder })
 	end
@@ -59894,10 +59938,10 @@ function YardView.start()
 			jarAnchor, trainerAnchor = anchor(), anchor()
 			jarAnchor.CFrame = yard * CFrame.new(Layout.JarOffset + Vector3.new(0, 9, 0))
 			trainerAnchor.CFrame = yard * CFrame.new(Layout.TrainerOffset + Vector3.new(0, 11, 0))
-			local jarGui = billboard(jarAnchor, Vector2.new(13, 4.4), 0, 220)
+			jarGui = billboard(jarAnchor, Vector2.new(13, 4.4), 0, 220)
 			jarText = scaled("$0", { Size = UDim2.fromScale(1, 0.6), TextColor3 = Color3.fromHex("7CFF8A"), Parent = jarGui }, 3)
 			jarSub = scaled("STEP HERE TO COLLECT", { Position = UDim2.fromScale(0, 0.62), Size = UDim2.fromScale(1, 0.3), Parent = jarGui })
-			local trainerGui = billboard(trainerAnchor, Vector2.new(13, 4.4), 0, 120)
+			trainerGui = billboard(trainerAnchor, Vector2.new(13, 4.4), 0, 120)
 			trainerText = scaled("TUG-O-MATIC", { Size = UDim2.fromScale(1, 0.5), TextColor3 = Color3.fromHex("FFD94D"), Parent = trainerGui }, 3)
 			trainerSub = scaled("", { Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.35), Parent = trainerGui })
 		end
@@ -59907,6 +59951,12 @@ function YardView.start()
 		local p = State.profile
 		if built and p then
 			jarText.Text = Format.cash(p.jar)
+			-- De cerca dejan de crecer para no tapar la pantalla.
+			local eye = Workspace.CurrentCamera.CFrame.Position
+			for gui, base in { [jarGui] = jarAnchor, [trainerGui] = trainerAnchor } :: { [any]: BasePart } do
+				local f = math.min(1, (base.Position - eye).Magnitude / 36)
+				gui.Size = UDim2.fromScale(13 * f, 4.4 * f)
+			end
 			jarSub.Visible = p.jar >= 1
 			trainerText.TextColor3 = if player:GetAttribute("Training") then Color3.fromHex("7CFF8A") else Color3.fromHex("FFD94D")
 		end
@@ -59947,20 +59997,6 @@ local Flight = require(Client.Flight)
 local Hud = {}
 local new, text = Theme.new, Theme.text
 
--- Marco de tamaño completo que contrarresta la escala, para poder anclar a los bordes.
-local function canvas(name: string, order: number): (Frame, ScreenGui)
-	local gui, scale = Theme.screen(name, order)
-	local frame = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui })
-	scale.Parent = frame
-	local function fit()
-		frame.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
-	end
-	fit()
-	scale:GetPropertyChangedSignal("Scale"):Connect(fit)
-	return frame, gui
-end
-Hud.canvas = canvas
-
 function Hud.questReady(): number
 	local p = State.profile
 	local ready = 0
@@ -59983,7 +60019,13 @@ function Hud.questReady(): number
 end
 
 function Hud.start(openPanel: (string) -> ())
-	local root = canvas("Hud", 1)
+	local left: Frame
+	local root = Theme.canvas("Hud", 1, function(_, height)
+		-- En pantallas bajas la columna sube para dejar sitio al joystick.
+		if left then
+			left.Position = UDim2.fromOffset(14, math.max(2, (height - 330) * (if height < 600 then 0.12 else 0.4)))
+		end
+	end)
 
 	---------------------------------------------------------------- Previsión
 	local forecast = new("Frame", {
@@ -59996,17 +60038,17 @@ function Hud.start(openPanel: (string) -> ())
 	bar.Name = "PhaseBar"
 
 	---------------------------------------------------------------- Recursos
-	local left = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.44, 0), Size = UDim2.fromOffset(230, 330), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
+	left = new("Frame", { Position = UDim2.fromOffset(14, 130), Size = UDim2.fromOffset(230, 330), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
 	local cash = text("$0", 40, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("7CFF8A"), LayoutOrder = 1, Parent = left }, 3.5)
 	local income = text("", 19, { TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = left })
 	local power = text("", 28, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("FFD94D"), LayoutOrder = 3, Parent = left }, 3)
-	local grid = new("Frame", { Size = UDim2.fromOffset(230, 190), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left }, {
+	local grid = new("Frame", { Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left }, {
 		new("UIGridLayout", { CellSize = UDim2.fromOffset(68, 68), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }),
 		new("UIPadding", { PaddingTop = UDim.new(0, 6) }),
 	})
 	local badges: { [string]: TextLabel } = {}
-	for i, info in {
-		{ "Gear", "🔫", "GEAR", Theme.Blue }, { "Yard", "🏡", "YARD", Theme.Green }, { "Album", "📖", "ALBUM", Theme.Purple },
+	for i, info: any in {
+		{ "Gear", "🛠️", "GEAR", Theme.Blue }, { "Yard", "🏡", "YARD", Theme.Green }, { "Album", "📖", "ALBUM", Theme.Purple },
 		{ "Rewards", "🎁", "GIFTS", Theme.Pink }, { "Rank", "⭐", "RANK", Theme.Orange }, { "Shop", "🛒", "SHOP", Theme.Yellow },
 	} do
 		local button = Theme.button("", info[4], { Name = info[1], LayoutOrder = i, Parent = grid }, function()
@@ -60023,9 +60065,7 @@ function Hud.start(openPanel: (string) -> ())
 	end
 
 	---------------------------------------------------------------- Invitar
-	Theme.button("👥 +10% CASH", Theme.Green, {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.fromOffset(160, 42), TextSize = 18, Parent = root,
-	}, function()
+	Theme.button("👥 INVITE: +10% CASH", Theme.Green, { LayoutOrder = 5, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left }, function()
 		pcall(function()
 			SocialService:PromptGameInvite(Players.LocalPlayer)
 		end)
@@ -60036,7 +60076,7 @@ function Hud.start(openPanel: (string) -> ())
 		Name = "HookButton", AutoButtonColor = false, Text = "", BackgroundColor3 = Theme.Orange, AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -26, 1, -150), Size = UDim2.fromOffset(138, 138), Parent = root,
 	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), Theme.stroke(Theme.Ink, 5) })
-	local hookIcon = text("🪝", 54, { Size = UDim2.new(1, 0, 0, 66), Position = UDim2.fromOffset(0, 14), Parent = hook }, 0)
+	local hookIcon = text("🎣", 54, { Size = UDim2.new(1, 0, 0, 66), Position = UDim2.fromOffset(0, 14), Parent = hook }, 0)
 	local hookText = text("HOOK", 26, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -52), Parent = hook }, 3)
 	local hookScale = new("UIScale", { Parent = hook })
 	local keyHint = text("", 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, 6), Parent = hook }, 1.5)
@@ -60122,7 +60162,7 @@ function Hud.start(openPanel: (string) -> ())
 		end
 		shownPower += (p.power - shownPower) * math.min(1, dt * 9)
 		cash.Text = Format.cash(shownCash)
-		power.Text = "💪 " .. Format.short(shownPower) .. " POWER"
+		power.Text = "💪 " .. Format.short(math.floor(shownPower)) .. " POWER"
 
 		local phase, remaining, t = World.phase()
 		local def = Storms.Types[storm.type]
@@ -60140,7 +60180,7 @@ function Hud.start(openPanel: (string) -> ())
 		if phase.ef > 0 and phase.ef < 5 then
 			upcoming = string.format("EF%d in %s   •   Next: %s", phase.ef + 1, Format.time(remaining), first.icon)
 		end
-		nextLabel.Text = upcoming .. "   •   🌌 " .. Format.time(Storms.secondsToGalaxy(World.now()))
+		nextLabel.Text = upcoming .. "   •   🌌 " .. (if storm.type == "Galaxy" then "NOW!" else Format.time(Storms.secondsToGalaxy(World.now())))
 
 		questClock += dt
 		if questClock > 1 then
@@ -60173,11 +60213,11 @@ function Hud.start(openPanel: (string) -> ())
 			setHeat(tug.tension)
 			heatFill.BackgroundColor3 = Theme.Yellow:Lerp(Theme.Red, tug.tension)
 			prompt.Visible = true
-			if tug.ratio < 0.3 and tug.pulling then
+			if tug.pulling and tug.ratio < (if tug.boss then 0.5 else 0.3) then
 				prompt.Text = if tug.boss then "GET MORE PLAYERS PULLING!" else "TOO HEAVY! LET GO!!"
 				prompt.TextColor3 = Theme.Red
 			elseif danger and tug.pulling then
-				prompt.Text = "RELEASE!"
+				prompt.Text = if tug.tension >= 1 then "LET GO NOW!!!" else "RELEASE!"
 				prompt.TextColor3 = Color3.fromHex("FF9BE8")
 			elseif not tug.pulling then
 				prompt.Text = if tug.tension > 0.35 then "WAIT..." else "HOLD TO PULL!"
@@ -60191,7 +60231,7 @@ function Hud.start(openPanel: (string) -> ())
 			local shiver = if danger and tug.pulling then math.sin(os.clock() * 50) * 4 else 0
 			tugFrame.Position = UDim2.new(0.5, shiver, 1, -96)
 		else
-			hookIcon.Text = "🪝"
+			hookIcon.Text = "🎣"
 			hookText.Text = "HOOK"
 			hook.BackgroundColor3 = if target then Theme.Orange else Theme.Grey
 			if target then
@@ -60243,14 +60283,13 @@ local Economy = require(Shared.Economy)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local Theme = require(script.Parent.Theme)
-local Hud = require(script.Parent.Hud)
 local State = require(script.Parent.Parent.State)
 
 local Panels = {}
 local new, text = Theme.new, Theme.text
 
 local COLORS = { Gear = Theme.Blue, Yard = Theme.Green, Album = Theme.Purple, Rewards = Theme.Pink, Rank = Theme.Orange, Shop = Theme.Yellow } :: { [string]: Color3 }
-local TITLES = { Gear = "🔫 GEAR", Yard = "🏡 MY YARD", Album = "📖 STORM ALBUM", Rewards = "🎁 REWARDS", Rank = "⭐ STORM RANK", Shop = "🛒 SHOP" } :: { [string]: string }
+local TITLES = { Gear = "🛠️ GEAR", Yard = "🏡 MY YARD", Album = "📖 STORM ALBUM", Rewards = "🎁 REWARDS", Rank = "⭐ STORM RANK", Shop = "🛒 SHOP" } :: { [string]: string }
 
 local root: Frame
 local window: Frame
@@ -60292,11 +60331,11 @@ function builders.Gear(p)
 	local gear, nextGear = Gear.Launchers[p.launcher], Gear.Launchers[p.launcher + 1]
 	heading(1, "Launcher: reach higher, find rarer things")
 	if nextGear then
-		buyRow(2, "🪝", nextGear.name, string.format("Reach %d → %d", gear.range, nextGear.range), Format.cash(nextGear.cost), p.cash >= nextGear.cost, function()
+		buyRow(2, "🎣", nextGear.name, string.format("Reach %d → %d", gear.range, nextGear.range), Format.cash(nextGear.cost), p.cash >= nextGear.cost, function()
 			Net.toServer("yard", "launcher")
 		end)
 	else
-		buyRow(2, "🪝", gear.name, "The best launcher in the world!", "MAX", false, nil)
+		buyRow(2, "🎣", gear.name, "The best launcher in the world!", "MAX", false, nil)
 	end
 	heading(3, "Tug-O-Matic: stand on it to get stronger")
 	local trainer, nextTrainer = Gear.Trainers[p.trainer], Gear.Trainers[p.trainer + 1]
@@ -60347,7 +60386,7 @@ function builders.Yard(p)
 		copies[key(item)] = (copies[key(item)] or 0) + 1
 	end
 	local sorted = table.clone(p.items)
-	table.sort(sorted, function(a, b)
+	table.sort(sorted, function(a: any, b: any)
 		local ia, ib = Economy.itemIncome(a), Economy.itemIncome(b)
 		return if ia == ib then a.uid < b.uid else ia > ib
 	end)
@@ -60503,7 +60542,7 @@ function builders.Rank(p)
 		p.rank + 1, 1 + 0.5 * (p.rank + 1), Format.short(Gear.startPower(p.rank + 1)), keep
 	), 21, { Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -36, 1, -20), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = info }, 0)
 	heading(3, "You need")
-	for i, row in {
+	for i, row: any in {
 		{ p.launcher >= need, Gear.Launchers[need].name },
 		{ p.cash >= cost, Format.cash(cost) .. " cash" },
 	} do
@@ -60528,48 +60567,47 @@ function builders.Rank(p)
 end
 
 function builders.Shop(p)
+	local studio = RunService:IsStudio()
+	local order = 1
 	local any = false
-	heading(1, "Passes: yours forever")
-	local order = 2
-	for _, key in { "DoubleCash", "VIP", "BigBackpack", "SteadyHands", "StormRadar" } do
-		local pass = (Config.Passes :: any)[key]
-		if pass.id ~= 0 or RunService:IsStudio() then
-			any = true
-			local owned = p.passes[key]
-			buyRow(order, pass.icon, pass.name, pass.desc, if owned then "OWNED" elseif pass.id == 0 then "NO ID YET" else "BUY", not owned and pass.id ~= 0, function()
-				Net.toServer("buy", "pass", key)
-			end)
-			order += 1
-		end
-	end
-	heading(order, "Cash")
-	order += 1
-	for _, key in { "CashSmall", "CashMedium", "CashLarge" } do
-		local product = (Config.Products :: any)[key]
-		if product.id ~= 0 or RunService:IsStudio() then
-			any = true
-			buyRow(order, product.icon, product.name, product.desc .. " (now " .. Format.cash(math.max(product.floor * (1 + 0.5 * p.rank), p.income * 60 * product.minutes)) .. ")", if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
-				Net.toServer("buy", "product", key)
-			end)
-			order += 1
-		end
-	end
-	if not p.restricted then
-		heading(order, "Summon a storm for EVERYONE here")
-		order += 1
-		for _, key in { "SummonFire", "SummonIce", "SummonCandy", "SummonGalaxy" } do
-			local product = (Config.Products :: any)[key]
-			if product.id ~= 0 or RunService:IsStudio() then
-				any = true
-				local storm = Storms.Types[product.storm]
-				local variant = Items.Variants[storm.variant :: string]
-				-- Probabilidades a la vista, como pide Roblox para lo que influye en resultados al azar.
-				buyRow(order, product.icon, product.name, string.format("6 min. New items: %d%% %s (x%d cash), 2%% Golden, the rest normal", math.floor(storm.variantChance * 98 + 0.5), variant.name, variant.mult), if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
-					Net.toServer("buy", "product", key)
-				end)
+	-- Lo que aún no tiene número de Roblox solo se ve en Studio.
+	local function section(label: string, list: any, keys: { string }, row: (string, any) -> ())
+		local shown = false
+		for _, key in keys do
+			local entry = list[key]
+			if entry.id ~= 0 or studio then
+				if not shown then
+					shown, any = true, true
+					heading(order, label)
+					order += 1
+				end
+				row(key, entry)
 				order += 1
 			end
 		end
+	end
+	section("Passes: yours forever", Config.Passes, { "DoubleCash", "VIP", "BigBackpack", "SteadyHands", "StormRadar" }, function(key, pass)
+		local owned = p.passes[key]
+		buyRow(order, pass.icon, pass.name, pass.desc, if owned then "OWNED" elseif pass.id == 0 then "NO ID YET" else "BUY", not owned and pass.id ~= 0, function()
+			Net.toServer("buy", "pass", key)
+		end)
+	end)
+	section("Cash", Config.Products, { "CashSmall", "CashMedium", "CashLarge" }, function(key, product)
+		local now = math.max(product.floor * (1 + 0.5 * p.rank), p.income * 60 * product.minutes)
+		buyRow(order, product.icon, product.name, product.desc .. " (now " .. Format.cash(now) .. ")", if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
+			Net.toServer("buy", "product", key)
+		end)
+	end)
+	if not p.restricted then
+		section("Summon a storm for EVERYONE here", Config.Products, { "SummonFire", "SummonIce", "SummonCandy", "SummonGalaxy" }, function(key, product)
+			local storm = Storms.Types[product.storm]
+			local variant = Items.Variants[storm.variant :: string]
+			-- Probabilidades a la vista, como pide Roblox para lo que influye en resultados al azar.
+			local odds = string.format("6 min. New items: %d%% %s (x%d cash), 2%% Golden, the rest normal", math.floor(storm.variantChance * 98 + 0.5), variant.name, variant.mult)
+			buyRow(order, product.icon, product.name, odds, if product.id == 0 then "NO ID YET" else "BUY", product.id ~= 0, function()
+				Net.toServer("buy", "product", key)
+			end)
+		end)
 	end
 	if not any then
 		heading(order, "The shop opens soon!")
@@ -60635,9 +60673,13 @@ function Panels.open(name: string)
 end
 
 function Panels.start()
-	root = Hud.canvas("Panels", 5)
+	root = Theme.canvas("Panels", 5, function(_, height)
+		if window then
+			window.Size = UDim2.fromOffset(740, math.min(560, height - 14))
+		end
+	end)
 	window = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(740, 540),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(740, math.min(560, root.AbsoluteSize.Y / Theme.scale - 14)),
 		BackgroundColor3 = Theme.Panel, Visible = false, Active = true, Parent = root,
 	}, { Theme.corner(22), Theme.stroke(Theme.Ink, 5) })
 	new("Frame", { Name = "Header", BackgroundColor3 = Theme.Blue, Size = UDim2.new(1, 0, 0, 62), Parent = window }, { Theme.corner(20) })
@@ -60688,7 +60730,6 @@ local Gear = require(Shared.Gear)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local Theme = require(script.Parent.Theme)
-local Hud = require(script.Parent.Hud)
 local Client = script.Parent.Parent
 local State = require(Client.State)
 local World = require(Client.World)
@@ -60719,7 +60760,7 @@ function Popups.toast(message: string, style: string?)
 		end
 	end
 	if #labels > 4 then
-		table.sort(labels, function(a, b)
+		table.sort(labels, function(a: any, b: any)
 			return a.LayoutOrder < b.LayoutOrder
 		end)
 		labels[1]:Destroy()
@@ -60748,7 +60789,7 @@ function Popups.caught(info: any)
 		celebration:Destroy()
 	end
 	local frame = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = if special then UDim2.fromOffset(330, 292) else UDim2.fromOffset(240, 200),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = if special then UDim2.fromOffset(300, 250) else UDim2.fromOffset(210, 176),
 		BackgroundTransparency = 1, Parent = root,
 	})
 	celebration = frame
@@ -60757,7 +60798,7 @@ function Popups.caught(info: any)
 	if special then
 		for i = 1, 6 do
 			new("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(30, 330), Rotation = i * 30,
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(28, 280), Rotation = i * 30,
 				BackgroundColor3 = color, BackgroundTransparency = 0.55, ZIndex = 0, Parent = frame,
 			}, { Theme.corner(15) })
 		end
@@ -60783,7 +60824,16 @@ function Popups.caught(info: any)
 			end)
 		end)
 	end
-	Debris:AddItem(frame, if special then 3.6 else 2)
+	-- Mientras dura, los mensajes bajan para no taparla.
+	toastList.Position = UDim2.new(0.5, 0, 1, -64)
+	local life = if special then 3.6 else 2
+	task.delay(life, function()
+		frame:Destroy()
+		if celebration == frame then
+			celebration = nil
+			toastList.Position = UDim2.new(0.5, 0, 1, -270)
+		end
+	end)
 end
 
 ---------------------------------------------------------------- Ventanas pequeñas
@@ -60841,9 +60891,10 @@ local function yardFull(info: any)
 	end)
 end
 
+-- Los números saltan a los lados para no tapar lo que pasa en el centro.
 local function floating(message: string, color: Color3, size: number)
 	local label = text(message, size, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.1, 0.55), Size = UDim2.fromOffset(600, size + 8), TextColor3 = color, Parent = root,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if math.random() < 0.5 then 0.3 else 0.7, 0.55), Size = UDim2.fromOffset(500, size + 8), TextColor3 = color, Parent = root,
 	}, 4)
 	label.Rotation = (math.random() - 0.5) * 14
 	Theme.pop(label, 0.4)
@@ -60852,10 +60903,10 @@ local function floating(message: string, color: Color3, size: number)
 end
 
 function Popups.start()
-	root = Hud.canvas("Popups", 8)
+	root = Theme.canvas("Popups", 8)
 	toastList = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -270), Size = UDim2.fromOffset(700, 130), BackgroundTransparency = 1, Parent = root }, { Theme.list(2, false, Enum.HorizontalAlignment.Center) })
 	toastList:FindFirstChildOfClass("UIListLayout").VerticalAlignment = Enum.VerticalAlignment.Bottom
-	announceList = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 162), Size = UDim2.fromOffset(620, 130), BackgroundTransparency = 1, Parent = root }, { Theme.list(5, false, Enum.HorizontalAlignment.Center) })
+	announceList = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 160), Size = UDim2.fromOffset(620, 130), BackgroundTransparency = 1, Parent = root }, { Theme.list(5, false, Enum.HorizontalAlignment.Center) })
 
 	Net.on("toast", Popups.toast)
 	Net.on("announce", Popups.announce)
@@ -60881,7 +60932,7 @@ function Popups.start()
 		Fx.play("Upgrade")
 		Fx.shake(0.5)
 		if kind == "launcher" then
-			Popups.announce("🪝 " .. Gear.Launchers[level].name .. "! You can reach higher now!", "gold")
+			Popups.announce("🎣 " .. Gear.Launchers[level].name .. "! You can reach higher now!", "gold")
 		elseif kind == "rank" then
 			Popups.announce("⭐ STORM RANK " .. level .. "! +50% cash forever!", "gold")
 		else
@@ -60944,7 +60995,6 @@ return Popups
 -- Piezas de interfaz reutilizables: mismo trazo grueso y mismos colores en todo el juego.
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
 local Fx = require(script.Parent.Parent.Fx)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ItemVisual = require(Shared.ItemVisual)
@@ -60991,13 +61041,19 @@ function Theme.corner(radius: number?): UICorner
 	return new("UICorner", { CornerRadius = UDim.new(0, radius or 14) })
 end
 
+-- UIScale no afecta al grosor de los contornos: se ajustan aquí.
+Theme.scale = 1
+local strokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 function Theme.stroke(color: Color3?, thickness: number?, onText: boolean?): UIStroke
-	return new("UIStroke", {
+	local stroke = new("UIStroke", {
 		Color = color or Theme.Ink,
-		Thickness = thickness or 3,
+		Thickness = math.max(1, (thickness or 3) * Theme.scale),
 		ApplyStrokeMode = if onText then Enum.ApplyStrokeMode.Contextual else Enum.ApplyStrokeMode.Border,
 		LineJoinMode = Enum.LineJoinMode.Round,
 	})
+	strokes[stroke] = thickness or 3
+	return stroke
 end
 
 function Theme.pad(x: number, y: number?): UIPadding
@@ -61116,8 +61172,9 @@ function Theme.portrait(kind: string, variant: string?, size: number, props: Pro
 	return frame
 end
 
--- Pantalla raíz: todo se diseña para 1280x720 y se escala al dispositivo.
-function Theme.screen(name: string, order: number): (ScreenGui, UIScale)
+-- Marco raíz del tamaño de la pantalla segura. Dentro, todo se diseña para 1280x720 y se escala solo;
+-- en teléfonos se agranda para que se lea y se pueda tocar. onFit(ancho, alto) recibe el espacio disponible.
+function Theme.canvas(name: string, order: number, onFit: ((number, number) -> ())?): Frame
 	local gui = new("ScreenGui", {
 		Name = name,
 		ResetOnSpawn = false,
@@ -61126,19 +61183,33 @@ function Theme.screen(name: string, order: number): (ScreenGui, UIScale)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
 	local scale = new("UIScale", {})
-	local function resize()
-		local camera = Workspace.CurrentCamera
-		if camera then
-			local size = camera.ViewportSize
-			scale.Scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.5, 1.7)
+	local frame = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui }, { scale })
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local function fit()
+		local size = gui.AbsoluteSize
+		if size.X < 10 or size.Y < 10 then
+			size = Vector2.new(1280, 684)
+		end
+		local value = math.min(size.X / 1280, size.Y / 684)
+		if size.Y < 500 then
+			value *= 1.35
+		end
+		value = math.clamp(value, 0.5, 1.6)
+		scale.Scale = value
+		frame.Size = UDim2.fromScale(1 / value, 1 / value)
+		if Theme.scale ~= value then
+			Theme.scale = value
+			for stroke, base in strokes do
+				stroke.Thickness = math.max(1, base * value)
+			end
+		end
+		if onFit then
+			onFit(size.X / value, size.Y / value)
 		end
 	end
-	resize()
-	if Workspace.CurrentCamera then
-		Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
-	end
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	return gui, scale
+	fit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	return frame
 end
 
 return Theme
