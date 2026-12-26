@@ -1,0 +1,51 @@
+--!strict
+-- Arranque del cliente.
+local StarterGui = game:GetService("StarterGui")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Net = require(Shared.Net)
+local Client = script.Parent
+local State = require(Client.State)
+local Fx = require(Client.Fx)
+local World = require(Client.World)
+local Hook = require(Client.Hook)
+local Flight = require(Client.Flight)
+local YardView = require(Client.YardView)
+local Guide = require(Client.Guide)
+local Hud = require(Client.ui.Hud)
+local Panels = require(Client.ui.Panels)
+local Popups = require(Client.ui.Popups)
+
+Net.on("profile", function(profile)
+	State.profile = profile
+	Fx.applySettings()
+	State.fire("profile", profile)
+end)
+Net.on("tick", function(jar: number, power: number, seconds: number)
+	local p = State.profile
+	if p then
+		p.jar, p.power, p.gifts.seconds = jar, power, seconds
+	end
+end)
+State.on("settings", Fx.applySettings)
+
+-- La mochila de Roblox no se usa y ocupa sitio en móvil.
+task.spawn(function()
+	for _ = 1, 10 do
+		if pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+		end) then
+			break
+		end
+		task.wait(0.5)
+	end
+end)
+
+World.start()
+Hud.start(Panels.open)
+Panels.start()
+Popups.start()
+Hook.start()
+Flight.start()
+YardView.start()
+Guide.start()
+Net.toServer("ready")

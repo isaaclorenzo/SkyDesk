@@ -1,0 +1,298 @@
+--!strict
+-- Lo que se ve siempre: previsión, dinero, fuerza, botones y el botón gigante de gancho.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local SocialService = game:GetService("SocialService")
+local UserInputService = game:GetService("UserInputService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Items = require(Shared.Items)
+local Storms = require(Shared.Storms)
+local Gear = require(Shared.Gear)
+local Quests = require(Shared.Quests)
+local Config = require(Shared.Config)
+local Format = require(Shared.Format)
+local Theme = require(script.Parent.Theme)
+local Client = script.Parent.Parent
+local State = require(Client.State)
+local World = require(Client.World)
+local Hook = require(Client.Hook)
+local Flight = require(Client.Flight)
+
+local Hud = {}
+local new, text = Theme.new, Theme.text
+
+-- Marco de tamaño completo que contrarresta la escala, para poder anclar a los bordes.
+local function canvas(name: string, order: number): (Frame, ScreenGui)
+	local gui, scale = Theme.screen(name, order)
+	local frame = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui })
+	scale.Parent = frame
+	local function fit()
+		frame.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
+	end
+	fit()
+	scale:GetPropertyChangedSignal("Scale"):Connect(fit)
+	return frame, gui
+end
+Hud.canvas = canvas
+
+function Hud.questReady(): number
+	local p = State.profile
+	local ready = 0
+	if not p then
+		return 0
+	end
+	if p.daily.day ~= Quests.day(os.time()) then
+		ready += 1
+	end
+	local gift = Quests.Gifts[p.gifts.claimed + 1]
+	if gift and p.gifts.seconds >= gift.at * 60 then
+		ready += 1
+	end
+	for i, quest in Quests.forDay(p.quests.day) do
+		if p.quests.progress[i] >= quest.goal and not p.quests.claimed[i] then
+			ready += 1
+		end
+	end
+	return ready
+end
+
+function Hud.start(openPanel: (string) -> ())
+	local root = canvas("Hud", 1)
+
+	---------------------------------------------------------------- Previsión
+	local forecast = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(430, 78),
+		BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, Parent = root,
+	}, { Theme.corner(18) })
+	local stormName = text("", 26, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 30), Parent = forecast })
+	local bar, setBar, barFill = Theme.bar(Theme.Blue, { Position = UDim2.new(0, 16, 0, 38), Size = UDim2.new(1, -32, 0, 10), Parent = forecast })
+	local nextLabel = text("", 17, { Position = UDim2.fromOffset(0, 51), Size = UDim2.new(1, 0, 0, 22), TextColor3 = Color3.fromHex("CFE0FF"), Parent = forecast }, 1.5)
+	bar.Name = "PhaseBar"
+
+	---------------------------------------------------------------- Recursos
+	local left = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.44, 0), Size = UDim2.fromOffset(230, 330), BackgroundTransparency = 1, Parent = root }, { Theme.list(4) })
+	local cash = text("$0", 40, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("7CFF8A"), LayoutOrder = 1, Parent = left }, 3.5)
+	local income = text("", 19, { TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = left })
+	local power = text("", 28, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromHex("FFD94D"), LayoutOrder = 3, Parent = left }, 3)
+	local grid = new("Frame", { Size = UDim2.fromOffset(230, 190), BackgroundTransparency = 1, LayoutOrder = 4, Parent = left }, {
+		new("UIGridLayout", { CellSize = UDim2.fromOffset(68, 68), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIPadding", { PaddingTop = UDim.new(0, 6) }),
+	})
+	local badges: { [string]: TextLabel } = {}
+	for i, info in {
+		{ "Gear", "🔫", "GEAR", Theme.Blue }, { "Yard", "🏡", "YARD", Theme.Green }, { "Album", "📖", "ALBUM", Theme.Purple },
+		{ "Rewards", "🎁", "GIFTS", Theme.Pink }, { "Rank", "⭐", "RANK", Theme.Orange }, { "Shop", "🛒", "SHOP", Theme.Yellow },
+	} do
+		local button = Theme.button("", info[4], { Name = info[1], LayoutOrder = i, Parent = grid }, function()
+			openPanel(info[1])
+		end)
+		text(info[2], 30, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 3), Parent = button }, 0)
+		text(info[3], 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -21), Parent = button }, 2)
+		local badge = text("!", 18, {
+			BackgroundTransparency = 0, BackgroundColor3 = Theme.Red, Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -14, 0, -8),
+			Visible = false, ZIndex = 5, Parent = button,
+		}, 1.5)
+		Theme.corner(12).Parent = badge
+		badges[info[1]] = badge
+	end
+
+	---------------------------------------------------------------- Invitar
+	Theme.button("👥 +10% CASH", Theme.Green, {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.fromOffset(160, 42), TextSize = 18, Parent = root,
+	}, function()
+		pcall(function()
+			SocialService:PromptGameInvite(Players.LocalPlayer)
+		end)
+	end)
+
+	---------------------------------------------------------------- Botón de gancho
+	local hook = new("TextButton", {
+		Name = "HookButton", AutoButtonColor = false, Text = "", BackgroundColor3 = Theme.Orange, AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -26, 1, -150), Size = UDim2.fromOffset(138, 138), Parent = root,
+	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), Theme.stroke(Theme.Ink, 5) })
+	local hookIcon = text("🪝", 54, { Size = UDim2.new(1, 0, 0, 66), Position = UDim2.fromOffset(0, 14), Parent = hook }, 0)
+	local hookText = text("HOOK", 26, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -52), Parent = hook }, 3)
+	local hookScale = new("UIScale", { Parent = hook })
+	local keyHint = text("", 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, 6), Parent = hook }, 1.5)
+	hook.InputBegan:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			hookScale.Scale = 0.9
+			Hook.press(nil)
+		end
+	end)
+	hook.InputEnded:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			hookScale.Scale = 1
+			Hook.release()
+		end
+	end)
+	local letGo = Theme.button("✖", Theme.Red, {
+		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -170, 1, -152), Size = UDim2.fromOffset(52, 52), Visible = false, Parent = root,
+	}, Hook.letGo)
+
+	---------------------------------------------------------------- Tirón
+	local tugFrame = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(470, 108),
+		BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, Visible = false, Parent = root,
+	}, { Theme.corner(20) })
+	local tugTitle = text("", 24, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 28), Parent = tugFrame })
+	local _, setProgress = Theme.bar(Theme.Green, { Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -36, 0, 22), Parent = tugFrame })
+	local heat, setHeat, heatFill = Theme.bar(Theme.Yellow, { Position = UDim2.new(0, 18, 0, 72), Size = UDim2.new(1, -36, 0, 22), Parent = tugFrame })
+	-- La zona PERFECTA está dibujada: es toda la explicación que hace falta.
+	new("Frame", { BackgroundColor3 = Color3.fromHex("FF9BE8"), BackgroundTransparency = 0.45, Position = UDim2.fromScale(0.7, 0), Size = UDim2.fromScale(0.3, 1), ZIndex = 3, Parent = heat }, { Theme.corner(10) })
+	text("PERFECT", 14, { Position = UDim2.fromScale(0.7, 0), Size = UDim2.fromScale(0.3, 1), ZIndex = 4, Parent = heat }, 1.5)
+	local prompt = text("", 40, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -214), Size = UDim2.fromOffset(700, 48), Visible = false, Parent = root }, 4)
+
+	---------------------------------------------------------------- Ficha del objetivo
+	local card = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(330, 74),
+		BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, Visible = false, Parent = root,
+	}, { Theme.corner(18) })
+	local cardName = text("", 25, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 30), Parent = card })
+	local cardInfo = text("", 18, { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 24), Parent = card }, 2)
+
+	---------------------------------------------------------------- THE BIG ONE
+	local big = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.fromOffset(520, 62), BackgroundColor3 = Color3.fromHex("7A1027"),
+		BackgroundTransparency = 0.1, Visible = false, Parent = root,
+	}, { Theme.corner(16), Theme.stroke(Theme.Red, 4) })
+	local bigText = text("", 22, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 28), Parent = big })
+	local _, setBig = Theme.bar(Theme.Yellow, { Position = UDim2.new(0, 14, 0, 36), Size = UDim2.new(1, -28, 0, 16), Parent = big })
+
+	---------------------------------------------------------------- Actualización
+	local shownCash, shownPower = 0, 0
+	State.on("profile", function(p)
+		badges.Gear.Visible = false
+		local nextGear, nextTrainer = Gear.Launchers[p.launcher + 1], Gear.Trainers[p.trainer + 1]
+		if (nextGear and p.cash >= nextGear.cost) or (nextTrainer and p.cash >= nextTrainer.cost) or (p.slots < Config.MaxSlots and p.cash >= Gear.slotCost(p.slots, Config.StartSlots)) then
+			badges.Gear.Visible = true
+		end
+		badges.Rank.Visible = p.launcher >= Gear.rankLauncher(p.rank) and p.cash >= p.rankCost
+		income.Text = "+" .. Format.cash(p.income) .. "/s"
+	end)
+	State.on("tugStart", function(tug)
+		local rec = tug.rec
+		tugFrame.Visible = true
+		letGo.Visible = true
+		Theme.pop(tugFrame, 0.8)
+		tugTitle.Text = if rec.boss then "THE BIG ONE" else Items.displayName(rec.k, rec.v, rec.s)
+		tugTitle.TextColor3 = World.rarityColor(rec.k)
+	end)
+	State.on("tugStop", function()
+		tugFrame.Visible = false
+		letGo.Visible = false
+	end)
+
+	local questClock = 0
+	RunService.PreRender:Connect(function(dt)
+		local storm, p = State.storm, State.profile
+		if not storm or not p then
+			return
+		end
+		-- Contadores que corren en vez de saltar
+		shownCash += (p.cash - shownCash) * math.min(1, dt * 9)
+		if math.abs(shownCash - p.cash) < 1 then
+			shownCash = p.cash
+		end
+		shownPower += (p.power - shownPower) * math.min(1, dt * 9)
+		cash.Text = Format.cash(shownCash)
+		power.Text = "💪 " .. Format.short(shownPower) .. " POWER"
+
+		local phase, remaining, t = World.phase()
+		local def = Storms.Types[storm.type]
+		if phase.ef > 0 then
+			stormName.Text = string.format("%s EF%d %s", def.icon, phase.ef, string.upper(def.name))
+		elseif phase.name == "Rain" then
+			stormName.Text = "🌧️ DEBRIS RAIN!"
+		else
+			stormName.Text = "⛅ STORM FORMING..."
+		end
+		setBar(t / Storms.CycleLength)
+		barFill.BackgroundColor3 = def.funnel
+		local first = Storms.Types[storm.upcoming[1]]
+		local upcoming = first.icon .. " " .. first.name .. " in " .. Format.time(Storms.CycleLength - t)
+		if phase.ef > 0 and phase.ef < 5 then
+			upcoming = string.format("EF%d in %s   •   Next: %s", phase.ef + 1, Format.time(remaining), first.icon)
+		end
+		nextLabel.Text = upcoming .. "   •   🌌 " .. Format.time(Storms.secondsToGalaxy(World.now()))
+
+		questClock += dt
+		if questClock > 1 then
+			questClock = 0
+			badges.Rewards.Visible = Hud.questReady() > 0
+		end
+
+		-- Botón y avisos según el momento
+		local tug, target = State.tug, State.target
+		local input = UserInputService.PreferredInput
+		keyHint.Text = if input == Enum.PreferredInput.KeyboardAndMouse then "CLICK / E" elseif input == Enum.PreferredInput.Gamepad then "R2" else ""
+		prompt.Visible = false
+		card.Visible = false
+		if State.flying then
+			local candidate = Flight.candidate
+			hookIcon.Text = "✋"
+			hookText.Text = "GRAB"
+			hook.BackgroundColor3 = if candidate then Theme.Green else Theme.Grey
+			if candidate then
+				prompt.Visible = true
+				prompt.Text = "GRAB " .. string.upper(Items.displayName(candidate.rec.k, candidate.rec.v, candidate.rec.s)) .. "!"
+				prompt.TextColor3 = Theme.White
+			end
+		elseif tug then
+			hookIcon.Text = "💪"
+			hookText.Text = "PULL"
+			local danger = tug.tension >= 0.7
+			hook.BackgroundColor3 = if danger and tug.pulling then Theme.Red else Theme.Green
+			setProgress(tug.progress)
+			setHeat(tug.tension)
+			heatFill.BackgroundColor3 = Theme.Yellow:Lerp(Theme.Red, tug.tension)
+			prompt.Visible = true
+			if tug.ratio < 0.3 and tug.pulling then
+				prompt.Text = if tug.boss then "GET MORE PLAYERS PULLING!" else "TOO HEAVY! LET GO!!"
+				prompt.TextColor3 = Theme.Red
+			elseif danger and tug.pulling then
+				prompt.Text = "RELEASE!"
+				prompt.TextColor3 = Color3.fromHex("FF9BE8")
+			elseif not tug.pulling then
+				prompt.Text = if tug.tension > 0.35 then "WAIT..." else "HOLD TO PULL!"
+				prompt.TextColor3 = Theme.White
+			elseif tug.gust == 2 then
+				prompt.Text = "💨 GUST!"
+				prompt.TextColor3 = Theme.Yellow
+			else
+				prompt.Visible = false
+			end
+			local shiver = if danger and tug.pulling then math.sin(os.clock() * 50) * 4 else 0
+			tugFrame.Position = UDim2.new(0.5, shiver, 1, -96)
+		else
+			hookIcon.Text = "🪝"
+			hookText.Text = "HOOK"
+			hook.BackgroundColor3 = if target then Theme.Orange else Theme.Grey
+			if target then
+				local rec = target.rec
+				local level = Hook.difficulty(rec.weight)
+				card.Visible = true
+				cardName.Text = if rec.boss then "⚠️ THE BIG ONE ⚠️" else Items.displayName(rec.k, rec.v, rec.s)
+				cardName.TextColor3 = World.rarityColor(rec.k)
+				if rec.boss then
+					cardInfo.Text = "Everyone pull together!"
+				else
+					local label = if level == "easy" then "🟢 EASY" elseif level == "good" then "🟡 GOOD FIGHT" elseif level == "hard" then "🟠 HARD" else "🔴 IT WILL PULL YOU IN!"
+					cardInfo.Text = string.format("%s   💪 %s", label, Format.short(rec.weight))
+				end
+			end
+		end
+
+		local bigInfo = State.bigOne
+		if bigInfo then
+			local entity = World.entities[bigInfo.id]
+			big.Visible = true
+			bigText.Text = string.format("⚠️ THE BIG ONE! EVERYONE HOOK IT! %s", Format.time(bigInfo.ends - World.now()))
+			setBig(if entity and entity.rec.tug then entity.rec.tug.progress else 0)
+		else
+			big.Visible = false
+		end
+	end)
+end
+
+return Hud

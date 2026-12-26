@@ -1,0 +1,32 @@
+{
+  "name": "Rob a Tornado",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$properties": { "StreamingEnabled": false, "Gravity": 196.2 }, "Map": { "$path": "assets/Map.rbxm" } },
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Items": { "$path": "assets/Items.rbxm" },
+      "Launchers": { "$path": "assets/Launchers.rbxm" },
+      "Remotes": {
+        "$className": "Folder",
+        "Reliable": { "$className": "RemoteEvent" },
+        "Fast": { "$className": "UnreliableRemoteEvent" }
+      }
+    },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": { "CameraMaxZoomDistance": 70, "CharacterWalkSpeed": 24 },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 13.4, "GeographicLatitude": 35, "Brightness": 2.6, "EnvironmentDiffuseScale": 0.6, "EnvironmentSpecularScale": 0.4,
+        "Ambient": [0.45, 0.48, 0.55], "OutdoorAmbient": [0.65, 0.71, 0.75], "GlobalShadows": true, "ShadowSoftness": 0.4
+      },
+      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.24, "Offset": 0.1, "Color": [0.66, 0.87, 0.97], "Decay": [0.66, 0.87, 0.97], "Glare": 0, "Haze": 0.8 } },
+      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.35, "Size": 20, "Threshold": 1.4 } },
+      "Color": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": 0.16, "Contrast": 0.06 } }
+    },
+    "SoundService": { "$properties": { "RespectFilteringEnabled": true } }
+  }
+}
