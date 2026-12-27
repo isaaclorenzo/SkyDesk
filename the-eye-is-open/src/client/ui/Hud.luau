@@ -453,16 +453,16 @@ function Hud.start(openPanel: (string) -> ())
 		badges.Rank.Visible = p.launcher >= Gear.rankLauncher(p.rank) and p.cash >= p.rankCost
 		income.Text = "+" .. Format.cash(p.income) .. "/s"
 		streak.Text = (if p.candles > 0 then string.rep("🕯️", p.candles) else "💨")
-			.. (
-				if p.streak > 0
-					then string.format(
-						"  %d NIGHT%s  +%d%%",
-						p.streak,
-						if p.streak == 1 then "" else "S",
-						math.floor((Horror.streakMult(p.streak) - 1) * 100 + 0.5)
-					)
-					else "  NO STREAK"
-			)
+			.. (if p.streak > 0
+				then string.format(
+					"  %d NIGHT%s  +%d%%",
+					p.streak,
+					if p.streak == 1 then "" else "S",
+					math.floor((Horror.streakMult(p.streak) - 1) * 100 + 0.5)
+				)
+				else "  NO STREAK")
+			.. "   ☠️ "
+			.. p.danger
 	end)
 	State.on("tugStart", function(tug)
 		local rec = tug.rec
@@ -477,6 +477,10 @@ function Hud.start(openPanel: (string) -> ())
 		letGo.Visible = false
 	end)
 
+	local blinkAt = -10
+	Net.on("blink", function()
+		blinkAt = os.clock()
+	end)
 	local questClock = 0
 	RunService.PreRender:Connect(function(dt)
 		local storm, p = State.storm, State.profile
@@ -526,8 +530,10 @@ function Hud.start(openPanel: (string) -> ())
 		if phase.ef == 0 and State.omen and phase.name ~= "Rain" then
 			upcoming = "Tonight: " .. State.omen.icon .. " " .. State.omen.name
 		end
-		if phase.ef > 0 and phase.ef < 5 then
-			upcoming = string.format("Survive until 6:00 AM   •   EF%d in %s", phase.ef + 1, Format.time(remaining))
+		if phase.ef == 5 then
+			upcoming = "Dawn in " .. Format.time(remaining)
+		elseif phase.ef > 0 then
+			upcoming = string.format("Storm grows in %s", Format.time(remaining))
 		end
 		local special = State.hour
 		if special and (phase.ef == 0 or World.now() >= special.ends) then
@@ -541,9 +547,21 @@ function Hud.start(openPanel: (string) -> ())
 				math.ceil(special.ends - World.now())
 			)
 		end
-		nextLabel.Text = upcoming
-			.. "   •   🌌 "
-			.. (if storm.type == "Galaxy" then "NOW!" else Format.time(Storms.secondsToGalaxy(World.now())))
+		-- De noche, lo que falta para que cuente; de día, cuánto queda para la noche del Vacío.
+		if phase.ef > 0 then
+			local quota = Horror.quota(p.danger)
+			nextLabel.Text = (
+				if p.nightPulls >= quota
+					then "✅ Stay alive until 6 AM"
+					else `🎣 Pull {p.nightPulls}/{quota} before 6 AM`
+			)
+				.. "   •   "
+				.. upcoming
+		elseif storm.type == "Galaxy" then
+			nextLabel.Text = upcoming
+		else
+			nextLabel.Text = upcoming .. "   •   🌌 Void in " .. Format.time(Storms.secondsToGalaxy(World.now()))
+		end
 
 		questClock += dt
 		if questClock > 1 then
@@ -583,12 +601,14 @@ function Hud.start(openPanel: (string) -> ())
 		alarmSub.Visible = watched
 		if watched then
 			if eye.state == "stirring" then
-				alarm.Text = "👁️ IT'S WAKING UP..."
+				local blink = os.clock() - blinkAt < Horror.Blink + 0.5
+				alarm.Text = if blink then "👁️ IT ONLY BLINKED!" else "👁️ IT'S WAKING UP..."
 				alarm.TextColor3 = Theme.Yellow
 				-- Si jugáis varios, se sabe quién ha sido.
 				local who = if #Players:GetPlayers() > 1 then Players:GetPlayerByUserId(eye.culprit) else nil
-				local blame = if not who
-					then ""
+				local blame = if blink
+					then "DON'T MOVE YET!   "
+					elseif not who then ""
 					elseif who == Players.LocalPlayer then "🔊 That was YOU!   "
 					else "🔊 " .. who.DisplayName .. " woke it up!   "
 				alarmSub.Text = blame

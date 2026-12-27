@@ -237267,7 +237267,7 @@ Almanac.Creatures = {
 	},
 	{
 		id = "Mimic",
-		name = "Walt's Toys",
+		name = "Walt's Mimics",
 		icon = "🎁",
 		by = "Drawn by Walt, age 6",
 		wrote = "Make moor toys. Spell there names nice.",
@@ -237329,8 +237329,8 @@ Almanac.Creatures = {
 		name = "Miss Noon",
 		icon = "🕛",
 		model = "Noon",
-		by = "Drawn by Rose, age 8",
-		wrote = "Our teacher. It's rude to walk away from her.",
+		by = "Drawn by Rose, age 8. After she was gone",
+		wrote = "there's no school up here so i drew one. it's rude to walk away",
 		rule = "ANSWER HER. DON'T WALK AWAY",
 		how = "She asks one question. Everything you need to know is on your screen or in this book.",
 		taken = "WRONG ANSWER",
@@ -237343,7 +237343,7 @@ Almanac.Creatures = {
 		by = "Drawn by Ada, age 10",
 		wrote = "Somewhere big enough for everyone it keeps.",
 		rule = "EVERYONE PULLS TOGETHER",
-		how = "It comes near 5 AM. One rope is not enough. If it gets away, it takes you all.",
+		how = "It comes after 4 AM, and everything else hides from it. If it gets away, it takes you all.",
 		taken = "THE HOLLOW TOOK YOU",
 		tip = "Get everyone on a rope at the same time",
 	},
@@ -237520,7 +237520,7 @@ Almanac.Pages = {
 	"Wind took the barn roof last night. Papa printed that storm in the almanac a week ago. He is never wrong.",
 	"Every forecast he prints comes true. I asked him how he knows. He said he doesn't. He writes it first.",
 	"Dark is the worst part. Eight houses, eight of us, and all the grown-ups out with the harvest.",
-	"Rose had a red crayon. So we opened tomorrow's page and drew somebody to watch over us.",
+	"Rose broke her red crayon in two and gave me half. We opened tomorrow's page and drew somebody to watch over us.",
 	"Eight children, one big eye. Under it we wrote: IF ANYTHING MOVES AT NIGHT, KEEP IT SAFE.",
 	"We slept so well. In the morning Rose's bed was empty, and her window was open.",
 	"Tom drew scarecrows to guard the field. He forgot to write down who to guard it from.",
@@ -237528,7 +237528,7 @@ Almanac.Pages = {
 	"Every drawing did just what we wrote. That's the awful thing. We were little. We wrote it badly.",
 	"Every night for sixty years I've watched it work. It isn't angry. It takes what moves because we asked it to.",
 	"You live in my old yard now. It couldn't keep you. Only somebody it couldn't keep can finish this book.",
-	"Every almanac ends on the last day of December. The last page is blank. Here is the red crayon.",
+	"Every almanac ends on the last day of December. The last page is blank. Here is my half of the crayon.",
 } :: { string }
 Almanac.Chapters = { "I. The Forecast", "II. The Drawing", "III. The Others", "IV. The Last Page" }
 -- Segunda vuelta: lo que Rose ha ido escribiendo en los márgenes, desde dentro.
@@ -237583,7 +237583,7 @@ Almanac.Endings = {
 			"You don't draw anything. You throw the rope as high as it goes.",
 			"Something small takes hold of the other end.",
 			"She weighs almost nothing. She is still eight years old.",
-			"She has a red crayon in her hand, and it is worn down to the paper.",
+			"She is holding half a red crayon, worn down to the paper. You have the other half.",
 			'"Is it morning?" says Rose.',
 		},
 	},
@@ -237621,7 +237621,13 @@ Almanac.Keepsakes = {
 		text = "Everything that chases you is 20% slower",
 	},
 	{ id = "Key", name = "Brass Key", icon = "🗝️", pages = 12, text = "You do night chores twice as fast" },
-	{ id = "Crayon", name = "Red Crayon", icon = "🖍️", pages = 24, text = "+20% cash while you carry it" },
+	{
+		id = "Crayon",
+		name = "Red Crayon",
+		icon = "🖍️",
+		pages = 24,
+		text = "Both halves. +20% cash while you carry it",
+	},
 } :: { Keepsake }
 
 -- Páginas leídas en total, contando ediciones.
@@ -237714,16 +237720,17 @@ Almanac.Phone = {
 ---------------------------------------------------------------- Las preguntas de Miss Noon
 export type Question = { text: string, answers: { string }, right: number }
 -- La respuesta correcta va siempre la primera; el servidor las baraja antes de enviarlas.
+-- Un quinto dato dice qué hay que haber conocido (criatura) o cuántas páginas haber leído.
 Almanac.Lessons = {
 	{ "The Eye opens. What do you do?", "I stand still", "I run home", "I wave" },
 	{ "How many scarecrows are on this farm?", "Three", "Four", "There is one behind me" },
-	{ "The goat calls your name. What do you do?", "I let go of the rope", "I answer it", "I pull harder" },
-	{ "What do you do with a doll you find at night?", "Give it to the well", "Take it home", "Name it" },
-	{ "Which light is safe?", "The one in my yard", "The one that moves", "The one with a gift" },
-	{ "What color was the crayon?", "Red", "Blue", "I don't remember" },
-	{ "How do you treat a shy dog?", "I don't stare", "I stare", "I run at it" },
+	{ "The goat calls your name. What do you do?", "I let go of the rope", "I answer it", "I pull harder", "Goat" },
+	{ "What do you do with a doll you find at night?", "Give it to the well", "Take it home", "Name it", "Doll" },
+	{ "Which light is safe?", "The one in my yard", "The one that moves", "The one with a gift", "Lantern" },
+	{ "What color was the crayon?", "Red", "Blue", "I don't remember", 4 },
+	{ "How do you treat a shy dog?", "I don't stare", "I stare", "I run at it", "Dog" },
 	{ "It is dark in your yard. Is it safe?", "No", "Yes", "Only on Sundays" },
-} :: { { string } }
+} :: { { any } }
 
 ---------------------------------------------------------------- Números de las criaturas
 Almanac.Goat = { Every = 27, Warn = 1.3, Listen = 3.4, Patience = 0.45, Speed = 33, Chase = 5.5, Reach = 6.5 }
@@ -238319,15 +238326,41 @@ Horror.Candles = 2 -- velas (vidas) por noche
 Horror.StreakBonus = 0.1 -- cada noche seguida da +10% de dinero
 Horror.MaxStreak = 10
 
+---------------------------------------------------------------- Peligro
+-- Cada noche que sobrevives, la siguiente es más difícil. Si te apagan las velas no baja: la misma noche te espera.
+Horror.GuestFrom = 4 -- desde este peligro sale un segundo dibujo de madrugada
+Horror.BlinkFrom = 3 -- y desde este, el Ojo a veces solo parpadea
+
+-- Todo sube con este número, de 0 a 1. Nunca deja de crecer, pero cada vez menos: siempre peor, nunca imposible.
+function Horror.heat(danger: number): number
+	return 1 - math.exp(-(danger - 1) / 9)
+end
+
+-- Cuántas cosas hay que arrancar para que la noche cuente. Esconderse no es sobrevivir.
+function Horror.quota(danger: number): number
+	return math.min(8, 1 + danger // 2)
+end
+
+-- A más peligro, mejor paga.
+function Horror.dangerPay(danger: number): number
+	return math.min(3, 1 + 0.1 * (danger - 1))
+end
+
 ---------------------------------------------------------------- El Ojo
-Horror.Stir = 2.6 -- aviso: "se está despertando"
+function Horror.stir(heat: number): number -- aviso: "se está despertando"
+	return 2.6 - 1.1 * heat
+end
+Horror.Blink = 1.2 -- cuánto dura un parpadeo
+function Horror.blinkChance(danger: number): number
+	return if danger < Horror.BlinkFrom then 0 else 0.65 * Horror.heat(danger)
+end
 Horror.Grace = 0.7 -- margen para frenar (y para el retardo de la red)
 Horror.Exposure = 0.3 -- segundos seguidos moviéndote antes de que te lleve
 Horror.StillSpeed = 3.5 -- por debajo de esto cuenta como quieto (studs/s)
 Horror.Rest = 5 -- tras cerrarse, el ruido no cuenta durante este rato
 
-function Horror.openTime(ef: number): number
-	return 3.2 + ef * 0.35
+function Horror.openTime(ef: number, heat: number): number
+	return 3.2 + ef * 0.35 + heat * 2.2
 end
 
 -- Ruido por segundo que hace UN jugador tirando. Cuanta más gente, menos pesa cada uno,
@@ -238337,6 +238370,9 @@ function Horror.pullNoise(tension: number, players: number): number
 end
 
 -- El Ojo nunca duerme del todo: aunque nadie haga ruido, al rato se inquieta.
+function Horror.noiseMult(heat: number): number
+	return 1 + 1.3 * heat
+end
 function Horror.baseNoise(ef: number, quietFor: number): number
 	return 0.0045 * ef * (if quietFor > 45 then 4 else 1)
 end
@@ -238345,12 +238381,15 @@ end
 Horror.CrowReach = 5.5
 Horror.CrowSight = 150
 Horror.CrowPosts = 3
-function Horror.crows(ef: number, players: number): number
+function Horror.crows(ef: number, players: number, heat: number): number
 	local n = if ef >= 5 then 3 elseif ef >= 4 then 2 elseif ef >= 2 then 1 else 0
+	if heat > 0.3 and ef >= 2 then
+		n = math.min(Horror.CrowPosts, n + 1)
+	end
 	return math.min(n, players + 1)
 end
-function Horror.crowSpeed(ef: number): number
-	return 8 + ef * 1.2 -- mucho más lento que tú: solo te alcanza si te olvidas de él
+function Horror.crowSpeed(ef: number, heat: number): number
+	return (8 + ef * 1.2) * (1 + 0.35 * heat) -- mucho más lento que tú: solo te alcanza si te olvidas de él
 end
 
 -- ¿Se ve ese punto desde esa cámara? Un cono generoso: ante la duda, lo estás mirando.
@@ -238361,8 +238400,8 @@ function Horror.sees(eye: Vector3, look: Vector3, point: Vector3): boolean
 end
 
 ---------------------------------------------------------------- Impostores
-function Horror.mimicChance(ef: number): number
-	return if ef < 2 then 0 else 0.08 + ef * 0.012
+function Horror.mimicChance(ef: number, heat: number): number
+	return if ef < 2 then 0 else 0.08 + ef * 0.012 + 0.1 * heat
 end
 Horror.DarkTime = 20 -- segundos sin luz en tu parcela si metes uno en casa
 
@@ -239165,7 +239204,7 @@ Nights.Hours = {
 		id = "Nightmare",
 		icon = "👁️",
 		title = "THE EYE IS DREAMING",
-		rule = "It will open twice. Don't move when it does",
+		rule = "It opens twice, noise or no noise. Don't move",
 	},
 	{
 		id = "RollCall",
@@ -239189,7 +239228,7 @@ Nights.Hours = {
 		id = "Toys",
 		icon = "🎁",
 		title = "WALT LEFT HIS TOYS OUT",
-		rule = "Six golden toys. Three are fake. Read the names",
+		rule = "Six golden toys. Three are mimics. Read the names",
 	},
 } :: { Hour }
 Nights.HourById = {} :: { [string]: Hour }
@@ -240334,6 +240373,10 @@ local Creatures = {}
 local actors: { Actor } = {}
 Creatures.actors = actors
 local dice = Random.new()
+-- Cuanto peor es la noche, menos descansan entre visita y visita.
+local function rest(seconds: number): number
+	return seconds * (1 - 0.45 * Storm.heat)
+end
 local FLAT = Vector3.new(1, 0, 1)
 local folder: Folder
 
@@ -240459,7 +240502,12 @@ brains.Goat = {
 		state(actor, "walk", 14)
 	end,
 	step = function(actor: Actor, now: number, dt: number)
-		if actor.state == "walk" then
+		if actor.state == "home" then
+			walk(actor, actor.position.Magnitude > 1 and actor.position.Unit * 145 or ring(145), 20, dt)
+			if now >= actor.ends then
+				state(actor, "walk", rest(12))
+			end
+		elseif actor.state == "walk" then
 			if walk(actor, actor.extra.goal, 9, dt) < 3 or now >= (actor.extra.stroll or 0) then
 				-- Ronda a la gente, a distancia: tiene que poder llegar si alguien contesta.
 				actor.extra.stroll = now + 7
@@ -240516,12 +240564,12 @@ brains.Goat = {
 					end
 				end
 				aim(actor, nil)
-				state(actor, "walk", G.Every)
+				state(actor, "walk", rest(G.Every))
 			end
 		elseif not chase(actor, now, dt, actor.extra.speed or G.Speed, G.Reach) then
 			aim(actor, nil)
 			actor.extra.goal = ring(130)
-			state(actor, "walk", G.Every)
+			state(actor, "walk", rest(G.Every))
 		end
 	end,
 }
@@ -240584,10 +240632,10 @@ brains.Lantern = {
 					extra.item = nil
 					Carry.give(session, item)
 					Storm.celebrate(session, item)
-					session.nightPulls += 1
+					Night.pulled(session)
 					session.flightImmune = math.max(session.flightImmune, now + 3)
 					Net.to(session.player, "praise", "THANK YOU, ETTA", 0)
-					state(actor, "gone", L.Move)
+					state(actor, "gone", rest(L.Move))
 					return
 				end
 			end
@@ -240762,13 +240810,13 @@ brains.Doll = {
 		put(actor, root.Position)
 		if holder.flight then
 			-- El tornado se la ha llevado con él: ya ha pagado.
-			drop(actor, P.Rest)
+			drop(actor, rest(P.Rest))
 			return
 		end
 		if ((root.Position - Layout.Well) * FLAT).Magnitude < P.Well then
 			praise(holder, 1.5, "SHE LIKES THE WELL")
 			Net.all("announce", "🪣 " .. holder.player.DisplayName .. " gave the doll to the well", "good")
-			drop(actor, P.Rest)
+			drop(actor, rest(P.Rest))
 			return
 		end
 		if now - actor.extra.passedAt > 1 then
@@ -240788,7 +240836,7 @@ brains.Doll = {
 			end
 		end
 		if now >= actor.ends then
-			drop(actor, P.Rest)
+			drop(actor, rest(P.Rest))
 			take(actor, holder)
 		end
 	end,
@@ -240816,7 +240864,19 @@ local function lesson(session: Sessions.Session): Almanac.Question
 		local left = session.candles
 		answers = { tostring(left), tostring(left + 1), tostring(if left > 0 then left - 1 else 5) }
 	else
-		local row = Almanac.Lessons[dice:NextInteger(1, #Almanac.Lessons)]
+		-- Solo pregunta lo que ya has podido aprender: criaturas que conoces y páginas que has leído.
+		local fair = {}
+		for _, row in Almanac.Lessons do
+			local needs: any = row[5]
+			if
+				needs == nil
+				or (type(needs) == "number" and Almanac.read(session.data.story) >= needs)
+				or session.data.met[needs]
+			then
+				table.insert(fair, row)
+			end
+		end
+		local row = fair[dice:NextInteger(1, #fair)]
 		text = row[1]
 		answers = { row[2], row[3], row[4] }
 	end
@@ -240843,7 +240903,7 @@ local function dismiss(actor: Actor, correct: boolean)
 	actor.last = pupil
 	actor.extra.question = nil
 	aim(actor, nil)
-	state(actor, "gone", N.Every)
+	state(actor, "gone", rest(N.Every))
 end
 brains.Noon = {
 	start = function(actor: Actor)
@@ -240885,7 +240945,7 @@ brains.Noon = {
 				Net.to(pupil.player, "question", nil)
 			end
 			aim(actor, nil)
-			state(actor, "gone", N.Every)
+			state(actor, "gone", rest(N.Every))
 		elseif now >= actor.ends or gap(actor, root) > N.Leave then
 			dismiss(actor, false)
 		end
@@ -240893,8 +240953,16 @@ brains.Noon = {
 }
 
 ---------------------------------------------------------------- Entrada y salida
-function Creatures.summon(ids: { string })
-	Creatures.clear()
+function Creatures.has(id: string): boolean
+	for _, actor in actors do
+		if actor.id == id then
+			return true
+		end
+	end
+	return false
+end
+
+function Creatures.add(ids: { string })
 	for _, id in ids do
 		local part = Instance.new("Part")
 		part.Name = id
@@ -240919,6 +240987,11 @@ function Creatures.summon(ids: { string })
 		part.Parent = folder
 		table.insert(actors, actor)
 	end
+end
+
+function Creatures.summon(ids: { string })
+	Creatures.clear()
+	Creatures.add(ids)
 end
 
 function Creatures.clear()
@@ -240952,16 +241025,30 @@ function Creatures.banish(seconds: number)
 			table.clear(actor.heat)
 			actor.extra.goal = ring(145)
 			put(actor, ring(145), Vector3.zero)
-			state(actor, if actor.id == "Dog" then "home" else "walk", seconds)
+			state(actor, "home", seconds)
 		end
 	end
 end
 
+local hushed = false
 function Creatures.step(dt: number)
 	if Storm.ef == 0 then
 		return
 	end
 	local now = Storm.now()
+	-- De The Hollow se esconden hasta los otros dibujos. Al irse, tardan seis segundos en volver a salir.
+	local big = Storm.bigOne ~= nil
+	if big and not hushed then
+		Creatures.banish(6)
+	end
+	hushed = big
+	if big then
+		for _, actor in actors do
+			actor.ends += dt
+			actor.part:SetAttribute("Ends", actor.ends)
+		end
+		return
+	end
 	for _, actor in actors do
 		if Eye.state ~= "asleep" and actor.state ~= "asking" then
 			-- El reloj de todas se para con el Ojo.
@@ -241080,6 +241167,7 @@ local function template(): Profile
 			best = 0,
 			nights = 0,
 			bestStreak = 0,
+			danger = 1, -- lo difícil que será su próxima noche
 			wakes = 0,
 			fooled = 0,
 			spotted = 0,
@@ -241298,6 +241386,9 @@ Eye.noise = 0
 Eye.ends = 0 -- cuándo termina el estado actual
 local closedAt = 0
 local openedAt = 0
+local deafUntil = 0 -- el molino, o el viento que se para
+local blinked = false
+local dice = Random.new()
 local blame: { [Player]: number } = {}
 
 local function change(state: string, seconds: number, culprit: Player?)
@@ -241312,7 +241403,7 @@ end
 
 -- Ruido puntual: una cuerda rota suena; una suelta perfecta, al revés, es puro sigilo.
 function Eye.add(player: Player, amount: number)
-	if Eye.state ~= "asleep" or Storm.ef == 0 or Storm.now() < closedAt + Horror.Rest then
+	if Eye.state ~= "asleep" or Storm.ef == 0 or Storm.now() < math.max(deafUntil, closedAt + Horror.Rest) then
 		return
 	end
 	Eye.noise = math.clamp(Eye.noise + amount, 0, 1)
@@ -241330,7 +241421,7 @@ function Eye.isPulling(session: Sessions.Session): (boolean, number)
 end
 
 local function listen(now: number, dt: number)
-	if now < closedAt + Horror.Rest then
+	if now < math.max(deafUntil, closedAt + Horror.Rest) then
 		return
 	end
 	local players = Sessions.countPlayers()
@@ -241346,8 +241437,9 @@ local function listen(now: number, dt: number)
 			blame[player] = (blame[player] or 0) + mine * dt
 		end
 	end
-	Eye.noise = math.min(1, Eye.noise + rise * dt * (Storm.mood.noise or 1))
+	Eye.noise = math.min(1, Eye.noise + rise * dt * (Storm.mood.noise or 1) * Horror.noiseMult(Storm.heat))
 	if Eye.noise >= 1 then
+		blinked = false
 		local culprit: Player?, most = nil, 0
 		for player, amount in blame do
 			if amount > most and player.Parent then
@@ -241360,7 +241452,7 @@ local function listen(now: number, dt: number)
 				Sessions.stat(session, "wakes", 1)
 			end
 		end
-		change("stirring", Horror.Stir, culprit)
+		change("stirring", Horror.stir(Storm.heat), culprit)
 		Story.meetAll("Eye")
 	end
 end
@@ -241424,20 +241516,23 @@ local function close(reward: boolean)
 	change("asleep", 0)
 end
 
--- Durante unos segundos no oye nada (el molino la adormece).
+-- Durante unos segundos no oye nada (el molino la adormece). Si ya estaba despierta, vale para cuando se duerma.
 function Eye.lull(seconds: number)
+	deafUntil = math.max(deafUntil, Storm.now() + seconds)
 	if Eye.state == "asleep" then
 		Eye.noise = 0
-		closedAt = math.max(closedAt, Storm.now() + seconds - Horror.Rest)
 	end
 end
 
--- Una pesadilla: se despierta sin que nadie haya hecho ruido.
-function Eye.dream()
+-- Una pesadilla: se despierta sin que nadie haya hecho ruido. Devuelve false si ya estaba despierta.
+function Eye.dream(): boolean
 	if Eye.state == "asleep" and Storm.ef > 0 then
-		change("stirring", Horror.Stir)
+		blinked = false
+		change("stirring", Horror.stir(Storm.heat))
 		Story.meetAll("Eye")
+		return true
 	end
+	return false
 end
 
 local sendClock = 0
@@ -241447,7 +241542,7 @@ function Eye.step(dt: number)
 		if Eye.state ~= "asleep" or Eye.noise > 0 then
 			close(false)
 		end
-		closedAt = now
+		closedAt, deafUntil = now, 0
 		return
 	end
 	if Eye.state == "asleep" then
@@ -241460,12 +241555,19 @@ function Eye.step(dt: number)
 				session.eyeAt = nil
 				session.inSight = true
 			end
-			change("open", Horror.openTime(Storm.ef))
+			change("open", Horror.openTime(Storm.ef, Storm.heat))
 		end
 	else
 		watch(now, dt)
 		if now >= Eye.ends then
-			close(true)
+			-- En las noches malas, a veces no se ha dormido: solo ha parpadeado.
+			if not blinked and dice:NextNumber() < Horror.blinkChance(Storm.danger) then
+				blinked = true
+				change("stirring", Horror.Blink)
+				Net.all("blink")
+			else
+				close(true)
+			end
 		end
 	end
 	sendClock += dt
@@ -241504,6 +241606,8 @@ local GRAB_COOLDOWN = 45
 Flights.onBegin = function(_session: Sessions.Session) end
 -- Lo rellena el arranque: gastar una vela.
 Flights.onTaken = function(_session: Sessions.Session, _reason: string) end
+-- Algo cogido al vuelo también cuenta para la noche.
+Flights.onGrab = function(_session: Sessions.Session) end
 
 function Flights.begin(session: Sessions.Session, reason: string)
 	local root = Sessions.root(session)
@@ -241602,6 +241706,7 @@ function Flights.start()
 		session.grabReady = now + GRAB_COOLDOWN
 		Storm.remove(item, "caught", player.UserId)
 		Carry.give(session, item)
+		Flights.onGrab(session)
 		Sessions.quest(session, "grab", 1)
 		Storm.celebrate(session, item)
 		Net.all("announce", "🤯 " .. player.DisplayName .. " stole something MID-AIR!", "info")
@@ -241716,9 +241821,8 @@ function Hours.step()
 	local active = Hours.active
 	if active then
 		-- Los cinco segundos de antes son para leer el aviso.
-		if active.hour.id == "Nightmare" and active.dreams[1] and now >= active.dreams[1] then
+		if active.hour.id == "Nightmare" and active.dreams[1] and now >= active.dreams[1] and Eye.dream() then
 			table.remove(active.dreams, 1)
-			Eye.dream()
 		end
 		if now >= active.ends or Storm.ef == 0 then
 			Hours.active = nil
@@ -241852,8 +241956,8 @@ local function onCharacter(session: Sessions.Session, character: Model)
 		else Layout.yardCFrame(session.yard) * CFrame.new(Layout.SpawnOffset + Vector3.new(0, 4, 0))
 	character:PivotTo(spawn)
 	session.flight = nil
-	-- La primera vez, tiempo de sobra para leer las cuatro láminas del principio.
-	session.flightImmune = Storm.now() + (if session.data.flags.intro then 6 else 26)
+	-- La primera vez, tiempo de sobra para leer las cinco láminas del principio.
+	session.flightImmune = Storm.now() + (if session.data.flags.intro then 6 else 32)
 	Carry.respawned(session)
 	LauncherVisual.apply(session)
 	Story.dress(session)
@@ -241955,6 +242059,7 @@ Mimics.start()
 Story.start()
 Creatures.start()
 Flights.onTaken = Night.taken
+Flights.onGrab = Night.pulled
 Storm.onBigOne = function()
 	Story.meetAll("Hollow")
 end
@@ -242187,14 +242292,43 @@ end
 
 local function reset(session: Sessions.Session)
 	session.candles = Night.maxCandles(session)
+	session.danger = session.data.stats.danger
 	session.nightPulls = 0
 	session.dirty = true
+end
+
+-- Lo que comparten todos (el Ojo, los espantapájaros, los dibujos) va con el peligro medio de los presentes.
+function Night.measure()
+	local total, count = 0, 0
+	for _, session in Sessions.all do
+		total += session.danger
+		count += 1
+	end
+	Storm.danger = if count > 0 then total / count else 1
+	Storm.heat = Horror.heat(Storm.danger)
+end
+
+-- Algo arrancado: cuenta para la cuota de esta noche.
+function Night.pulled(session: Sessions.Session)
+	session.nightPulls += 1
+	session.dirty = true
+	local quota = Horror.quota(session.danger)
+	if session.nightPulls == quota and quota > 1 and Storm.ef > 0 and session.counts then
+		Sessions.toast(session, "🎣 That's enough for tonight to count. Now stay alive until 6 AM!", "good")
+	end
 end
 
 -- Quien llega con la noche ya avanzada juega, pero esa noche no cuenta para la racha (ni a favor ni en contra).
 function Night.join(session: Sessions.Session)
 	reset(session)
 	session.counts = Storm.ef <= 2
+	local others = 0
+	for _, other in Sessions.all do
+		others += if other ~= session then 1 else 0
+	end
+	if others == 0 then
+		Night.measure()
+	end
 end
 
 -- Alguien ha sido arrastrado al tornado, por lo que sea.
@@ -242227,24 +242361,28 @@ local function dawn()
 		if session.counts then
 			data.stats.seen += 1
 		end
-		if session.candles <= 0 then
-			info.result = "taken"
-		elseif not session.counts then
+		local quota = Horror.quota(session.danger)
+		if not session.counts then
 			info.result = "late"
-		elseif session.nightPulls == 0 then
-			info.result = "hid"
+		elseif session.candles <= 0 then
+			info.result = "taken"
+		elseif session.nightPulls < quota then
+			info.result, info.pulls, info.quota = "hid", session.nightPulls, quota
 		else
+			data.stats.danger = session.danger + 1
 			data.streak += 1
 			data.stats.nights += 1
 			data.stats.bestStreak = math.max(data.stats.bestStreak, data.streak)
 			local cash = math.floor(
 				Sessions.minutes(session, 1.5 + 0.25 * math.min(Horror.MaxStreak, data.streak), 80)
 					* (Storm.mood.pay or 1)
+					* Horror.dangerPay(session.danger)
 			)
 			Sessions.addCash(session, cash, "NightSurvived")
 			Sessions.quest(session, "night", 1)
 			info.result, info.streak, info.nights, info.cash = "survived", data.streak, data.stats.nights, cash
 		end
+		info.danger = data.stats.danger
 		session.dirty = true
 		Net.to(session.player, "dawn", info)
 	end
@@ -242256,6 +242394,7 @@ function Night.phase(name: string)
 			reset(session)
 			session.counts = true
 		end
+		Night.measure()
 	elseif name == "Rain" then
 		dawn()
 	end
@@ -242273,6 +242412,7 @@ return Night
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
 local Config = require(Shared.Config)
+local Horror = require(Shared.Horror)
 local Net = require(Shared.Net)
 local Nights = require(Shared.Nights)
 local Sessions = require(script.Parent.Sessions)
@@ -242314,8 +242454,40 @@ end
 
 local nextCut = 0
 local cut = 0
+-- El invitado: en las noches difíciles, de madrugada sale un segundo dibujo (siempre uno que ya conocéis).
+-- El perro no: los espantapájaros le tienen miedo y no saldrían.
+local GUESTS = { "Goat", "Lantern", "Doll", "Noon" }
+local invited = false
+local function guest()
+	if invited or Storm.danger < Horror.GuestFrom or Storm.bigOne then
+		return
+	end
+	if Storm.ef < (if Storm.danger >= Horror.GuestFrom * 2 then 2 else 4) then
+		return
+	end
+	invited = true
+	local met, most = {} :: { [string]: boolean }, -1
+	for _, session in Sessions.all do
+		if session.data.stats.seen > most then
+			most, met = session.data.stats.seen, session.data.met
+		end
+	end
+	local pool = {}
+	for _, id in GUESTS do
+		if met[id] and not Creatures.has(id) then
+			table.insert(pool, id)
+		end
+	end
+	if #pool > 0 then
+		local id = pool[dice:NextInteger(1, #pool)]
+		Creatures.add({ id })
+		Net.all("guest", id)
+	end
+end
+
 -- El apagón: cada rato se quedan a oscuras tres parcelas seguidas, y la oscuridad va dando la vuelta a la granja.
 function Omens.step()
+	guest()
 	if not Storm.mood.blackout or Storm.ef < 1 or Storm.now() < nextCut then
 		return
 	end
@@ -242344,6 +242516,7 @@ local function apply()
 	Storm.haul = Nights.HaulById[plan.haul]
 	Hours.tonight = plan.hour
 	nextCut = Storm.now() + 25
+	invited = false
 	Creatures.summon(omen.creatures)
 	for _, session in Sessions.all do
 		remember(session)
@@ -242782,7 +242955,7 @@ local function hunt(crow: Crow, now: number, dt: number)
 	if flat.Magnitude < 60 then
 		Story.meet(target, "Scarecrow")
 	end
-	local speed = Horror.crowSpeed(Storm.ef)
+	local speed = Horror.crowSpeed(Storm.ef, Storm.heat)
 		* (Storm.mood.crowSpeed or 1)
 		* (if Sessions.carries(target, "Feather") then 0.8 else 1)
 	local goal = crow.position + flat.Unit * math.min(flat.Magnitude, speed * dt)
@@ -242797,7 +242970,18 @@ function Scarecrows.step(dt: number)
 	local awake = if Storm.ef == 0 or mood.crows == "none"
 		then 0
 		elseif mood.crows == "all" then Horror.CrowPosts
-		else Horror.crows(Storm.ef, Sessions.countPlayers())
+		else Horror.crows(Storm.ef, Sessions.countPlayers(), Storm.heat)
+	if Storm.bigOne then
+		-- Todo lo que anda se esconde de The Hollow: en ese momento solo hay una regla, tirar juntos.
+		for _, crow in crows do
+			if crow.position ~= crow.post.Position then
+				goHome(crow, 0)
+				crow.model:SetAttribute("Target", 0)
+			end
+			crow.restUntil = now + 6
+		end
+		return
+	end
 	for i, crow in crows do
 		if i > awake then
 			if crow.position ~= crow.post.Position then
@@ -242908,6 +243092,7 @@ export type Session = {
 	eyeAt: Vector3?,
 	exposure: number,
 	inSight: boolean,
+	danger: number, -- lo difícil que es esta noche para él
 	nightKnown: number, -- último ciclo apuntado en su cuaderno de noches
 	pageTonight: boolean, -- ya ha recogido la página de esta noche
 }
@@ -242945,6 +243130,7 @@ function Sessions.create(player: Player, data: Data.Profile, yard: number): Sess
 		eyeAt = nil,
 		exposure = 0,
 		inSight = false,
+		danger = data.stats.danger,
 		nightKnown = -1,
 		pageTonight = false,
 	}
@@ -243056,7 +243242,7 @@ function Sessions.quest(session: Session, id: string, amount: number)
 			quests.progress[i] = math.min(quest.goal, quests.progress[i] + amount)
 			session.dirty = true
 			if quests.progress[i] >= quest.goal then
-				Sessions.toast(session, "Quest complete! Claim it in REWARDS", "good")
+				Sessions.toast(session, "Quest complete! Claim it in GIFTS", "good")
 			end
 		end
 	end
@@ -243131,6 +243317,8 @@ function Sessions.push(session: Session)
 		carryCap = if session.passes.BigBackpack then 2 else 1,
 		streak = d.streak,
 		candles = session.candles,
+		danger = session.danger,
+		nightPulls = session.nightPulls,
 		story = d.story,
 		met = d.met,
 		pageTonight = session.pageTonight,
@@ -243341,6 +243529,8 @@ Storm.onBigOne = function() end
 Storm.mood = {} :: Almanac.Mood
 Storm.haul = nil :: Nights.Haul? -- de qué va lleno esta noche
 Storm.thunderUntil = 0
+Storm.danger = 1 -- la media de los presentes; la pone Night al anochecer
+Storm.heat = 0
 Storm.goldUntil = 0 -- el pozo ha pagado: hasta entonces sale mucho dorado
 
 -- Cuántos objetos hay de cada altura según la intensidad.
@@ -243519,7 +243709,7 @@ local function populate()
 			local def = Storm.rollKind(band)
 			local size, variant = Storm.rollSize(), Storm.rollVariant()
 			local mimic: number? = nil
-			if rng:NextNumber() < Horror.mimicChance(Storm.ef) then
+			if rng:NextNumber() < Horror.mimicChance(Storm.ef, Storm.heat) then
 				mimic = rng:NextInteger(1, 9999)
 				-- El cebo: a menudo parece demasiado bueno.
 				if not variant and rng:NextNumber() < 0.25 then
@@ -243728,7 +243918,7 @@ local function bigOne(now: number, t: number)
 			s = 1,
 			band = 3,
 			h = 58,
-			weight = math.max(10, total * 0.5),
+			weight = math.max(10, total * (0.5 + 0.12 * Storm.heat)),
 			boss = true,
 			rescue = nil,
 		})
@@ -244144,6 +244334,7 @@ local Carry = require(script.Parent.Carry)
 local Storm = require(script.Parent.Storm)
 local Flights = require(script.Parent.Flights)
 local Eye = require(script.Parent.Eye)
+local Night = require(script.Parent.Night)
 
 export type ActiveTug = {
 	item: Storm.StormItem,
@@ -244199,6 +244390,7 @@ local function reward(tug: ActiveTug)
 				) * 0.6
 			)
 			Sessions.stat(session, "assists", 1)
+			Night.pulled(session) -- ayudar también es tirar
 			Sessions.quest(session, "assist", 1)
 			Sessions.toast(session, "Team pull! +" .. Format.cash(cash), "cash")
 		end
@@ -244219,7 +244411,7 @@ local function success(tug: ActiveTug)
 	local gain = Economy.powerGain(item.weight, data.power, data.rank)
 	Sessions.addPower(session, gain)
 	Sessions.stat(session, "pulls", 1)
-	session.nightPulls += 1
+	Night.pulled(session)
 	Sessions.quest(session, "pull", 1)
 	Net.to(owner, "power", gain)
 	if item.rescue then
@@ -244248,7 +244440,7 @@ local function bigOneDown(tug: ActiveTug)
 			local cash = Sessions.minutes(session, 6, 400)
 			Sessions.addCash(session, cash, "BigOne")
 			Sessions.addPower(session, session.data.power * 0.06 + 1)
-			session.nightPulls += 1
+			Night.pulled(session)
 			Sessions.stat(session, "bigones", 1)
 			Sessions.quest(session, "bigone", 1)
 			Net.to(player, "bigoneReward", cash)
@@ -244278,6 +244470,12 @@ local function hook(player: Player, itemId: any)
 	end
 	local root = Sessions.root(session)
 	if not root then
+		return
+	end
+	-- La luz protege, pero desde ella no se roba: para llevarte algo hay que salir al campo.
+	-- (Menos lo tuyo, cuando el tornado viene a quitártelo.)
+	if not item.boss and not item.rescue and Night.safe(root.Position) then
+		Net.to(player, "miss", "You can't pull from the light. Step out into the field!")
 		return
 	end
 	local data = session.data
@@ -244393,6 +244591,9 @@ function Tugs.step(dt: number)
 					+ 60
 				if ((root.Position - Storm.center()) * Vector3.new(1, 0, 1)).Magnitude > reach then
 					handle(tug, { kind = "snap", who = player })
+				elseif not tug.item.rescue and Night.safe(root.Position) then
+					Tugs.release(session)
+					Net.to(player, "miss", "Your rope won't hold in the light. Pull from the field!")
 				end
 			end
 		end
@@ -244468,16 +244669,12 @@ function Tugs.start()
 		local tug = item.tug :: ActiveTug?
 		Net.all("announce", "💀 THE HOLLOW IS STILL HUNGRY...", "bad")
 		if tug then
-			local players = {}
-			for player in tug.state.pullers do
-				table.insert(players, player)
-			end
 			finish(tug, "escaped")
-			for _, player in players do
-				local session = Sessions.get(player)
-				if session then
-					Flights.begin(session, "yank")
-				end
+		end
+		-- Se lleva a todos, tiraran o no: esconderse mientras los demás tiran no es un plan.
+		for _, session in Sessions.all do
+			if session.data.stats.seen >= 1 and session.data.stats.pulls >= Config.SafeCatches then
+				Flights.begin(session, "hollow")
 			end
 		end
 	end
@@ -245322,6 +245519,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local StormMath = require(Shared.StormMath)
 local Layout = require(Shared.Layout)
+local Almanac = require(Shared.Almanac)
 local Net = require(Shared.Net)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
@@ -245411,6 +245609,10 @@ function Flight.start()
 						if reason == "eye"
 							then "👁️ It saw "
 							elseif reason == "scarecrow" then "🌾 The scarecrow got "
+							elseif Almanac.Alias[reason] then Almanac.ById[Almanac.Alias[reason]].icon
+								.. " "
+								.. Almanac.ById[Almanac.Alias[reason]].name
+								.. " took "
 							else "🌪️ The storm took "
 					) .. who.DisplayName
 				)
@@ -247279,7 +247481,7 @@ function Scares.start()
 	State.on("flight", function(reason: string)
 		if reason == "scarecrow" then
 			Scares.scarecrow()
-		elseif Almanac.Alias[reason] and reason ~= "eye" then
+		elseif Almanac.Alias[reason] and Almanac.ById[Almanac.Alias[reason]].model then
 			Scares.drawing(Almanac.Alias[reason])
 		end
 	end)
@@ -248890,8 +249092,8 @@ local function title()
 	})
 	local top = text(
 		string.format(
-			"NIGHT %d   •   %s   •   %s",
-			(p.stats.seen or 0) + 1,
+			"☠️ DANGER %d   •   %s   •   %s",
+			p.danger,
 			def.icon .. " " .. string.upper(def.name),
 			if State.haul then State.haul.icon .. " " .. State.haul.title else ""
 		),
@@ -249152,11 +249354,16 @@ local function ending(id: string)
 end
 
 ---------------------------------------------------------------- La introducción
--- Cuatro láminas. Se pasan solas o tocando; nadie tiene que leer nada para poder jugar.
+-- Cinco láminas. Se pasan solas o tocando; nadie tiene que leer nada para poder jugar.
 local INTRO = {
 	{ "EVERY NIGHT AT NINE, A STORM CROSSES THIS FARM.", "It steals everything it can carry. Steal it back.", "Cow" },
 	{ "PULLING MAKES NOISE. NOISE WAKES THE EYE.", "When it opens, don't move.", "Eye" },
 	{ "COLOR IS SAFE.", "Take what you catch home, where the lamps are lit.", "House" },
+	{
+		"YOU HAVE TWO CANDLES.",
+		"Each time it takes you, one goes out. Keep one lit until 6 AM.",
+		"Candles",
+	},
 	{
 		"SIXTY YEARS AGO, EIGHT CHILDREN DREW SOMETHING IN THIS BOOK.",
 		"Find the pages. Find out what they did.",
@@ -249255,6 +249462,8 @@ function Book.intro()
 					Parent = art,
 				}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), new("UIAspectRatioConstraint", {}) })
 				Theme.portrait("Duck", nil, 1, full)
+			elseif sheet[3] == "Candles" then
+				text("🕯️🕯️", 170, { Size = UDim2.fromScale(1, 1), Parent = art }, 0)
 			else
 				Theme.portrait(sheet[3], nil, 1, full)
 			end
@@ -249349,6 +249558,13 @@ function Book.start()
 		shoutUntil, shoutRed = os.clock() + 5, not hour.gentle
 		shout, shoutSub = hour.icon .. " " .. hour.title, hour.rule
 		Fx.play(if hour.gentle then "Perfect" else "LightsOut")
+	end)
+	-- En las noches difíciles, de madrugada se despierta otro dibujo.
+	Net.on("guest", function(id: string)
+		local creature = Almanac.ById[id]
+		shoutUntil, shoutRed = os.clock() + 5, true
+		shout, shoutSub = creature.icon .. " ANOTHER DRAWING WAKES UP", creature.name .. ": " .. creature.rule
+		Fx.play("Page")
 	end)
 	Net.on("goat", function(name: string)
 		caller = name
@@ -249888,16 +250104,16 @@ function Hud.start(openPanel: (string) -> ())
 		badges.Rank.Visible = p.launcher >= Gear.rankLauncher(p.rank) and p.cash >= p.rankCost
 		income.Text = "+" .. Format.cash(p.income) .. "/s"
 		streak.Text = (if p.candles > 0 then string.rep("🕯️", p.candles) else "💨")
-			.. (
-				if p.streak > 0
-					then string.format(
-						"  %d NIGHT%s  +%d%%",
-						p.streak,
-						if p.streak == 1 then "" else "S",
-						math.floor((Horror.streakMult(p.streak) - 1) * 100 + 0.5)
-					)
-					else "  NO STREAK"
-			)
+			.. (if p.streak > 0
+				then string.format(
+					"  %d NIGHT%s  +%d%%",
+					p.streak,
+					if p.streak == 1 then "" else "S",
+					math.floor((Horror.streakMult(p.streak) - 1) * 100 + 0.5)
+				)
+				else "  NO STREAK")
+			.. "   ☠️ "
+			.. p.danger
 	end)
 	State.on("tugStart", function(tug)
 		local rec = tug.rec
@@ -249912,6 +250128,10 @@ function Hud.start(openPanel: (string) -> ())
 		letGo.Visible = false
 	end)
 
+	local blinkAt = -10
+	Net.on("blink", function()
+		blinkAt = os.clock()
+	end)
 	local questClock = 0
 	RunService.PreRender:Connect(function(dt)
 		local storm, p = State.storm, State.profile
@@ -249961,8 +250181,10 @@ function Hud.start(openPanel: (string) -> ())
 		if phase.ef == 0 and State.omen and phase.name ~= "Rain" then
 			upcoming = "Tonight: " .. State.omen.icon .. " " .. State.omen.name
 		end
-		if phase.ef > 0 and phase.ef < 5 then
-			upcoming = string.format("Survive until 6:00 AM   •   EF%d in %s", phase.ef + 1, Format.time(remaining))
+		if phase.ef == 5 then
+			upcoming = "Dawn in " .. Format.time(remaining)
+		elseif phase.ef > 0 then
+			upcoming = string.format("Storm grows in %s", Format.time(remaining))
 		end
 		local special = State.hour
 		if special and (phase.ef == 0 or World.now() >= special.ends) then
@@ -249976,9 +250198,21 @@ function Hud.start(openPanel: (string) -> ())
 				math.ceil(special.ends - World.now())
 			)
 		end
-		nextLabel.Text = upcoming
-			.. "   •   🌌 "
-			.. (if storm.type == "Galaxy" then "NOW!" else Format.time(Storms.secondsToGalaxy(World.now())))
+		-- De noche, lo que falta para que cuente; de día, cuánto queda para la noche del Vacío.
+		if phase.ef > 0 then
+			local quota = Horror.quota(p.danger)
+			nextLabel.Text = (
+				if p.nightPulls >= quota
+					then "✅ Stay alive until 6 AM"
+					else `🎣 Pull {p.nightPulls}/{quota} before 6 AM`
+			)
+				.. "   •   "
+				.. upcoming
+		elseif storm.type == "Galaxy" then
+			nextLabel.Text = upcoming
+		else
+			nextLabel.Text = upcoming .. "   •   🌌 Void in " .. Format.time(Storms.secondsToGalaxy(World.now()))
+		end
 
 		questClock += dt
 		if questClock > 1 then
@@ -250018,12 +250252,14 @@ function Hud.start(openPanel: (string) -> ())
 		alarmSub.Visible = watched
 		if watched then
 			if eye.state == "stirring" then
-				alarm.Text = "👁️ IT'S WAKING UP..."
+				local blink = os.clock() - blinkAt < Horror.Blink + 0.5
+				alarm.Text = if blink then "👁️ IT ONLY BLINKED!" else "👁️ IT'S WAKING UP..."
 				alarm.TextColor3 = Theme.Yellow
 				-- Si jugáis varios, se sabe quién ha sido.
 				local who = if #Players:GetPlayers() > 1 then Players:GetPlayerByUserId(eye.culprit) else nil
-				local blame = if not who
-					then ""
+				local blame = if blink
+					then "DON'T MOVE YET!   "
+					elseif not who then ""
 					elseif who == Players.LocalPlayer then "🔊 That was YOU!   "
 					else "🔊 " .. who.DisplayName .. " woke it up!   "
 				alarmSub.Text = blame
@@ -250151,6 +250387,7 @@ local SocialService = game:GetService("SocialService")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
+local Horror = require(Shared.Horror)
 local Items = require(Shared.Items)
 local Storms = require(Shared.Storms)
 local Gear = require(Shared.Gear)
@@ -250179,7 +250416,7 @@ local TITLES = {
 	Gear = "🛠️ GEAR",
 	Yard = "🏡 MY YARD",
 	Album = "📖 STORM ALBUM",
-	Rewards = "🎁 REWARDS",
+	Rewards = "🎁 GIFTS",
 	Rank = "⭐ STORM RANK",
 	Shop = "🛒 SHOP",
 } :: { [string]: string }
@@ -250386,7 +250623,7 @@ local function lastPage(order: number, p: any)
 	words(
 		if rose
 			then "Someone has written, very small, in red: you have a rope."
-			else "Whatever you draw here will come true. There is one red crayon, and one of you.",
+			else "Whatever you draw here will come true. There is half a red crayon, and one of you.",
 		18,
 		20,
 		52,
@@ -250415,7 +250652,7 @@ function chapters.Tonight(p)
 	lastPage(2, p)
 	local omen = State.omen
 	if omen then
-		local frame = card(3, 128)
+		local frame = card(3, 152)
 		text(omen.icon, 58, { Size = UDim2.fromOffset(96, 128), Parent = frame }, 0)
 		words(string.upper(omen.name), 27, 100, 10, 16, 32, frame)
 		words(
@@ -250429,14 +250666,42 @@ function chapters.Tonight(p)
 			FADED
 		)
 		words(omen.rule, 19, 100, 94, 16, 26, frame, Theme.Red)
+		words(
+			string.format(
+				"☠️ DANGER %d   •   🎣 Pull %d   •   Pays x%.1f",
+				p.danger,
+				Horror.quota(p.danger),
+				Horror.dangerPay(p.danger) * (omen.mood.pay or 1)
+			),
+			18,
+			100,
+			120,
+			16,
+			24,
+			frame
+		)
 	end
 	heading(4, "How a night works")
 	for i, row in
 		{
 			{ "🎣", "PULL", "Hook things in the storm. Hold to pull, let go when the bar turns pink." },
-			{ "🏡", "BRING IT HOME", "Your yard earns cash with everything you save. Lit yards are safe." },
-			{ "👁️", "FREEZE", "Pulling makes noise. When the Eye opens, don't move." },
-			{ "🕯️", "KEEP A CANDLE", "You have two. Keep one lit until 6 AM to grow your streak." },
+			{
+				"🏡",
+				"BRING IT HOME",
+				"Everything in your yard earns cash. Lit yards are safe, but you can't pull from the light.",
+			},
+			{
+				"👁️",
+				"FREEZE",
+				"Pulling makes noise. When the Eye opens, don't move. On bad nights it only blinks. Wait.",
+			},
+			{
+				"🕯️",
+				"KEEP A CANDLE",
+				"Every time you're taken, one goes out. Keep one lit until 6 AM to survive.",
+			},
+			{ "🎣", "PULL YOUR SHARE", "Hiding doesn't count. The number you need is at the top of your screen." },
+			{ "☠️", "IT GETS WORSE", "Every night you survive makes the next one harder, and pay better." },
 			{ "📜", "FIND THE PAGE", "One falls every night. Twelve of them tell you why all this happens." },
 		}
 	do
@@ -251092,6 +251357,7 @@ local function makeSignature(p: any): string
 		p.story.edition,
 		p.story.keepsake,
 		met,
+		p.danger,
 		if State.omen then State.omen.id else "",
 		if State.haul then State.haul.id else "",
 	}, "/")
@@ -251658,12 +251924,19 @@ function Popups.start()
 		text(title, 38, { Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 48), Parent = frame }, 4)
 		local detail = if survived
 			then string.format("🔥 %d-night streak: +%d%% cash", info.streak, math.min(100, info.streak * 10))
-			elseif info.result == "taken" then "Keep one 🕯️ lit until 6 AM to start a streak"
-			elseif info.result == "hid" then "Pull something out at night to earn a streak"
+			elseif info.result == "taken" then string.format(
+				"☠️ DANGER %d is waiting for you again tomorrow",
+				info.danger
+			)
+			elseif info.result == "hid" then string.format(
+				"You pulled %d of %d. Hiding doesn't count",
+				info.pulls,
+				info.quota
+			)
 			else "Next full night counts for your streak"
 		text(detail, 25, { Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 32), Parent = frame }, 3)
 		if survived then
-			text("+" .. Format.cash(info.cash), 30, {
+			text(string.format("+%s   •   Next night: ☠️ DANGER %d", Format.cash(info.cash), info.danger), 27, {
 				Position = UDim2.fromOffset(0, 102),
 				Size = UDim2.new(1, 0, 0, 36),
 				TextColor3 = Color3.fromHex("DCE8AE"),

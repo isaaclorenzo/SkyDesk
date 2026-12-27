@@ -9,8 +9,10 @@ Enganchas cosas y las arrancas de la tormenta. Cada tirón hace ruido. Si entre 
 | 👁️ **El Ojo** | Se despierta con el ruido de todos y avisa unos segundos antes. Con él abierto, ni un paso. El juego dice quién lo despertó |
 | 🌾 **Los espantapájaros** | Solo se mueven cuando nadie los mira |
 | 🐄 **Los impostores** | Parecen tu vaca, pero el nombre está mal escrito («Muonado») y a ratos se les ponen los ojos rojos. Si lo sueltas, premio. Si lo metes en casa, se apaga la luz y se come la mitad del tarro |
-| 💀 **THE HOLLOW** | A las 4 de la madrugada: o tiráis todos juntos, o se os lleva |
+| 💀 **THE HOLLOW** | Llega pasadas las 4 de la madrugada. Hasta los otros dibujos se esconden de él. O tiráis todos juntos, o se os lleva a todos, también a quien se esconda en casa |
 | 🕯️ **Dos velas por noche** | Si llegas a las 6 con una encendida, tu racha crece: +10 % de dinero por noche, hasta +100 %. Si pierdes las dos, la racha vuelve a cero |
+| ☠️ **El peligro** | Cada noche que sobrevives, la siguiente es más difícil y paga mejor. El peligro no baja nunca: si te llevan, te espera la misma noche |
+| 🎣 **La cuota** | Para que la noche cuente hay que arrancar algo: 1 cosa al principio, hasta 8 en las noches altas. Desde casa, con luz, no se puede tirar |
 
 ### La historia
 
@@ -52,7 +54,7 @@ También hay noches de niebla, de apagón, de oro y de los tres espantapájaros 
 
 Cada noche trae además **dos encargos** (girar el molino, tocar la campana, encender las tumbas, dar algo al pozo, contestar al teléfono). Se hacen entre todos y dan un respiro a toda la granja.
 
-El único sitio seguro es tu parcela, **mientras haya luz**. Nadie pierde nunca sus objetos.
+El único sitio seguro es tu parcela, **mientras haya luz**, pero desde ella no se puede tirar. Nadie pierde nunca sus objetos.
 
 La versión alegre sigue intacta en `rob-a-tornado`. Son dos juegos distintos y guardan partidas distintas. El juego está en inglés; esta guía y los comentarios del código, en español.
 
@@ -85,7 +87,7 @@ El juego está probado en un simulador que imita a Roblox, no en Roblox de verda
 - [ ] Haces ruido, el Ojo avisa y se abre. Si te mueves, te lleva (la primera vez solo te avisa).
 - [ ] Un espantapájaros se para cuando lo miras y avanza cuando no. Son tres distintos (saco, calabaza y cráneo) y, cuanto más cerca, más extienden los brazos.
 - [ ] En un **móvil** va fluido en plena noche. El juego ya quita adornos en pantallas táctiles (`World.lite` y `ItemVisual.strip`); si aún va justo, sube el `0.105` de `ItemVisual.strip` a `0.13`.
-- [ ] Al entrar por primera vez salen cuatro láminas con la historia. Se pasan tocando, y **SKIP** las quita.
+- [ ] Al entrar por primera vez salen cinco láminas con la historia. Se pasan tocando, y **SKIP** las quita.
 - [ ] Al atardecer suena la radio y dice qué noche toca. En la noche 2 sale la primera criatura nueva.
 - [ ] Dos noches seguidas se ven y se juegan distintas: otro color, otras cosas en el tornado y otra sorpresa a la 1:00 AM.
 - [ ] El botón **ALMANAC** abre el libro: esta noche, dibujos, páginas y recuerdos.
@@ -196,9 +198,10 @@ rojo build -o TheEyeIsOpen.rbxlx       # reconstruir el archivo de Studio
 lune run bake/items|launchers|map|monsters   # regenerar modelos y mapa
 python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night, almanac
 lune run tests/horror                  # reglas de la noche, una por una
-lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia, sorpresas)
+lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia, sorpresas, peligro, reglas)
 lune run tests/survive 4 1 Supper      # ¿se puede ganar esa noche? 4 jugadores prudentes, semilla 1
 lune run tests/survive 4 1 Plain Toys  # la noche normal con una sorpresa concreta a la una
+lune run tests/survive 4 1 Plain - 8   # la noche normal con peligro 8
 lune run tests/noches 800              # cuántas noches pasan hasta que se repite una mezcla
 lune run tests/almanac_shots carpeta mundo   # capturas de las criaturas (o "libro": la interfaz; "papeles": los colores y temas)
 lune run tests/scenarios               # situaciones límite (guardado, compras, tramposos…)

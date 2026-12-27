@@ -1,6 +1,6 @@
 --!nocheck
 -- El almanaque, regla por regla: noches, criaturas, encargos, páginas, recuerdos y finales.
--- Uso: lune run tests/almanac [cabra|perro|noon|noches|historia|sorpresas]…   (sin nada, todo; por partes se pueden lanzar a la vez)
+-- Uso: lune run tests/almanac [cabra|perro|noon|noches|historia|sorpresas|peligro|reglas]…   (sin nada, todo; por partes se pueden lanzar a la vez)
 local process = require("@lune/process")
 local E = require("./engine")
 local Bot = require("./bot")
@@ -466,7 +466,106 @@ check("quien llega tarde también la ve", late:client("State").hour ~= nil and l
 check("y no cambia la noche de los demás", Omens.plan == plan)
 end
 
-local order_ = { "sorpresas", "cabra", "perro", "noon", "noches", "historia" }
+---------------------------------------------------------------- El peligro: cada noche, peor que la anterior
+function parts.peligro()
+local Horror, Tugs = shared("Horror"), server("Tugs")
+for d = 1, 60 do
+	local x, y = Horror.heat(d), Horror.heat(d + 1)
+	check("más difícil " .. d, y > x and Horror.stir(y) < Horror.stir(x) and Horror.openTime(3, y) > Horror.openTime(3, x) and Horror.noiseMult(y) > Horror.noiseMult(x)
+		and Horror.crowSpeed(3, y) > Horror.crowSpeed(3, x) and Horror.mimicChance(3, y) > Horror.mimicChance(3, x) and Horror.quota(d + 1) >= Horror.quota(d) and Horror.dangerPay(d + 1) >= Horror.dangerPay(d))
+	check("nunca imposible " .. d, Horror.stir(y) >= 1.4 and Horror.crowSpeed(5, y) < 21 and Horror.quota(d) <= 8)
+end
+check("la primera noche, como siempre", Horror.heat(1) == 0 and Horror.quota(1) == 1 and Horror.dangerPay(1) == 1)
+-- Amanecer: cuatro maneras de acabar la noche
+local begin = Flights.begin
+Flights.begin = function() end
+local function dawnWith(danger, candles, pulls, counts)
+	night("Plain")
+	local s = S(a)
+	s.danger, s.data.stats.danger, s.data.streak = danger, danger, 2
+	untilPhase("EF5")
+	s.candles, s.nightPulls, s.counts = candles, pulls, counts
+	untilPhase("Rain") advance(0.3)
+	return s.data
+end
+local d = dawnWith(5, 1, 3, true) check("sobrevivir sube el peligro", d.stats.danger == 6 and d.streak == 3, d.stats.danger)
+check("y lo dice", has(a, "Popups", "DANGER 6"))
+d = dawnWith(5, 1, 2, true) check("sin la cuota no cuenta", d.stats.danger == 5 and d.streak == 2) check("y dice cuánto faltó", has(a, "Popups", "2 of 3"))
+d = dawnWith(5, 0, 9, true) check("si te lleva, la misma noche te espera", d.stats.danger == 5) check("y lo dice también", has(a, "Popups", "DANGER 5"))
+d = dawnWith(5, 0, 9, false) check("quien llegó tarde ni gana ni pierde", d.stats.danger == 5 and d.streak == 2 and not has(a, "Popups", "GOT YOU"))
+Flights.begin = begin
+-- La media de los presentes manda en lo compartido, y se enseña
+S(a).data.stats.danger, S(b).data.stats.danger = 9, 7
+for _, p in { a, b } do S(p).data.met = { Goat = true } end
+night("Plain") advance(0.5)
+check("peligro del servidor", Storm.danger == 8 and Storm.heat == Horror.heat(8), Storm.danger)
+check("cada uno ve el suyo y su cuota", has(a, "Hud", "0/" .. Horror.quota(9)) and has(b, "Hud", "0/" .. Horror.quota(7)))
+untilPhase("EF2") advance(0.5)
+check("de madrugada sale otro dibujo, uno conocido", actor("Goat") ~= nil and #Creatures.actors == 1, #Creatures.actors)
+check("y se avisa", has(a, "Book", "ANOTHER DRAWING"))
+-- The Hollow: los demás dibujos se esconden
+untilPhase("EF5") until_(60, function() return Storm.bigOne ~= nil end, function() calm() end)
+Crows.step = crowStep
+advance(0.5, calm)
+local goat = actor("Goat")
+check("la cabra se esconde de The Hollow", Storm.bigOne ~= nil and goat.state ~= "warn" and goat.state ~= "listen" and goat.state ~= "chase", goat.state)
+advance(5, calm)
+check("y sigue escondida", goat.state ~= "warn" and goat.state ~= "listen" and goat.state ~= "chase", goat.state)
+local out = 0 for _, crow in Crows.crows do if crow.position ~= crow.post.Position then out += 1 end end
+check("los espantapájaros también", out == 0, out)
+Crows.step = function() end
+-- Si se escapa, se lleva a todos
+put(a, far) put(b, other)
+until_(60, function() return S(a).flight ~= nil and S(b).flight ~= nil end, function() for _, p in { a, b } do S(p).flightImmune = 0 if not S(p).flight then S(p).candles = 2 end end if not S(a).flight then put(a, far) end if not S(b).flight then put(b, other) end end)
+check("si se escapa se lleva a todos, tiraran o no", S(a).flight ~= nil and S(b).flight ~= nil)
+end
+
+function parts.reglas()
+local Horror = shared("Horror")
+-- Desde la luz no se roba
+night("Plain") untilPhase("EF2")
+local home = Layout.yardCFrame(S(a).yard)
+local function free() for _, it in Storm.items do if not it.ground and not it.boss and not it.rescue and not it.tug and it.weight < 400 then return it end end end
+S(a).data.launcher = 10
+root(a).CFrame = home + Vector3.new(0, 3, 0) S(a).hookReady = 0
+send(a, "hook", free().id) advance(0.2)
+check("desde casa con luz no se engancha", S(a).tug == nil and has(a, "Popups", "from the light"))
+local spot = Storm.position(free())
+for _ = 1, 20 do local it = free() local p = Storm.position(it) put(a, Vector3.new(p.X + 55, 0, p.Z)) S(a).hookReady = 0 S(a).flightImmune = Storm.now() + 9 if not Night.safe(root(a).Position) then send(a, "hook", it.id) end advance(0.15) if S(a).tug then break end end
+check("desde el campo sí", S(a).tug ~= nil, tostring(spot))
+root(a).CFrame = home + Vector3.new(0, 3, 0) advance(0.4)
+check("y no vale meterse en casa con la cuerda", S(a).tug == nil)
+-- El Ojo: el molino vale aunque estuviera despierta, y solo parpadea una vez
+Eye.step = eyeStep
+Eye.state = "asleep" advance(0.2)
+inServer(function() Eye.dream() end) check("despierta", Eye.state == "stirring") inServer(function() Eye.lull(30) check("un sueño no se pierde", Eye.dream() == false) end)
+until_(20, function() return Eye.state == "asleep" end, calm)
+Eye.noise = 0 inServer(function() Eye.add(a.c.player, 1) end) advance(1)
+check("adormecida después de despertarse", Eye.noise == 0 and Eye.state == "asleep")
+local chance = Horror.blinkChance
+Horror.blinkChance = function() return 1 end
+inServer(function() Eye.dream() end)
+local opens, was, warned = 0, "", false
+until_(25, function() return Eye.state == "asleep" end, function() calm() if Eye.state == "open" and was ~= "open" then opens += 1 end was = Eye.state if has(a, "Hud", "BLINKED") then warned = true end end)
+check("parpadea una vez, avisa y se cierra", opens == 2 and warned, opens)
+Horror.blinkChance = chance
+Eye.step = function() end
+-- Miss Noon no pregunta lo que no has podido aprender
+for _, row in Almanac.Lessons do check("lección", #row >= 4 and (row[5] == nil or type(row[5]) == "number" or Almanac.ById[row[5]] ~= nil)) end
+for _, p in { a, b } do S(p).data.met = { Noon = true } S(p).data.story.pages, S(p).data.story.edition = 0, 1 end
+night("School")
+local noon, asked = actor("Noon"), {}
+for _ = 1, 6 do
+	noon.ends = 0
+	until_(20, function() return noon.state == "asking" end, function() if noon.state == "gone" then noon.ends = 0 end put(a, far) put(b, other) calm() end)
+	local text = noon.extra.question and noon.extra.question.text
+	for _, row in Almanac.Lessons do if row[1] == text then table.insert(asked, row) check("pregunta justa", row[5] == nil, text) end end
+	noon.ends = 0 until_(3, function() return noon.state ~= "asking" end, calm) for _, p in { a, b } do landed(p) end
+end
+check("y sí pregunta", #asked >= 2, #asked)
+end
+
+local order_ = { "peligro", "reglas", "sorpresas", "cabra", "perro", "noon", "noches", "historia" }
 for _, name in if #process.args > 0 then process.args else order_ do parts[name]() end
 
 for i, e in E.errors do print(i, e) end

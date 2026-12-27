@@ -240,7 +240,7 @@ function Scares.start()
 	State.on("flight", function(reason: string)
 		if reason == "scarecrow" then
 			Scares.scarecrow()
-		elseif Almanac.Alias[reason] and reason ~= "eye" then
+		elseif Almanac.Alias[reason] and Almanac.ById[Almanac.Alias[reason]].model then
 			Scares.drawing(Almanac.Alias[reason])
 		end
 	end)

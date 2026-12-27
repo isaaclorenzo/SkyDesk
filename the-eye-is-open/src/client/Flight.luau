@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local StormMath = require(Shared.StormMath)
 local Layout = require(Shared.Layout)
+local Almanac = require(Shared.Almanac)
 local Net = require(Shared.Net)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
@@ -96,6 +97,10 @@ function Flight.start()
 						if reason == "eye"
 							then "👁️ It saw "
 							elseif reason == "scarecrow" then "🌾 The scarecrow got "
+							elseif Almanac.Alias[reason] then Almanac.ById[Almanac.Alias[reason]].icon
+								.. " "
+								.. Almanac.ById[Almanac.Alias[reason]].name
+								.. " took "
 							else "🌪️ The storm took "
 					) .. who.DisplayName
 				)

@@ -57,14 +57,43 @@ end
 
 local function reset(session: Sessions.Session)
 	session.candles = Night.maxCandles(session)
+	session.danger = session.data.stats.danger
 	session.nightPulls = 0
 	session.dirty = true
+end
+
+-- Lo que comparten todos (el Ojo, los espantapájaros, los dibujos) va con el peligro medio de los presentes.
+function Night.measure()
+	local total, count = 0, 0
+	for _, session in Sessions.all do
+		total += session.danger
+		count += 1
+	end
+	Storm.danger = if count > 0 then total / count else 1
+	Storm.heat = Horror.heat(Storm.danger)
+end
+
+-- Algo arrancado: cuenta para la cuota de esta noche.
+function Night.pulled(session: Sessions.Session)
+	session.nightPulls += 1
+	session.dirty = true
+	local quota = Horror.quota(session.danger)
+	if session.nightPulls == quota and quota > 1 and Storm.ef > 0 and session.counts then
+		Sessions.toast(session, "🎣 That's enough for tonight to count. Now stay alive until 6 AM!", "good")
+	end
 end
 
 -- Quien llega con la noche ya avanzada juega, pero esa noche no cuenta para la racha (ni a favor ni en contra).
 function Night.join(session: Sessions.Session)
 	reset(session)
 	session.counts = Storm.ef <= 2
+	local others = 0
+	for _, other in Sessions.all do
+		others += if other ~= session then 1 else 0
+	end
+	if others == 0 then
+		Night.measure()
+	end
 end
 
 -- Alguien ha sido arrastrado al tornado, por lo que sea.
@@ -97,24 +126,28 @@ local function dawn()
 		if session.counts then
 			data.stats.seen += 1
 		end
-		if session.candles <= 0 then
-			info.result = "taken"
-		elseif not session.counts then
+		local quota = Horror.quota(session.danger)
+		if not session.counts then
 			info.result = "late"
-		elseif session.nightPulls == 0 then
-			info.result = "hid"
+		elseif session.candles <= 0 then
+			info.result = "taken"
+		elseif session.nightPulls < quota then
+			info.result, info.pulls, info.quota = "hid", session.nightPulls, quota
 		else
+			data.stats.danger = session.danger + 1
 			data.streak += 1
 			data.stats.nights += 1
 			data.stats.bestStreak = math.max(data.stats.bestStreak, data.streak)
 			local cash = math.floor(
 				Sessions.minutes(session, 1.5 + 0.25 * math.min(Horror.MaxStreak, data.streak), 80)
 					* (Storm.mood.pay or 1)
+					* Horror.dangerPay(session.danger)
 			)
 			Sessions.addCash(session, cash, "NightSurvived")
 			Sessions.quest(session, "night", 1)
 			info.result, info.streak, info.nights, info.cash = "survived", data.streak, data.stats.nights, cash
 		end
+		info.danger = data.stats.danger
 		session.dirty = true
 		Net.to(session.player, "dawn", info)
 	end
@@ -126,6 +159,7 @@ function Night.phase(name: string)
 			reset(session)
 			session.counts = true
 		end
+		Night.measure()
 	elseif name == "Rain" then
 		dawn()
 	end

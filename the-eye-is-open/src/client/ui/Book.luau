@@ -228,8 +228,8 @@ local function title()
 	})
 	local top = text(
 		string.format(
-			"NIGHT %d   •   %s   •   %s",
-			(p.stats.seen or 0) + 1,
+			"☠️ DANGER %d   •   %s   •   %s",
+			p.danger,
 			def.icon .. " " .. string.upper(def.name),
 			if State.haul then State.haul.icon .. " " .. State.haul.title else ""
 		),
@@ -490,11 +490,16 @@ local function ending(id: string)
 end
 
 ---------------------------------------------------------------- La introducción
--- Cuatro láminas. Se pasan solas o tocando; nadie tiene que leer nada para poder jugar.
+-- Cinco láminas. Se pasan solas o tocando; nadie tiene que leer nada para poder jugar.
 local INTRO = {
 	{ "EVERY NIGHT AT NINE, A STORM CROSSES THIS FARM.", "It steals everything it can carry. Steal it back.", "Cow" },
 	{ "PULLING MAKES NOISE. NOISE WAKES THE EYE.", "When it opens, don't move.", "Eye" },
 	{ "COLOR IS SAFE.", "Take what you catch home, where the lamps are lit.", "House" },
+	{
+		"YOU HAVE TWO CANDLES.",
+		"Each time it takes you, one goes out. Keep one lit until 6 AM.",
+		"Candles",
+	},
 	{
 		"SIXTY YEARS AGO, EIGHT CHILDREN DREW SOMETHING IN THIS BOOK.",
 		"Find the pages. Find out what they did.",
@@ -593,6 +598,8 @@ function Book.intro()
 					Parent = art,
 				}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), new("UIAspectRatioConstraint", {}) })
 				Theme.portrait("Duck", nil, 1, full)
+			elseif sheet[3] == "Candles" then
+				text("🕯️🕯️", 170, { Size = UDim2.fromScale(1, 1), Parent = art }, 0)
 			else
 				Theme.portrait(sheet[3], nil, 1, full)
 			end
@@ -687,6 +694,13 @@ function Book.start()
 		shoutUntil, shoutRed = os.clock() + 5, not hour.gentle
 		shout, shoutSub = hour.icon .. " " .. hour.title, hour.rule
 		Fx.play(if hour.gentle then "Perfect" else "LightsOut")
+	end)
+	-- En las noches difíciles, de madrugada se despierta otro dibujo.
+	Net.on("guest", function(id: string)
+		local creature = Almanac.ById[id]
+		shoutUntil, shoutRed = os.clock() + 5, true
+		shout, shoutSub = creature.icon .. " ANOTHER DRAWING WAKES UP", creature.name .. ": " .. creature.rule
+		Fx.play("Page")
 	end)
 	Net.on("goat", function(name: string)
 		caller = name

@@ -36,6 +36,7 @@
 3. **Cada criatura es el dibujo de un niño** y hace exactamente lo que el niño escribió debajo, con sus faltas de ortografía.
 4. **Noches diferentes:** cambian las criaturas, lo que trae el tornado, la sorpresa de la una de la madrugada y el color.
 5. **Una historia en 12 páginas**, una por noche, con varios finales.
+6. **Cada noche es más difícil que la anterior.** Un número de peligro sube con cada noche que sobrevives, y no baja nunca.
 
 | Criatura | Regla (EN) | Regla (ES) |
 |---|---|---|

@@ -455,12 +455,19 @@ function Popups.start()
 		text(title, 38, { Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 48), Parent = frame }, 4)
 		local detail = if survived
 			then string.format("🔥 %d-night streak: +%d%% cash", info.streak, math.min(100, info.streak * 10))
-			elseif info.result == "taken" then "Keep one 🕯️ lit until 6 AM to start a streak"
-			elseif info.result == "hid" then "Pull something out at night to earn a streak"
+			elseif info.result == "taken" then string.format(
+				"☠️ DANGER %d is waiting for you again tomorrow",
+				info.danger
+			)
+			elseif info.result == "hid" then string.format(
+				"You pulled %d of %d. Hiding doesn't count",
+				info.pulls,
+				info.quota
+			)
 			else "Next full night counts for your streak"
 		text(detail, 25, { Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 32), Parent = frame }, 3)
 		if survived then
-			text("+" .. Format.cash(info.cash), 30, {
+			text(string.format("+%s   •   Next night: ☠️ DANGER %d", Format.cash(info.cash), info.danger), 27, {
 				Position = UDim2.fromOffset(0, 102),
 				Size = UDim2.new(1, 0, 0, 36),
 				TextColor3 = Color3.fromHex("DCE8AE"),

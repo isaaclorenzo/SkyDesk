@@ -6,6 +6,7 @@ local SocialService = game:GetService("SocialService")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
+local Horror = require(Shared.Horror)
 local Items = require(Shared.Items)
 local Storms = require(Shared.Storms)
 local Gear = require(Shared.Gear)
@@ -34,7 +35,7 @@ local TITLES = {
 	Gear = "🛠️ GEAR",
 	Yard = "🏡 MY YARD",
 	Album = "📖 STORM ALBUM",
-	Rewards = "🎁 REWARDS",
+	Rewards = "🎁 GIFTS",
 	Rank = "⭐ STORM RANK",
 	Shop = "🛒 SHOP",
 } :: { [string]: string }
@@ -241,7 +242,7 @@ local function lastPage(order: number, p: any)
 	words(
 		if rose
 			then "Someone has written, very small, in red: you have a rope."
-			else "Whatever you draw here will come true. There is one red crayon, and one of you.",
+			else "Whatever you draw here will come true. There is half a red crayon, and one of you.",
 		18,
 		20,
 		52,
@@ -270,7 +271,7 @@ function chapters.Tonight(p)
 	lastPage(2, p)
 	local omen = State.omen
 	if omen then
-		local frame = card(3, 128)
+		local frame = card(3, 152)
 		text(omen.icon, 58, { Size = UDim2.fromOffset(96, 128), Parent = frame }, 0)
 		words(string.upper(omen.name), 27, 100, 10, 16, 32, frame)
 		words(
@@ -284,14 +285,42 @@ function chapters.Tonight(p)
 			FADED
 		)
 		words(omen.rule, 19, 100, 94, 16, 26, frame, Theme.Red)
+		words(
+			string.format(
+				"☠️ DANGER %d   •   🎣 Pull %d   •   Pays x%.1f",
+				p.danger,
+				Horror.quota(p.danger),
+				Horror.dangerPay(p.danger) * (omen.mood.pay or 1)
+			),
+			18,
+			100,
+			120,
+			16,
+			24,
+			frame
+		)
 	end
 	heading(4, "How a night works")
 	for i, row in
 		{
 			{ "🎣", "PULL", "Hook things in the storm. Hold to pull, let go when the bar turns pink." },
-			{ "🏡", "BRING IT HOME", "Your yard earns cash with everything you save. Lit yards are safe." },
-			{ "👁️", "FREEZE", "Pulling makes noise. When the Eye opens, don't move." },
-			{ "🕯️", "KEEP A CANDLE", "You have two. Keep one lit until 6 AM to grow your streak." },
+			{
+				"🏡",
+				"BRING IT HOME",
+				"Everything in your yard earns cash. Lit yards are safe, but you can't pull from the light.",
+			},
+			{
+				"👁️",
+				"FREEZE",
+				"Pulling makes noise. When the Eye opens, don't move. On bad nights it only blinks. Wait.",
+			},
+			{
+				"🕯️",
+				"KEEP A CANDLE",
+				"Every time you're taken, one goes out. Keep one lit until 6 AM to survive.",
+			},
+			{ "🎣", "PULL YOUR SHARE", "Hiding doesn't count. The number you need is at the top of your screen." },
+			{ "☠️", "IT GETS WORSE", "Every night you survive makes the next one harder, and pay better." },
 			{ "📜", "FIND THE PAGE", "One falls every night. Twelve of them tell you why all this happens." },
 		}
 	do
@@ -947,6 +976,7 @@ local function makeSignature(p: any): string
 		p.story.edition,
 		p.story.keepsake,
 		met,
+		p.danger,
 		if State.omen then State.omen.id else "",
 		if State.haul then State.haul.id else "",
 	}, "/")

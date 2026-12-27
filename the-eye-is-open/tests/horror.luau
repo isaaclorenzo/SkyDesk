@@ -141,8 +141,11 @@ local eyeStep, flightStep = Eye.step, flights.step
 Eye.step = function() end
 untilPhase("EF5")
 flights.step = function() end
+-- Aquí se prueba la racha, no a The Hollow (que ahora se lleva a todos si se escapa).
+local begin = flights.begin
+flights.begin = function() end
 untilPhase("Rain") advance(0.3)
-flights.step = flightStep
+flights.step, flights.begin = flightStep, begin
 check("sobrevivir suma una noche", S(a).data.streak == 4 and S(a).data.stats.nights == 1, S(a).data.streak)
 check("la racha da dinero", math.abs(Sessions.mult(S(a)) / mult - 1.4 / 1.3) < 1e-6)
 check("esconderse no suma ni resta", S(b).data.streak == 3)

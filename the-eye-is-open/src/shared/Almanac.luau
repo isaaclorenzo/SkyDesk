@@ -46,7 +46,7 @@ Almanac.Creatures = {
 	},
 	{
 		id = "Mimic",
-		name = "Walt's Toys",
+		name = "Walt's Mimics",
 		icon = "🎁",
 		by = "Drawn by Walt, age 6",
 		wrote = "Make moor toys. Spell there names nice.",
@@ -108,8 +108,8 @@ Almanac.Creatures = {
 		name = "Miss Noon",
 		icon = "🕛",
 		model = "Noon",
-		by = "Drawn by Rose, age 8",
-		wrote = "Our teacher. It's rude to walk away from her.",
+		by = "Drawn by Rose, age 8. After she was gone",
+		wrote = "there's no school up here so i drew one. it's rude to walk away",
 		rule = "ANSWER HER. DON'T WALK AWAY",
 		how = "She asks one question. Everything you need to know is on your screen or in this book.",
 		taken = "WRONG ANSWER",
@@ -122,7 +122,7 @@ Almanac.Creatures = {
 		by = "Drawn by Ada, age 10",
 		wrote = "Somewhere big enough for everyone it keeps.",
 		rule = "EVERYONE PULLS TOGETHER",
-		how = "It comes near 5 AM. One rope is not enough. If it gets away, it takes you all.",
+		how = "It comes after 4 AM, and everything else hides from it. If it gets away, it takes you all.",
 		taken = "THE HOLLOW TOOK YOU",
 		tip = "Get everyone on a rope at the same time",
 	},
@@ -299,7 +299,7 @@ Almanac.Pages = {
 	"Wind took the barn roof last night. Papa printed that storm in the almanac a week ago. He is never wrong.",
 	"Every forecast he prints comes true. I asked him how he knows. He said he doesn't. He writes it first.",
 	"Dark is the worst part. Eight houses, eight of us, and all the grown-ups out with the harvest.",
-	"Rose had a red crayon. So we opened tomorrow's page and drew somebody to watch over us.",
+	"Rose broke her red crayon in two and gave me half. We opened tomorrow's page and drew somebody to watch over us.",
 	"Eight children, one big eye. Under it we wrote: IF ANYTHING MOVES AT NIGHT, KEEP IT SAFE.",
 	"We slept so well. In the morning Rose's bed was empty, and her window was open.",
 	"Tom drew scarecrows to guard the field. He forgot to write down who to guard it from.",
@@ -307,7 +307,7 @@ Almanac.Pages = {
 	"Every drawing did just what we wrote. That's the awful thing. We were little. We wrote it badly.",
 	"Every night for sixty years I've watched it work. It isn't angry. It takes what moves because we asked it to.",
 	"You live in my old yard now. It couldn't keep you. Only somebody it couldn't keep can finish this book.",
-	"Every almanac ends on the last day of December. The last page is blank. Here is the red crayon.",
+	"Every almanac ends on the last day of December. The last page is blank. Here is my half of the crayon.",
 } :: { string }
 Almanac.Chapters = { "I. The Forecast", "II. The Drawing", "III. The Others", "IV. The Last Page" }
 -- Segunda vuelta: lo que Rose ha ido escribiendo en los márgenes, desde dentro.
@@ -362,7 +362,7 @@ Almanac.Endings = {
 			"You don't draw anything. You throw the rope as high as it goes.",
 			"Something small takes hold of the other end.",
 			"She weighs almost nothing. She is still eight years old.",
-			"She has a red crayon in her hand, and it is worn down to the paper.",
+			"She is holding half a red crayon, worn down to the paper. You have the other half.",
 			'"Is it morning?" says Rose.',
 		},
 	},
@@ -400,7 +400,13 @@ Almanac.Keepsakes = {
 		text = "Everything that chases you is 20% slower",
 	},
 	{ id = "Key", name = "Brass Key", icon = "🗝️", pages = 12, text = "You do night chores twice as fast" },
-	{ id = "Crayon", name = "Red Crayon", icon = "🖍️", pages = 24, text = "+20% cash while you carry it" },
+	{
+		id = "Crayon",
+		name = "Red Crayon",
+		icon = "🖍️",
+		pages = 24,
+		text = "Both halves. +20% cash while you carry it",
+	},
 } :: { Keepsake }
 
 -- Páginas leídas en total, contando ediciones.
@@ -493,16 +499,17 @@ Almanac.Phone = {
 ---------------------------------------------------------------- Las preguntas de Miss Noon
 export type Question = { text: string, answers: { string }, right: number }
 -- La respuesta correcta va siempre la primera; el servidor las baraja antes de enviarlas.
+-- Un quinto dato dice qué hay que haber conocido (criatura) o cuántas páginas haber leído.
 Almanac.Lessons = {
 	{ "The Eye opens. What do you do?", "I stand still", "I run home", "I wave" },
 	{ "How many scarecrows are on this farm?", "Three", "Four", "There is one behind me" },
-	{ "The goat calls your name. What do you do?", "I let go of the rope", "I answer it", "I pull harder" },
-	{ "What do you do with a doll you find at night?", "Give it to the well", "Take it home", "Name it" },
-	{ "Which light is safe?", "The one in my yard", "The one that moves", "The one with a gift" },
-	{ "What color was the crayon?", "Red", "Blue", "I don't remember" },
-	{ "How do you treat a shy dog?", "I don't stare", "I stare", "I run at it" },
+	{ "The goat calls your name. What do you do?", "I let go of the rope", "I answer it", "I pull harder", "Goat" },
+	{ "What do you do with a doll you find at night?", "Give it to the well", "Take it home", "Name it", "Doll" },
+	{ "Which light is safe?", "The one in my yard", "The one that moves", "The one with a gift", "Lantern" },
+	{ "What color was the crayon?", "Red", "Blue", "I don't remember", 4 },
+	{ "How do you treat a shy dog?", "I don't stare", "I stare", "I run at it", "Dog" },
 	{ "It is dark in your yard. Is it safe?", "No", "Yes", "Only on Sundays" },
-} :: { { string } }
+} :: { { any } }
 
 ---------------------------------------------------------------- Números de las criaturas
 Almanac.Goat = { Every = 27, Warn = 1.3, Listen = 3.4, Patience = 0.45, Speed = 33, Chase = 5.5, Reach = 6.5 }

@@ -14,6 +14,7 @@ local Carry = require(script.Parent.Carry)
 local Storm = require(script.Parent.Storm)
 local Flights = require(script.Parent.Flights)
 local Eye = require(script.Parent.Eye)
+local Night = require(script.Parent.Night)
 
 export type ActiveTug = {
 	item: Storm.StormItem,
@@ -69,6 +70,7 @@ local function reward(tug: ActiveTug)
 				) * 0.6
 			)
 			Sessions.stat(session, "assists", 1)
+			Night.pulled(session) -- ayudar también es tirar
 			Sessions.quest(session, "assist", 1)
 			Sessions.toast(session, "Team pull! +" .. Format.cash(cash), "cash")
 		end
@@ -89,7 +91,7 @@ local function success(tug: ActiveTug)
 	local gain = Economy.powerGain(item.weight, data.power, data.rank)
 	Sessions.addPower(session, gain)
 	Sessions.stat(session, "pulls", 1)
-	session.nightPulls += 1
+	Night.pulled(session)
 	Sessions.quest(session, "pull", 1)
 	Net.to(owner, "power", gain)
 	if item.rescue then
@@ -118,7 +120,7 @@ local function bigOneDown(tug: ActiveTug)
 			local cash = Sessions.minutes(session, 6, 400)
 			Sessions.addCash(session, cash, "BigOne")
 			Sessions.addPower(session, session.data.power * 0.06 + 1)
-			session.nightPulls += 1
+			Night.pulled(session)
 			Sessions.stat(session, "bigones", 1)
 			Sessions.quest(session, "bigone", 1)
 			Net.to(player, "bigoneReward", cash)
@@ -148,6 +150,12 @@ local function hook(player: Player, itemId: any)
 	end
 	local root = Sessions.root(session)
 	if not root then
+		return
+	end
+	-- La luz protege, pero desde ella no se roba: para llevarte algo hay que salir al campo.
+	-- (Menos lo tuyo, cuando el tornado viene a quitártelo.)
+	if not item.boss and not item.rescue and Night.safe(root.Position) then
+		Net.to(player, "miss", "You can't pull from the light. Step out into the field!")
 		return
 	end
 	local data = session.data
@@ -263,6 +271,9 @@ function Tugs.step(dt: number)
 					+ 60
 				if ((root.Position - Storm.center()) * Vector3.new(1, 0, 1)).Magnitude > reach then
 					handle(tug, { kind = "snap", who = player })
+				elseif not tug.item.rescue and Night.safe(root.Position) then
+					Tugs.release(session)
+					Net.to(player, "miss", "Your rope won't hold in the light. Pull from the field!")
 				end
 			end
 		end
@@ -338,16 +349,12 @@ function Tugs.start()
 		local tug = item.tug :: ActiveTug?
 		Net.all("announce", "💀 THE HOLLOW IS STILL HUNGRY...", "bad")
 		if tug then
-			local players = {}
-			for player in tug.state.pullers do
-				table.insert(players, player)
-			end
 			finish(tug, "escaped")
-			for _, player in players do
-				local session = Sessions.get(player)
-				if session then
-					Flights.begin(session, "yank")
-				end
+		end
+		-- Se lleva a todos, tiraran o no: esconderse mientras los demás tiran no es un plan.
+		for _, session in Sessions.all do
+			if session.data.stats.seen >= 1 and session.data.stats.pulls >= Config.SafeCatches then
+				Flights.begin(session, "hollow")
 			end
 		end
 	end

@@ -16,6 +16,8 @@ local GRAB_COOLDOWN = 45
 Flights.onBegin = function(_session: Sessions.Session) end
 -- Lo rellena el arranque: gastar una vela.
 Flights.onTaken = function(_session: Sessions.Session, _reason: string) end
+-- Algo cogido al vuelo también cuenta para la noche.
+Flights.onGrab = function(_session: Sessions.Session) end
 
 function Flights.begin(session: Sessions.Session, reason: string)
 	local root = Sessions.root(session)
@@ -114,6 +116,7 @@ function Flights.start()
 		session.grabReady = now + GRAB_COOLDOWN
 		Storm.remove(item, "caught", player.UserId)
 		Carry.give(session, item)
+		Flights.onGrab(session)
 		Sessions.quest(session, "grab", 1)
 		Storm.celebrate(session, item)
 		Net.all("announce", "🤯 " .. player.DisplayName .. " stole something MID-AIR!", "info")

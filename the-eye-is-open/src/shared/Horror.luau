@@ -8,15 +8,41 @@ Horror.Candles = 2 -- velas (vidas) por noche
 Horror.StreakBonus = 0.1 -- cada noche seguida da +10% de dinero
 Horror.MaxStreak = 10
 
+---------------------------------------------------------------- Peligro
+-- Cada noche que sobrevives, la siguiente es más difícil. Si te apagan las velas no baja: la misma noche te espera.
+Horror.GuestFrom = 4 -- desde este peligro sale un segundo dibujo de madrugada
+Horror.BlinkFrom = 3 -- y desde este, el Ojo a veces solo parpadea
+
+-- Todo sube con este número, de 0 a 1. Nunca deja de crecer, pero cada vez menos: siempre peor, nunca imposible.
+function Horror.heat(danger: number): number
+	return 1 - math.exp(-(danger - 1) / 9)
+end
+
+-- Cuántas cosas hay que arrancar para que la noche cuente. Esconderse no es sobrevivir.
+function Horror.quota(danger: number): number
+	return math.min(8, 1 + danger // 2)
+end
+
+-- A más peligro, mejor paga.
+function Horror.dangerPay(danger: number): number
+	return math.min(3, 1 + 0.1 * (danger - 1))
+end
+
 ---------------------------------------------------------------- El Ojo
-Horror.Stir = 2.6 -- aviso: "se está despertando"
+function Horror.stir(heat: number): number -- aviso: "se está despertando"
+	return 2.6 - 1.1 * heat
+end
+Horror.Blink = 1.2 -- cuánto dura un parpadeo
+function Horror.blinkChance(danger: number): number
+	return if danger < Horror.BlinkFrom then 0 else 0.65 * Horror.heat(danger)
+end
 Horror.Grace = 0.7 -- margen para frenar (y para el retardo de la red)
 Horror.Exposure = 0.3 -- segundos seguidos moviéndote antes de que te lleve
 Horror.StillSpeed = 3.5 -- por debajo de esto cuenta como quieto (studs/s)
 Horror.Rest = 5 -- tras cerrarse, el ruido no cuenta durante este rato
 
-function Horror.openTime(ef: number): number
-	return 3.2 + ef * 0.35
+function Horror.openTime(ef: number, heat: number): number
+	return 3.2 + ef * 0.35 + heat * 2.2
 end
 
 -- Ruido por segundo que hace UN jugador tirando. Cuanta más gente, menos pesa cada uno,
@@ -26,6 +52,9 @@ function Horror.pullNoise(tension: number, players: number): number
 end
 
 -- El Ojo nunca duerme del todo: aunque nadie haga ruido, al rato se inquieta.
+function Horror.noiseMult(heat: number): number
+	return 1 + 1.3 * heat
+end
 function Horror.baseNoise(ef: number, quietFor: number): number
 	return 0.0045 * ef * (if quietFor > 45 then 4 else 1)
 end
@@ -34,12 +63,15 @@ end
 Horror.CrowReach = 5.5
 Horror.CrowSight = 150
 Horror.CrowPosts = 3
-function Horror.crows(ef: number, players: number): number
+function Horror.crows(ef: number, players: number, heat: number): number
 	local n = if ef >= 5 then 3 elseif ef >= 4 then 2 elseif ef >= 2 then 1 else 0
+	if heat > 0.3 and ef >= 2 then
+		n = math.min(Horror.CrowPosts, n + 1)
+	end
 	return math.min(n, players + 1)
 end
-function Horror.crowSpeed(ef: number): number
-	return 8 + ef * 1.2 -- mucho más lento que tú: solo te alcanza si te olvidas de él
+function Horror.crowSpeed(ef: number, heat: number): number
+	return (8 + ef * 1.2) * (1 + 0.35 * heat) -- mucho más lento que tú: solo te alcanza si te olvidas de él
 end
 
 -- ¿Se ve ese punto desde esa cámara? Un cono generoso: ante la duda, lo estás mirando.
@@ -50,8 +82,8 @@ function Horror.sees(eye: Vector3, look: Vector3, point: Vector3): boolean
 end
 
 ---------------------------------------------------------------- Impostores
-function Horror.mimicChance(ef: number): number
-	return if ef < 2 then 0 else 0.08 + ef * 0.012
+function Horror.mimicChance(ef: number, heat: number): number
+	return if ef < 2 then 0 else 0.08 + ef * 0.012 + 0.1 * heat
 end
 Horror.DarkTime = 20 -- segundos sin luz en tu parcela si metes uno en casa
 

@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
 local Config = require(Shared.Config)
+local Horror = require(Shared.Horror)
 local Net = require(Shared.Net)
 local Nights = require(Shared.Nights)
 local Sessions = require(script.Parent.Sessions)
@@ -44,8 +45,40 @@ end
 
 local nextCut = 0
 local cut = 0
+-- El invitado: en las noches difíciles, de madrugada sale un segundo dibujo (siempre uno que ya conocéis).
+-- El perro no: los espantapájaros le tienen miedo y no saldrían.
+local GUESTS = { "Goat", "Lantern", "Doll", "Noon" }
+local invited = false
+local function guest()
+	if invited or Storm.danger < Horror.GuestFrom or Storm.bigOne then
+		return
+	end
+	if Storm.ef < (if Storm.danger >= Horror.GuestFrom * 2 then 2 else 4) then
+		return
+	end
+	invited = true
+	local met, most = {} :: { [string]: boolean }, -1
+	for _, session in Sessions.all do
+		if session.data.stats.seen > most then
+			most, met = session.data.stats.seen, session.data.met
+		end
+	end
+	local pool = {}
+	for _, id in GUESTS do
+		if met[id] and not Creatures.has(id) then
+			table.insert(pool, id)
+		end
+	end
+	if #pool > 0 then
+		local id = pool[dice:NextInteger(1, #pool)]
+		Creatures.add({ id })
+		Net.all("guest", id)
+	end
+end
+
 -- El apagón: cada rato se quedan a oscuras tres parcelas seguidas, y la oscuridad va dando la vuelta a la granja.
 function Omens.step()
+	guest()
 	if not Storm.mood.blackout or Storm.ef < 1 or Storm.now() < nextCut then
 		return
 	end
@@ -74,6 +107,7 @@ local function apply()
 	Storm.haul = Nights.HaulById[plan.haul]
 	Hours.tonight = plan.hour
 	nextCut = Storm.now() + 25
+	invited = false
 	Creatures.summon(omen.creatures)
 	for _, session in Sessions.all do
 		remember(session)

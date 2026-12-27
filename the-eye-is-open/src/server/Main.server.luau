@@ -56,8 +56,8 @@ local function onCharacter(session: Sessions.Session, character: Model)
 		else Layout.yardCFrame(session.yard) * CFrame.new(Layout.SpawnOffset + Vector3.new(0, 4, 0))
 	character:PivotTo(spawn)
 	session.flight = nil
-	-- La primera vez, tiempo de sobra para leer las cuatro láminas del principio.
-	session.flightImmune = Storm.now() + (if session.data.flags.intro then 6 else 26)
+	-- La primera vez, tiempo de sobra para leer las cinco láminas del principio.
+	session.flightImmune = Storm.now() + (if session.data.flags.intro then 6 else 32)
 	Carry.respawned(session)
 	LauncherVisual.apply(session)
 	Story.dress(session)
@@ -159,6 +159,7 @@ Mimics.start()
 Story.start()
 Creatures.start()
 Flights.onTaken = Night.taken
+Flights.onGrab = Night.pulled
 Storm.onBigOne = function()
 	Story.meetAll("Hollow")
 end

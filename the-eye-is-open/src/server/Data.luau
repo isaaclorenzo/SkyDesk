@@ -69,6 +69,7 @@ local function template(): Profile
 			best = 0,
 			nights = 0,
 			bestStreak = 0,
+			danger = 1, -- lo difícil que será su próxima noche
 			wakes = 0,
 			fooled = 0,
 			spotted = 0,

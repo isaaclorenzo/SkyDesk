@@ -26,7 +26,7 @@ local function shot(b, name) fs.writeFile(out .. "/" .. name .. ".json", serde.e
 local function inServer(fn) E.inside(E.server, fn) end
 if part == "libro" then
 	run(2.6) shot(a, "b1_intro") shot(m, "b1_intro_movil") a:click("Intro", "Page")
-	for i = 2, 4 do
+	for i = 2, 5 do
 		run(0.1)
 		for _, d in a.c.player.PlayerGui.Intro:GetChildren() do E.inside(a.c, function() E.fire(d.Activated, a.c) end) end
 		run(2.9) shot(a, "b" .. i .. "_intro")

@@ -35,6 +35,10 @@ local Creatures = {}
 local actors: { Actor } = {}
 Creatures.actors = actors
 local dice = Random.new()
+-- Cuanto peor es la noche, menos descansan entre visita y visita.
+local function rest(seconds: number): number
+	return seconds * (1 - 0.45 * Storm.heat)
+end
 local FLAT = Vector3.new(1, 0, 1)
 local folder: Folder
 
@@ -160,7 +164,12 @@ brains.Goat = {
 		state(actor, "walk", 14)
 	end,
 	step = function(actor: Actor, now: number, dt: number)
-		if actor.state == "walk" then
+		if actor.state == "home" then
+			walk(actor, actor.position.Magnitude > 1 and actor.position.Unit * 145 or ring(145), 20, dt)
+			if now >= actor.ends then
+				state(actor, "walk", rest(12))
+			end
+		elseif actor.state == "walk" then
 			if walk(actor, actor.extra.goal, 9, dt) < 3 or now >= (actor.extra.stroll or 0) then
 				-- Ronda a la gente, a distancia: tiene que poder llegar si alguien contesta.
 				actor.extra.stroll = now + 7
@@ -217,12 +226,12 @@ brains.Goat = {
 					end
 				end
 				aim(actor, nil)
-				state(actor, "walk", G.Every)
+				state(actor, "walk", rest(G.Every))
 			end
 		elseif not chase(actor, now, dt, actor.extra.speed or G.Speed, G.Reach) then
 			aim(actor, nil)
 			actor.extra.goal = ring(130)
-			state(actor, "walk", G.Every)
+			state(actor, "walk", rest(G.Every))
 		end
 	end,
 }
@@ -285,10 +294,10 @@ brains.Lantern = {
 					extra.item = nil
 					Carry.give(session, item)
 					Storm.celebrate(session, item)
-					session.nightPulls += 1
+					Night.pulled(session)
 					session.flightImmune = math.max(session.flightImmune, now + 3)
 					Net.to(session.player, "praise", "THANK YOU, ETTA", 0)
-					state(actor, "gone", L.Move)
+					state(actor, "gone", rest(L.Move))
 					return
 				end
 			end
@@ -463,13 +472,13 @@ brains.Doll = {
 		put(actor, root.Position)
 		if holder.flight then
 			-- El tornado se la ha llevado con él: ya ha pagado.
-			drop(actor, P.Rest)
+			drop(actor, rest(P.Rest))
 			return
 		end
 		if ((root.Position - Layout.Well) * FLAT).Magnitude < P.Well then
 			praise(holder, 1.5, "SHE LIKES THE WELL")
 			Net.all("announce", "🪣 " .. holder.player.DisplayName .. " gave the doll to the well", "good")
-			drop(actor, P.Rest)
+			drop(actor, rest(P.Rest))
 			return
 		end
 		if now - actor.extra.passedAt > 1 then
@@ -489,7 +498,7 @@ brains.Doll = {
 			end
 		end
 		if now >= actor.ends then
-			drop(actor, P.Rest)
+			drop(actor, rest(P.Rest))
 			take(actor, holder)
 		end
 	end,
@@ -517,7 +526,19 @@ local function lesson(session: Sessions.Session): Almanac.Question
 		local left = session.candles
 		answers = { tostring(left), tostring(left + 1), tostring(if left > 0 then left - 1 else 5) }
 	else
-		local row = Almanac.Lessons[dice:NextInteger(1, #Almanac.Lessons)]
+		-- Solo pregunta lo que ya has podido aprender: criaturas que conoces y páginas que has leído.
+		local fair = {}
+		for _, row in Almanac.Lessons do
+			local needs: any = row[5]
+			if
+				needs == nil
+				or (type(needs) == "number" and Almanac.read(session.data.story) >= needs)
+				or session.data.met[needs]
+			then
+				table.insert(fair, row)
+			end
+		end
+		local row = fair[dice:NextInteger(1, #fair)]
 		text = row[1]
 		answers = { row[2], row[3], row[4] }
 	end
@@ -544,7 +565,7 @@ local function dismiss(actor: Actor, correct: boolean)
 	actor.last = pupil
 	actor.extra.question = nil
 	aim(actor, nil)
-	state(actor, "gone", N.Every)
+	state(actor, "gone", rest(N.Every))
 end
 brains.Noon = {
 	start = function(actor: Actor)
@@ -586,7 +607,7 @@ brains.Noon = {
 				Net.to(pupil.player, "question", nil)
 			end
 			aim(actor, nil)
-			state(actor, "gone", N.Every)
+			state(actor, "gone", rest(N.Every))
 		elseif now >= actor.ends or gap(actor, root) > N.Leave then
 			dismiss(actor, false)
 		end
@@ -594,8 +615,16 @@ brains.Noon = {
 }
 
 ---------------------------------------------------------------- Entrada y salida
-function Creatures.summon(ids: { string })
-	Creatures.clear()
+function Creatures.has(id: string): boolean
+	for _, actor in actors do
+		if actor.id == id then
+			return true
+		end
+	end
+	return false
+end
+
+function Creatures.add(ids: { string })
 	for _, id in ids do
 		local part = Instance.new("Part")
 		part.Name = id
@@ -620,6 +649,11 @@ function Creatures.summon(ids: { string })
 		part.Parent = folder
 		table.insert(actors, actor)
 	end
+end
+
+function Creatures.summon(ids: { string })
+	Creatures.clear()
+	Creatures.add(ids)
 end
 
 function Creatures.clear()
@@ -653,16 +687,30 @@ function Creatures.banish(seconds: number)
 			table.clear(actor.heat)
 			actor.extra.goal = ring(145)
 			put(actor, ring(145), Vector3.zero)
-			state(actor, if actor.id == "Dog" then "home" else "walk", seconds)
+			state(actor, "home", seconds)
 		end
 	end
 end
 
+local hushed = false
 function Creatures.step(dt: number)
 	if Storm.ef == 0 then
 		return
 	end
 	local now = Storm.now()
+	-- De The Hollow se esconden hasta los otros dibujos. Al irse, tardan seis segundos en volver a salir.
+	local big = Storm.bigOne ~= nil
+	if big and not hushed then
+		Creatures.banish(6)
+	end
+	hushed = big
+	if big then
+		for _, actor in actors do
+			actor.ends += dt
+			actor.part:SetAttribute("Ends", actor.ends)
+		end
+		return
+	end
 	for _, actor in actors do
 		if Eye.state ~= "asleep" and actor.state ~= "asking" then
 			-- El reloj de todas se para con el Ojo.

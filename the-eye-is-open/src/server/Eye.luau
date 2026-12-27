@@ -17,6 +17,9 @@ Eye.noise = 0
 Eye.ends = 0 -- cuándo termina el estado actual
 local closedAt = 0
 local openedAt = 0
+local deafUntil = 0 -- el molino, o el viento que se para
+local blinked = false
+local dice = Random.new()
 local blame: { [Player]: number } = {}
 
 local function change(state: string, seconds: number, culprit: Player?)
@@ -31,7 +34,7 @@ end
 
 -- Ruido puntual: una cuerda rota suena; una suelta perfecta, al revés, es puro sigilo.
 function Eye.add(player: Player, amount: number)
-	if Eye.state ~= "asleep" or Storm.ef == 0 or Storm.now() < closedAt + Horror.Rest then
+	if Eye.state ~= "asleep" or Storm.ef == 0 or Storm.now() < math.max(deafUntil, closedAt + Horror.Rest) then
 		return
 	end
 	Eye.noise = math.clamp(Eye.noise + amount, 0, 1)
@@ -49,7 +52,7 @@ function Eye.isPulling(session: Sessions.Session): (boolean, number)
 end
 
 local function listen(now: number, dt: number)
-	if now < closedAt + Horror.Rest then
+	if now < math.max(deafUntil, closedAt + Horror.Rest) then
 		return
 	end
 	local players = Sessions.countPlayers()
@@ -65,8 +68,9 @@ local function listen(now: number, dt: number)
 			blame[player] = (blame[player] or 0) + mine * dt
 		end
 	end
-	Eye.noise = math.min(1, Eye.noise + rise * dt * (Storm.mood.noise or 1))
+	Eye.noise = math.min(1, Eye.noise + rise * dt * (Storm.mood.noise or 1) * Horror.noiseMult(Storm.heat))
 	if Eye.noise >= 1 then
+		blinked = false
 		local culprit: Player?, most = nil, 0
 		for player, amount in blame do
 			if amount > most and player.Parent then
@@ -79,7 +83,7 @@ local function listen(now: number, dt: number)
 				Sessions.stat(session, "wakes", 1)
 			end
 		end
-		change("stirring", Horror.Stir, culprit)
+		change("stirring", Horror.stir(Storm.heat), culprit)
 		Story.meetAll("Eye")
 	end
 end
@@ -143,20 +147,23 @@ local function close(reward: boolean)
 	change("asleep", 0)
 end
 
--- Durante unos segundos no oye nada (el molino la adormece).
+-- Durante unos segundos no oye nada (el molino la adormece). Si ya estaba despierta, vale para cuando se duerma.
 function Eye.lull(seconds: number)
+	deafUntil = math.max(deafUntil, Storm.now() + seconds)
 	if Eye.state == "asleep" then
 		Eye.noise = 0
-		closedAt = math.max(closedAt, Storm.now() + seconds - Horror.Rest)
 	end
 end
 
--- Una pesadilla: se despierta sin que nadie haya hecho ruido.
-function Eye.dream()
+-- Una pesadilla: se despierta sin que nadie haya hecho ruido. Devuelve false si ya estaba despierta.
+function Eye.dream(): boolean
 	if Eye.state == "asleep" and Storm.ef > 0 then
-		change("stirring", Horror.Stir)
+		blinked = false
+		change("stirring", Horror.stir(Storm.heat))
 		Story.meetAll("Eye")
+		return true
 	end
+	return false
 end
 
 local sendClock = 0
@@ -166,7 +173,7 @@ function Eye.step(dt: number)
 		if Eye.state ~= "asleep" or Eye.noise > 0 then
 			close(false)
 		end
-		closedAt = now
+		closedAt, deafUntil = now, 0
 		return
 	end
 	if Eye.state == "asleep" then
@@ -179,12 +186,19 @@ function Eye.step(dt: number)
 				session.eyeAt = nil
 				session.inSight = true
 			end
-			change("open", Horror.openTime(Storm.ef))
+			change("open", Horror.openTime(Storm.ef, Storm.heat))
 		end
 	else
 		watch(now, dt)
 		if now >= Eye.ends then
-			close(true)
+			-- En las noches malas, a veces no se ha dormido: solo ha parpadeado.
+			if not blinked and dice:NextNumber() < Horror.blinkChance(Storm.danger) then
+				blinked = true
+				change("stirring", Horror.Blink)
+				Net.all("blink")
+			else
+				close(true)
+			end
 		end
 	end
 	sendClock += dt

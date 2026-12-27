@@ -99,7 +99,7 @@ local function hunt(crow: Crow, now: number, dt: number)
 	if flat.Magnitude < 60 then
 		Story.meet(target, "Scarecrow")
 	end
-	local speed = Horror.crowSpeed(Storm.ef)
+	local speed = Horror.crowSpeed(Storm.ef, Storm.heat)
 		* (Storm.mood.crowSpeed or 1)
 		* (if Sessions.carries(target, "Feather") then 0.8 else 1)
 	local goal = crow.position + flat.Unit * math.min(flat.Magnitude, speed * dt)
@@ -114,7 +114,18 @@ function Scarecrows.step(dt: number)
 	local awake = if Storm.ef == 0 or mood.crows == "none"
 		then 0
 		elseif mood.crows == "all" then Horror.CrowPosts
-		else Horror.crows(Storm.ef, Sessions.countPlayers())
+		else Horror.crows(Storm.ef, Sessions.countPlayers(), Storm.heat)
+	if Storm.bigOne then
+		-- Todo lo que anda se esconde de The Hollow: en ese momento solo hay una regla, tirar juntos.
+		for _, crow in crows do
+			if crow.position ~= crow.post.Position then
+				goHome(crow, 0)
+				crow.model:SetAttribute("Target", 0)
+			end
+			crow.restUntil = now + 6
+		end
+		return
+	end
 	for i, crow in crows do
 		if i > awake then
 			if crow.position ~= crow.post.Position then

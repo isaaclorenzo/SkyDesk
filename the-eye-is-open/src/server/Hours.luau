@@ -99,9 +99,8 @@ function Hours.step()
 	local active = Hours.active
 	if active then
 		-- Los cinco segundos de antes son para leer el aviso.
-		if active.hour.id == "Nightmare" and active.dreams[1] and now >= active.dreams[1] then
+		if active.hour.id == "Nightmare" and active.dreams[1] and now >= active.dreams[1] and Eye.dream() then
 			table.remove(active.dreams, 1)
-			Eye.dream()
 		end
 		if now >= active.ends or Storm.ef == 0 then
 			Hours.active = nil

@@ -122,7 +122,7 @@ Nights.Hours = {
 		id = "Nightmare",
 		icon = "👁️",
 		title = "THE EYE IS DREAMING",
-		rule = "It will open twice. Don't move when it does",
+		rule = "It opens twice, noise or no noise. Don't move",
 	},
 	{
 		id = "RollCall",
@@ -146,7 +146,7 @@ Nights.Hours = {
 		id = "Toys",
 		icon = "🎁",
 		title = "WALT LEFT HIS TOYS OUT",
-		rule = "Six golden toys. Three are fake. Read the names",
+		rule = "Six golden toys. Three are mimics. Read the names",
 	},
 } :: { Hour }
 Nights.HourById = {} :: { [string]: Hour }

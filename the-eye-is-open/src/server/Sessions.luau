@@ -37,6 +37,7 @@ export type Session = {
 	eyeAt: Vector3?,
 	exposure: number,
 	inSight: boolean,
+	danger: number, -- lo difícil que es esta noche para él
 	nightKnown: number, -- último ciclo apuntado en su cuaderno de noches
 	pageTonight: boolean, -- ya ha recogido la página de esta noche
 }
@@ -74,6 +75,7 @@ function Sessions.create(player: Player, data: Data.Profile, yard: number): Sess
 		eyeAt = nil,
 		exposure = 0,
 		inSight = false,
+		danger = data.stats.danger,
 		nightKnown = -1,
 		pageTonight = false,
 	}
@@ -185,7 +187,7 @@ function Sessions.quest(session: Session, id: string, amount: number)
 			quests.progress[i] = math.min(quest.goal, quests.progress[i] + amount)
 			session.dirty = true
 			if quests.progress[i] >= quest.goal then
-				Sessions.toast(session, "Quest complete! Claim it in REWARDS", "good")
+				Sessions.toast(session, "Quest complete! Claim it in GIFTS", "good")
 			end
 		end
 	end
@@ -260,6 +262,8 @@ function Sessions.push(session: Session)
 		carryCap = if session.passes.BigBackpack then 2 else 1,
 		streak = d.streak,
 		candles = session.candles,
+		danger = session.danger,
+		nightPulls = session.nightPulls,
 		story = d.story,
 		met = d.met,
 		pageTonight = session.pageTonight,

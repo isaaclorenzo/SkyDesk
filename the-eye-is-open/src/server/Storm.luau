@@ -63,6 +63,8 @@ Storm.onBigOne = function() end
 Storm.mood = {} :: Almanac.Mood
 Storm.haul = nil :: Nights.Haul? -- de qué va lleno esta noche
 Storm.thunderUntil = 0
+Storm.danger = 1 -- la media de los presentes; la pone Night al anochecer
+Storm.heat = 0
 Storm.goldUntil = 0 -- el pozo ha pagado: hasta entonces sale mucho dorado
 
 -- Cuántos objetos hay de cada altura según la intensidad.
@@ -241,7 +243,7 @@ local function populate()
 			local def = Storm.rollKind(band)
 			local size, variant = Storm.rollSize(), Storm.rollVariant()
 			local mimic: number? = nil
-			if rng:NextNumber() < Horror.mimicChance(Storm.ef) then
+			if rng:NextNumber() < Horror.mimicChance(Storm.ef, Storm.heat) then
 				mimic = rng:NextInteger(1, 9999)
 				-- El cebo: a menudo parece demasiado bueno.
 				if not variant and rng:NextNumber() < 0.25 then
@@ -450,7 +452,7 @@ local function bigOne(now: number, t: number)
 			s = 1,
 			band = 3,
 			h = 58,
-			weight = math.max(10, total * 0.5),
+			weight = math.max(10, total * (0.5 + 0.12 * Storm.heat)),
 			boss = true,
 			rescue = nil,
 		})
