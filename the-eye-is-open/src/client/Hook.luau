@@ -222,7 +222,7 @@ local function drawRopes()
 		if rope.pulling and rope.tension > 0.6 and os.clock() - rope.spit > 0.09 then
 			-- A punto de romperse: escupe chispas por las dos puntas
 			rope.spit = os.clock()
-			local hot = Color3.fromHex("F2C24A"):Lerp(HOT, (rope.tension - 0.6) / 0.4)
+			local hot = Color3.fromHex("F2C24A"):Lerp(HOT, math.floor((rope.tension - 0.6) * 10) / 4)
 			Vfx.at("Spark", entity.position, 2, { color = hot, scale = 0.8 + rope.tension })
 			Vfx.at("Spark", rope.a0.WorldPosition, 1, { color = hot, scale = 0.35 })
 		end

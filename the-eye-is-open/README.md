@@ -69,9 +69,18 @@ De día es un almanaque de granja coloreado a mano. A las 9 la tinta sale del to
 
 Todo sale de `src/client/Ink.luau`. Las paletas están al principio del archivo.
 
+### Texturas y efectos
+
+- **21 materiales** (tablones, corteza, tierra agrietada, tejas, óxido, saco…) hechos a partir de escaneos de [Poly Haven](https://polyhaven.com) y [ambientCG](https://ambientcg.com), redibujados como grabados a tinta. No llevan color: lo pone cada pieza, y por eso la noche puede entintarlos.
+- **9 hojas de partículas animadas**: humo, tinta, hojas, papeles rotos, plumas, chispas, ondas, llamas y viento.
+- **El aire cambia con la noche**: papeles en la normal, cenizas en la de brasas, nieve en la helada, confeti en la de feria y motas moradas en la del Vacío.
+- **Cuando el Ojo se abre, todo lo que flota se queda quieto.** Es otra pista, además del silencio: tú tampoco te muevas.
+
+Quién lleva cada material se elige en `bake/Skins.luau`. Las recetas de los efectos están en `src/client/Vfx.luau`. Los créditos, en `assets/CREDITOS.md`.
+
 ## 1. Abrirlo en Roblox Studio (5 minutos)
 
-1. Descarga `TheEyeIsOpen.rbxlx` y ábrelo con doble clic (o *File → Open from File*). Lo trae todo menos los sonidos.
+1. Descarga `TheEyeIsOpen.rbxlx` y ábrelo con doble clic (o *File → Open from File*). Lo trae todo menos los sonidos y las texturas propias, que se suben a tu cuenta (apartado 2).
 2. *File → Publish to Roblox As…* y crea una experiencia **nueva y privada** (no encima de Rob a Tornado).
 3. *File → Game Settings → Security →* activa **Enable Studio Access to API Services**. Sin esto se juega, pero no se guarda.
 4. Pon el **tamaño del servidor en 8**: hay 8 parcelas.
@@ -100,11 +109,28 @@ El juego está probado en un simulador que imita a Roblox, no en Roblox de verda
 
 Si algo sale en rojo, copia el texto de *Output* y me lo pasas.
 
-## 2. Sonidos: hazlo antes que nada
+## 2. Sonidos y texturas: hazlo antes que nada
+
+### Sonidos
 
 En un juego de terror, el sonido es la mitad del miedo. Hay 30 archivos originales en `audio`: susurros, latido, el gruñido del Ojo, el susto… Hasta que los subas se usan los que trae Roblox, y algunos no suenan.
 
 Studio → *Asset Manager* → importar la carpeta `audio` → copiar cada número en `ReplicatedStorage > Shared > Config`, en `Config.Sounds`. El archivo y la línea se llaman igual.
+
+### Texturas
+
+Roblox no deja meter imágenes dentro del archivo del juego: tienen que estar en tu cuenta. Hasta entonces se ven los materiales y partículas de Roblox, y las hojas animadas que no tienen equivalente (onda, viento y salpicaduras en pantalla) no salen.
+
+Sin clave ni programas, con el juego ya publicado (aunque sea en privado):
+
+1. Studio → *Asset Manager* → *Import* → elige **las 51 imágenes** de `assets/textures`. No les cambies el nombre.
+2. *View → Command Bar*. Copia la línea entera de `tools/texturas_studio.luau`, pégala y pulsa Intro. Tiene que decir «22 materiales puestos».
+3. Guarda y publica.
+
+O con una orden (apartado 3): `python3 tools/roblox.py texturas --usuario N`.
+
+- [ ] Compruébalo: el campo tiene grietas dibujadas, el granero vetas, y al correr sale polvo. Si algo se ve gris o a cuadros, a esa imagen le falta la revisión de Roblox: suele tardar unos minutos.
+- [ ] Las piezas ovaladas (colinas, cuerpos de animales) se ven lisas: Roblox no garantiza materiales en ellas, y el dibujo cuenta con eso.
 
 ## 3. Lo demás que puedes rellenar en `Config`
 
@@ -129,6 +155,8 @@ Todo lo que vale `0` está apagado y los jugadores no lo ven.
 python3 tools/roblox.py plan                              # qué falta, sin conectarse
 python3 tools/roblox.py tienda   --universo U
 python3 tools/roblox.py sonidos  --usuario N --maximo 10  # sin verificar tu identidad: 10 al mes
+python3 tools/roblox.py texturas --usuario N
+lune run bake/variants                                    # crea los materiales con esos números
 rojo build -o TheEyeIsOpen.rbxlx                          # para que el juego lleve los números nuevos
 python3 tools/roblox.py juego    --lugar L                # guarda sin publicar
 python3 tools/roblox.py probar   --universo U --lugar L   # carga el código en el motor real
@@ -207,6 +235,11 @@ Los robots juegan siempre con el equipo del primer día, así que en los peligro
 ```
 rojo build -o TheEyeIsOpen.rbxlx       # reconstruir el archivo de Studio
 lune run bake/items|launchers|map|monsters   # regenerar modelos y mapa
+python3 tools/texturas.py              # descargar y redibujar las texturas
+python3 tools/sprites.py               # las hojas de partículas
+lune run bake/variants                 # materiales de Roblox a partir de las texturas
+lune run tests/vfx_shots carpeta Fire  # capturas con texturas y efectos (cuarto dato «roblox»: sin imágenes propias)
+lune run tests/efectos                 # las partículas: colores, topes en móvil y el aire parado con el Ojo
 python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night, almanac
 lune run tests/horror                  # reglas de la noche, una por una
 lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia, sorpresas, peligro, reglas)

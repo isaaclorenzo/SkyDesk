@@ -26,7 +26,7 @@ local function part(inst, cf, list, tint)
 	-- En una esfera deformada (SpecialMesh) Roblox no promete el material: se dibuja lisa, como el peor caso.
 	local dress = if inst:FindFirstChildOfClass("SpecialMesh") then nil else Materials[inst.MaterialVariant]
 	if dress and tostring(inst.Material):match("(%w+)$") ~= dress[1] then dress = nil end
-	table.insert(list, { mat = dress and (dress[4] or inst.MaterialVariant), tile = dress and dress[2], shape = shape, size = { size.X, size.Y, size.Z }, cf = { cf:GetComponents() }, color = rgb(inst.Color), tr = inst.Transparency, neon = tostring(inst.Material):find("Neon") ~= nil, n = inst.Name, g = S.group, o = S.line })
+	table.insert(list, { mat = dress and (dress[3] or inst.MaterialVariant), tile = dress and dress[2], shape = shape, size = { size.X, size.Y, size.Z }, cf = { cf:GetComponents() }, color = rgb(inst.Color), tr = inst.Transparency, neon = tostring(inst.Material):find("Neon") ~= nil, n = inst.Name, g = S.group, o = S.line })
 end
 
 local SKIN = { "FFCC99", "C98A5B", "8D5A3B", "F2B98A" }

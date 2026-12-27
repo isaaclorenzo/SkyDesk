@@ -72,7 +72,7 @@ def check(name, ok, detail=""):
 
 
 with tempfile.TemporaryDirectory() as tmp:
-    for part in ["tools", "src", "marketing", "audio"]:
+    for part in ["tools", "src", "marketing", "audio", "assets", "bake", "tests"]:
         shutil.copytree(os.path.join(ROOT, part), os.path.join(tmp, part))
     shutil.copy2(os.path.join(ROOT, "TheEyeIsOpen.rbxlx"), tmp)
     config = os.path.join(tmp, "src", "shared", "Config.luau")
@@ -97,6 +97,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check("repetir no duplica", (len(made["game-passes"]), len(made["developer-products"])) == (8, 7), made)
     code, out = run("sonidos", "--usuario", "55", "--maximo", "3")
     check("sube tres sonidos, primero los de miedo", code == 0 and re.search(r"\n\tOpen = [1-9]", open(config).read()) and "pendientes: 27" in out, out)
+    code, out = run("plan")
+    check("el plan encuentra todos los archivos", code == 0 and "Texturas por subir: 51" in out, out)
+    code, out = run("texturas", "--usuario", "55")
+    left = re.findall(r"\n\t(\w+) = 0,", open(config).read().split("Config.Textures = {")[1].split("\n}")[0])
+    check("sube todas las texturas", code == 0 and not left and "pendientes: 0" in out, (out, left))
+    lune = shutil.which("lune") or os.path.expanduser("~/.cargo/bin/lune")
+    r = subprocess.run([lune, "run", "bake/variants"], cwd=tmp, capture_output=True, text=True)
+    made_files = len([f for f in os.listdir(os.path.join(tmp, "assets", "materials")) if f.endswith(".rbxm")])
+    check("con números, 22 materiales", made_files == 22 and "22 materiales listos" in r.stdout, (made_files, r.stdout, r.stderr))
     code, out = run("juego", "--lugar", "4")
     check("no sube un juego sin volver a montar", code != 0 and "rojo build" in out, out)
     os.utime(os.path.join(tmp, "TheEyeIsOpen.rbxlx"))

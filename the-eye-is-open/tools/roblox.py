@@ -4,6 +4,7 @@
     python3 tools/roblox.py plan                     lo que haría, sin conectarse a nada
     python3 tools/roblox.py tienda   --universo U    crea los pases y productos que falten
     python3 tools/roblox.py sonidos  --usuario N     sube los sonidos que falten
+    python3 tools/roblox.py texturas --usuario N     sube las texturas y partículas que falten
     python3 tools/roblox.py imagenes --usuario N --lugar L   icono y miniaturas
     python3 tools/roblox.py juego    --lugar L       guarda el juego SIN publicarlo
     python3 tools/roblox.py juego    --lugar L --publicar    lo publica
@@ -49,15 +50,15 @@ def entries(source, name):
     return found
 
 
-def sounds(source):
-    a, b = block(source, "Sounds")
+def numbers(source, name):
+    a, b = block(source, name)
     return {k: int(v) for k, v in re.findall(r"^\t(\w+) = (\d+),", source[a:b], re.M)}
 
 
 def write_id(section, key, value):
     source = read_config()
     a, b = block(source, section)
-    if section == "Sounds":
+    if section in ("Sounds", "Textures"):
         pattern, new = r"(\n\t%s = )\d+" % key, r"\g<1>%d" % value
     else:
         pattern, new = r"(\n\t%s = \{\s*id = )\d+" % key, r"\g<1>%d" % value
@@ -164,7 +165,7 @@ def upload(a, kind, name, data, mime, filename, extra=None):
 
 
 def upload_sounds(a):
-    pending = [k for k, v in sounds(read_config()).items() if v == 0]
+    pending = [k for k, v in numbers(read_config(), "Sounds").items() if v == 0]
     pending.sort(key=lambda k: SOUND_ORDER.index(k) if k in SOUND_ORDER else 99)
     for key in pending[: a.maximo]:
         number = upload(a, "Audio", "Eye " + key, content("audio", key + ".ogg"), "audio/ogg", key + ".ogg")
@@ -172,6 +173,23 @@ def upload_sounds(a):
         print("  %-12s -> %d" % (key, number))
     left = len(pending) - min(len(pending), a.maximo)
     print("Sonidos pendientes: %d" % left)
+
+
+def texture_file(key):
+    return key + (".png" if key.startswith("Fx_") else ".jpg")
+
+
+def upload_textures(a):
+    pending = [k for k, v in numbers(read_config(), "Textures").items() if v == 0]
+    for key in pending[: a.maximo]:
+        name = texture_file(key)
+        mime = "image/png" if name.endswith(".png") else "image/jpeg"
+        number = upload(a, "Image", "Eye " + key, content("assets", "textures", name), mime, name,
+                        {"assetPrivacy": "OpenUse"})
+        write_id("Textures", key, number)
+        print("  %-12s -> %d" % (key, number))
+    print("Texturas pendientes: %d" % max(0, len(pending) - a.maximo))
+    print("Ahora: lune run bake/variants && rojo build -o TheEyeIsOpen.rbxlx")
 
 
 def images(a):
@@ -238,21 +256,24 @@ def plan(_):
             if not os.path.exists(icon):
                 missing.append(e["key"])
             print("%-9s %-22s %4d Robux  %s" % (section, e["name"], e["price"], e["id"] or "por crear"))
-    pending = [k for k, v in sounds(source).items() if v == 0]
+    pending = [k for k, v in numbers(source, "Sounds").items() if v == 0]
     print("Sonidos por subir: %d" % len(pending))
     missing += [k for k in pending if not os.path.exists(os.path.join(ROOT, "audio", k + ".ogg"))]
+    pending = [k for k, v in numbers(source, "Textures").items() if v == 0]
+    print("Texturas por subir: %d" % len(pending))
+    missing += [k for k in pending if not os.path.exists(os.path.join(ROOT, "assets", "textures", texture_file(k)))]
     if missing:
         raise Fallo("Faltan archivos para: " + ", ".join(missing))
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    needs = {"plan": (plan, []), "tienda": (shop, ["universo"]), "sonidos": (upload_sounds, ["autor"]),
+    needs = {"plan": (plan, []), "tienda": (shop, ["universo"]), "sonidos": (upload_sounds, ["autor"]), "texturas": (upload_textures, ["autor"]),
              "imagenes": (images, ["autor", "lugar"]), "juego": (place, ["lugar"]), "probar": (probe, ["universo", "lugar"])}
     p.add_argument("orden", choices=needs)
     for name in ["universo", "lugar", "usuario", "grupo"]:
         p.add_argument("--" + name, type=int)
-    p.add_argument("--maximo", type=int, default=100, help="cuántos sonidos subir como mucho")
+    p.add_argument("--maximo", type=int, default=100, help="cuántos sonidos o texturas subir como mucho")
     p.add_argument("--publicar", action="store_true")
     a = p.parse_args()
     run, required = needs[a.orden]

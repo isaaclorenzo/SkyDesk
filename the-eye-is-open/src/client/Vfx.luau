@@ -404,10 +404,13 @@ local function build(name: string): ParticleEmitter?
 	return emitter
 end
 
--- Explosiones: unos pocos emisores por receta que se turnan. Lo que ya está en el aire no cambia de color.
-local TURNS = 5
+-- Explosiones: unos pocos emisores por receta que se reutilizan. En Roblox, cambiar el color o el tamaño de un
+-- emisor cambia también lo que ya está en el aire: por eso solo se comparte si el efecto es idéntico (`look`) o si
+-- el emisor ya está vacío (`free`). Y nunca dos veces en el mismo fotograma: saldría todo del último sitio (`used`).
+type Slot = { at: Attachment, emitter: ParticleEmitter, look: string, free: number, used: number }
+local MOST = 10
 local holder: BasePart? = nil
-local pools: { [string]: { list: { { at: Attachment, emitter: ParticleEmitter } }, turn: number } } = {}
+local pools: { [string]: { Slot } } = {}
 local purse, filled = 300, 0
 type Options = { color: Color3?, to: Color3?, scale: number?, up: Vector3? }
 
@@ -427,6 +430,35 @@ local function stage(): BasePart
 	return holder :: BasePart
 end
 
+local function slotFor(name: string, look: string, now: number): (Slot?, boolean)
+	local list = pools[name]
+	if not list then
+		list = {}
+		pools[name] = list
+	end
+	local best: Slot? = nil
+	for _, slot in list do
+		if slot.look == look and now - slot.used > 0.05 then
+			return slot, false
+		elseif not best or slot.free < best.free then
+			best = slot
+		end
+	end
+	if best and (best.free < now or #list >= MOST) then
+		return best, false
+	end
+	local emitter = build(name)
+	if not emitter then
+		return nil, false
+	end
+	local at = Instance.new("Attachment")
+	at.Parent = stage()
+	emitter.Parent = at
+	local slot: Slot = { at = at, emitter = emitter, look = "", free = 0, used = 0 }
+	table.insert(list, slot)
+	return slot, true
+end
+
 function Vfx.at(name: string, position: Vector3, count: number, opt: Options?)
 	local recipe = RECIPES[name]
 	local scale = opt and opt.scale or 1
@@ -442,36 +474,35 @@ function Vfx.at(name: string, position: Vector3, count: number, opt: Options?)
 	if amount < 1 then
 		return
 	end
-	local pool = pools[name]
-	if not pool then
-		pool = { list = {}, turn = 0 }
-		pools[name] = pool
-	end
-	pool.turn = pool.turn % TURNS + 1
-	local slot = pool.list[pool.turn]
+	local color = opt and opt.color or recipe.color
+	local to = opt and opt.to or color
+	scale = math.max(0.1, math.round(scale * 5) / 5)
+	local look = color:ToHex() .. to:ToHex() .. scale
+	local slot, fresh = slotFor(name, look, now)
 	if not slot then
-		local emitter = build(name)
-		if not emitter then
-			return
-		end
-		local at = Instance.new("Attachment")
-		at.Parent = stage()
-		emitter.Parent = at
-		slot = { at = at, emitter = emitter }
-		pool.list[pool.turn] = slot
+		return
 	end
 	purse -= amount
 	local up = opt and opt.up or Vector3.yAxis
-	local side = if math.abs(up.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
-	local right = side:Cross(up).Unit
-	slot.at.CFrame = CFrame.fromMatrix(position, right, up.Unit)
-	local color = opt and opt.color or recipe.color
-	slot.emitter.Color = ColorSequence.new(color, opt and opt.to or color)
-	slot.emitter.Size = curve(recipe.size, scale * shrinkOf(recipe))
-	local speed = recipe.speed or { 0, 0 }
-	local push = scale ^ 0.6
-	slot.emitter.Speed = NumberRange.new(speed[1] * push, speed[2] * push)
-	slot.emitter:Emit(amount)
+	local side = if math.abs(up.Unit.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+	slot.at.CFrame = CFrame.fromMatrix(position, side:Cross(up).Unit, up.Unit)
+	slot.free, slot.used = now + recipe.life[2], now
+	if slot.look ~= look then
+		slot.look = look
+		slot.emitter.Color = ColorSequence.new(color, to)
+		slot.emitter.Size = curve(recipe.size, scale * shrinkOf(recipe))
+		local speed = recipe.speed or { 0, 0 }
+		local push = scale ^ 0.6
+		slot.emitter.Speed = NumberRange.new(speed[1] * push, speed[2] * push)
+	end
+	if fresh then
+		-- Recién creado, un emisor puede ignorar la primera orden: se le da un fotograma.
+		task.delay(0.03, function()
+			slot.emitter:Emit(amount)
+		end)
+	else
+		slot.emitter:Emit(amount)
+	end
 end
 
 ---------------------------------------------------------------- Efectos que duran
