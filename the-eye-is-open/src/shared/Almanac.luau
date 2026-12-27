@@ -646,18 +646,20 @@ export type Chore = {
 	icon: string,
 	name: string,
 	place: string, -- clave de Layout.Places
-	seconds: number, -- segundos de una persona; dos personas, la mitad
+	seconds: number, -- lo que le cuesta a una persona; entre dos, la mitad
 	how: string,
 	reward: string,
 }
+-- Cada uno se hace de una manera distinta: correr, saltar, estarse quieto, dar de comer, obedecer, perseguir y llevar.
+-- seconds: vueltas, campanadas, segundos u órdenes, según el encargo (ver Chores).
 Almanac.Chores = {
 	{
 		id = "Mill",
 		icon = "🌬️",
 		name = "TURN THE WINDMILL",
 		place = "Mill",
-		seconds = 10,
-		how = "Stand by the windmill. More people, faster.",
+		seconds = 4,
+		how = "RUN in circles inside the ring. More people, faster.",
 		reward = "The Eye can't hear anyone for 40 seconds",
 	},
 	{
@@ -665,8 +667,8 @@ Almanac.Chores = {
 		icon = "🔔",
 		name = "RING THE BARN BELL",
 		place = "Barn",
-		seconds = 9,
-		how = "Stand by the barn. More people, faster.",
+		seconds = 7,
+		how = "JUMP to grab the rope. It's loud. That's the point.",
 		reward = "Everything that walks goes home for 40 seconds",
 	},
 	{
@@ -674,8 +676,8 @@ Almanac.Chores = {
 		icon = "🕯️",
 		name = "LIGHT THE GRAVES",
 		place = "Graves",
-		seconds = 12,
-		how = "Three graves, three candles. Stand at each one.",
+		seconds = 9,
+		how = "Three graves. STAND STILL at each one or the match goes out.",
 		reward = "Everyone who helped gets a candle back",
 	},
 	{
@@ -684,7 +686,7 @@ Almanac.Chores = {
 		name = "FEED THE WELL",
 		place = "Well",
 		seconds = 1,
-		how = "Bring it something you pulled out of the storm.",
+		how = "BRING it something you pulled out of the storm.",
 		reward = "It pays double, and the wind fills with gold",
 	},
 	{
@@ -692,9 +694,27 @@ Almanac.Chores = {
 		icon = "☎️",
 		name = "THE PHONE IS RINGING",
 		place = "House",
-		seconds = 3,
-		how = "Somebody should pick it up.",
+		seconds = 4,
+		how = "Pick it up and OBEY. But only when Rose says.",
 		reward = "Whoever answers gets paid. And hears it",
+	},
+	{
+		id = "Hen",
+		icon = "🐔",
+		name = "JUNE'S HEN IS OUT",
+		place = "Coop",
+		seconds = 1,
+		how = "CATCH her. She has to stop to breathe.",
+		reward = "She was golden all along. Take her home",
+	},
+	{
+		id = "Letter",
+		icon = "✉️",
+		name = "TOM WROTE A LETTER",
+		place = "Letter",
+		seconds = 2,
+		how = "CARRY it from the barn to the old house.",
+		reward = "Counts as one more pull tonight for whoever carried it",
 	},
 } :: { Chore }
 Almanac.ChoreById = {} :: { [string]: Chore }
@@ -703,6 +723,19 @@ for _, chore in Almanac.Chores do
 end
 Almanac.ChoreTimes = { 78, 180 } -- segundo del ciclo en que toca cada encargo
 Almanac.ChoreLength = 62
+-- El teléfono juega a "Rose dice". Si no lo dice Rose, no se hace.
+Almanac.Orders = {
+	{ id = "Jump", text = "JUMP" },
+	{ id = "Freeze", text = "DON'T MOVE" },
+	{ id = "Spin", text = "TURN ALL THE WAY AROUND" },
+} :: { { id: string, text: string } }
+Almanac.Letters = {
+	'"Dear Mother. It is loud up here. We are fine. Love, Tom."',
+	'"Dear Mother. I am not scared of the scarecrows now. They are scared of the Eye too. Love, Tom."',
+	'"Dear Mother. Please leave the window open. Love, Tom. PS. Not for the wind. For us."',
+	'"Dear Ada. You can stop saying sorry on the radio. Love, Tom."',
+	'"Dear whoever carried this. You run funny. Thank you. Love, Tom."',
+} :: { string }
 Almanac.Phone = {
 	'"Hello? Is it morning yet?"',
 	'"Tell Ada I\'m not cold."',

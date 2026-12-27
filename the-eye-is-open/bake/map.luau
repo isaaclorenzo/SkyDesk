@@ -768,6 +768,7 @@ for patch = 1, 8 do
 			post = post or (Vector3.new(x, 0, z) - Layout.crowPost(crow).Position).Magnitude < 7
 		end
 		post = post or (Vector3.new(x, 0, z) - Layout.Playground.Position).Magnitude < 21
+			or (Vector3.new(x, 0, z) - Layout.Places.Coop[1]).Magnitude < 13
 		if not post then
 			local k = Kit.new("Corn")
 			for stalk = 0, 2 do

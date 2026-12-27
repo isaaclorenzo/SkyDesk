@@ -2,9 +2,11 @@
 -- "¿Y ahora qué?": una sola línea con lo que hay que hacer, y una marca en el mundo que dice dónde.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
 local Format = require(Shared.Format)
+local ItemVisual = require(Shared.ItemVisual)
 local Layout = require(Shared.Layout)
 local Net = require(Shared.Net)
 local State = require(script.Parent.State)
@@ -12,6 +14,8 @@ local World = require(script.Parent.World)
 local Drawings = require(script.Parent.Drawings)
 local Fx = require(script.Parent.Fx)
 local Ink = require(script.Parent.Ink)
+local Vfx = require(script.Parent.Vfx)
+local Spots = require(script.Parent.Spots)
 local Theme = require(script.Parent.ui.Theme)
 
 local Tasks = {}
@@ -105,6 +109,81 @@ local function drawPage(at: Vector3?)
 		* CFrame.Angles(0, t * 0.8, 0)
 end
 
+---------------------------------------------------------------- La gallina
+local hen: Model? = nil
+local henBase = 0
+-- Por dónde va: el servidor manda cada carrera entera (de dónde a dónde y cuándo) y aquí se dibuja entre medias.
+local function drawHen(leg: any?, now: number): Vector3?
+	if not leg then
+		if hen then
+			Vfx.at("Feather", hen:GetPivot().Position, 14)
+			hen:Destroy()
+			hen = nil
+		end
+		return nil
+	end
+	local model: Model
+	if hen then
+		model = hen
+	else
+		model = ItemVisual.create("Chicken", nil, 1, 1)
+		model.Name = "Hen"
+		henBase = model:GetAttribute("Half") :: number
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			end
+		end
+		(model.PrimaryPart :: BasePart).Anchored = true
+		Ink.outline(model)
+		hen = model
+		model.Parent = Fx.folder
+	end
+	local t = math.clamp((now - leg.t0) / math.max(0.01, leg.t1 - leg.t0), 0, 1)
+	local at = leg.from:Lerp(leg.to, t)
+	local running = t < 1
+	local hop = if running then math.abs(math.sin(now * 16)) * 1.1 else 0
+	-- Parada, picotea: jadea y mira a los lados.
+	local nod = if running then -8 else math.sin(now * 7) * 12 - 6
+	local way = (leg.to - leg.from) * Vector3.new(1, 0, 1)
+	local face = if way.Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, way) else CFrame.new()
+	local turn = if running then 0 else math.sin(now * 2.3) * 0.7
+	(model.PrimaryPart :: BasePart).CFrame = CFrame.new(at.X, henBase + 0.2 + hop, at.Z)
+		* face
+		* CFrame.Angles(math.rad(nod), turn, 0)
+	return at
+end
+
+---------------------------------------------------------------- La campana del granero
+local ringing = 0
+local function bellwork()
+	local bell = Workspace:WaitForChild("Map"):WaitForChild("Scenery"):WaitForChild("BarnBell", 30)
+	local hub = bell and bell:FindFirstChild("Hub") :: BasePart?
+	if not bell or not hub then
+		return
+	end
+	local home = hub.CFrame
+	local parts: { BasePart }, rest: { CFrame } = {}, {}
+	for _, part in bell:GetChildren() do
+		if part:IsA("BasePart") then
+			table.insert(parts, part)
+			table.insert(rest, home:Inverse() * part.CFrame)
+		end
+	end
+	local frames = table.clone(rest)
+	RunService.PreRender:Connect(function(dt)
+		if ringing <= 0 then
+			return
+		end
+		ringing = math.max(0, ringing - dt * 0.35)
+		local turned = home * CFrame.Angles(math.rad(math.sin(os.clock() * 7) * 46 * ringing), 0, 0)
+		for i, offset in rest do
+			frames[i] = turned * offset
+		end
+		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end)
+end
+
 -- ¿Le queda algún dibujo por encontrar en la casa?
 local function missing(p: any): boolean
 	for _, sheet in Almanac.Sheets do
@@ -167,19 +246,43 @@ function Tasks.start()
 	Net.on("page", function(at: Vector3?)
 		State.page = at
 	end)
-	Net.on("chore", function(id: string, ends: number, done: { number })
-		State.chore = { id = id, ends = ends, done = done }
+	Net.on("chore", function(id: string, ends: number, done: { number }, aux: any)
+		State.chore = { id = id, ends = ends, done = done, aux = aux }
 		Fx.play(if id == "Phone" then "Radio" else "Upgrade", 0.7)
 	end)
 	Net.on("choreAt", function(done: { number })
-		if State.chore then
-			State.chore.done = done
+		local chore = State.chore
+		if chore then
+			if chore.id == "Bell" and (done[1] or 0) > (chore.done[1] or 0) then
+				ringing = 1
+				Fx.play("Goat", 0.62, 0.9)
+			end
+			chore.done = done
 		end
 	end)
+	Net.on("choreAux", function(aux: any)
+		local chore = State.chore
+		if chore then
+			local before = chore.aux and chore.aux.say
+			chore.aux = aux
+			if aux.say and aux.say ~= before then
+				Fx.play("Radio", 1.3)
+			end
+		end
+	end)
+	Net.on("tricked", function()
+		Fx.play("Giggle", 1.2)
+		State.fire("hint", "☎️ Rose didn't say!")
+	end)
+	task.spawn(bellwork)
 	Net.on("choreEnd", function(id: string, result: string)
 		State.chore = nil
 		local chore = Almanac.ChoreById[id]
 		if chore and result == "done" then
+			if id == "Bell" then
+				ringing = 1
+				Fx.play("Goat", 0.5, 1)
+			end
 			State.fire("chore", chore)
 		end
 	end)
@@ -202,6 +305,8 @@ function Tasks.start()
 			local def = chore and Almanac.ChoreById[chore.id]
 			local wanted = State.page and not p.pageTonight and phase.ef > 0
 			drawPage(if wanted then State.page else nil)
+			local aux = chore and chore.aux or {}
+			local henNow = drawHen(if phase.ef > 0 then aux.hen else nil, now)
 			-- Quien aún no ha sacado nada tiene bastante con la cuerda.
 			local learning = p.stats.pulls < 1
 			if not learning and phase.ef > 0 then
@@ -220,8 +325,18 @@ function Tasks.start()
 				elseif chore and def then
 					local places = Layout.Places[def.place]
 					local total = 0
+					local name, how = def.name, if now % 8 < 4.5 then def.how else "Reward: " .. def.reward
 					for i, place in places do
 						total += chore.done[i] or 0
+						if def.id == "Hen" then
+							continue
+						elseif def.id == "Letter" then
+							-- Una sola marca: primero dónde está la carta y luego adónde va.
+							if (i == 1) == (aux.holder == nil) then
+								show(if i == 1 then "✉️" else "🏚️", place, root, Layout.PlaceReach)
+							end
+							continue
+						end
 						show(
 							def.icon,
 							place,
@@ -230,11 +345,23 @@ function Tasks.start()
 							(chore.done[i] or 0) >= def.seconds / #places - 0.01
 						)
 					end
+					if henNow then
+						show("🐔", henNow, root, 0)
+					end
+					if aux.holder == player.UserId then
+						name, how =
+							"YOU HAVE THE LETTER", "Take it to the old house. If the storm takes you, it blows away"
+					elseif aux.holder then
+						local friend = Players:GetPlayerByUserId(aux.holder)
+						how = (if friend then friend.DisplayName else "Somebody") .. " has it. Keep them alive"
+					elseif aux.say and ((root.Position - places[1]) * Vector3.new(1, 0, 1)).Magnitude < 16 then
+						name, how = aux.say, "Only do it if ROSE says"
+					end
 					say(
-						def.id,
+						def.id .. (aux.say or ""),
 						def.icon,
-						def.name,
-						if now % 8 < 4.5 then def.how else "Reward: " .. def.reward,
+						name,
+						how,
 						Format.time(math.max(0, chore.ends - now)),
 						total / def.seconds
 					)
@@ -243,13 +370,25 @@ function Tasks.start()
 				if hour and hour.hour.id == "RollCall" and now < hour.ends then
 					show("🪣", Layout.Well, root, 26)
 				end
+				local square = Spots.square()
+				if square then
+					show("🖍️", square, root, 0)
+				end
 				if wanted then
 					show("📜", State.page :: Vector3, root, 0)
 					if not strip.Visible then
 						local lead = if p.story.pages == 0 and p.story.edition == 1
 							then "The storm dropped a page of the almanac"
+							elseif p.story.edition > Almanac.Books then "Somebody left you a note"
 							else string.format("You have %d of %d", p.story.pages, Almanac.PageCount)
-						say("page", "📜", "FIND TONIGHT'S PAGE", lead, "", nil)
+						say(
+							"page",
+							"📜",
+							if p.story.edition > Almanac.Books then "FIND TONIGHT'S NOTE" else "FIND TONIGHT'S PAGE",
+							lead,
+							"",
+							nil
+						)
 					end
 				elseif not strip.Visible and not p.visited and p.stats.seen >= 1 and not State.tug then
 					-- Ya no queda nada que buscar en el campo: la casa está abierta.
@@ -266,9 +405,12 @@ function Tasks.start()
 					)
 				end
 			end
-			if State.bigOne or State.reading then
+			if State.bigOne or (State.reading and not aux.say) then
 				strip.Visible = false -- ahí va la barra de The Hollow, o lo que estés leyendo
 			end
+		end
+		if not State.chore then
+			drawHen(nil, 0)
 		end
 		for i = used + 1, #marks do
 			marks[i].gui.Enabled = false

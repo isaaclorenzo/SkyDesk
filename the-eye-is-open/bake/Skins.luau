@@ -106,6 +106,9 @@ local S = {
 	Page = { Paper = "FBF3DC E4D3AE" },
 	------------------------------------------------ La granja
 	Ground = { Grass = "6CC551 8FD16A", Earth = "D9BC74 CDAA60 BF9A53 B08B48" },
+	BellFrame = { Wood = "6B4A2E 4B3828", Shingles = "4A4650", Rock = "7F888D" },
+	Coop = { Planks = "B23A30 8E2B24", Wood = "4B3828 8A7C62", Shingles = "4A4650 57525E" },
+	Telephone = { Wood = "6B4A2E 4B3828" },
 	SwingSet = { Wood = "6B4A2E 4B3828" },
 	Swing = { Wood = "8A5733", Rope = "C2A878" },
 	Remains = {

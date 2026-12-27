@@ -190,14 +190,18 @@ local function millwork()
 			table.insert(rest, axis:Inverse() * part.CFrame)
 		end
 	end
-	local angle, clock = 0, 0
+	local angle, clock, push = 0, 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		clock += dt
 		if clock < 0.1 or not State.storm then
 			return
 		end
 		local gust = 0.6 + math.noise(os.clock() * 0.5, 3) * 0.8
-		angle += clock * (0.35 + World.phase().ef * 0.3) * math.max(0.05, gust)
+		-- Con gente corriendo alrededor, coge velocidad; y le dura un rato.
+		local chore = State.chore
+		local goal = if chore and chore.id == "Mill" then (chore.done[1] or 0) * 1.6 else 0
+		push += (goal - push) * math.min(1, clock * (if goal > push then 2 else 0.06))
+		angle += clock * ((0.35 + World.phase().ef * 0.3) * math.max(0.05, gust) + push)
 		clock = 0
 		local turned = axis * CFrame.Angles(0, 0, angle)
 		for i, offset in rest do

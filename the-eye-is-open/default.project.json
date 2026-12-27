@@ -16,7 +16,7 @@
     },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "StarterPlayer": {
-      "$properties": { "CameraMaxZoomDistance": 70, "CharacterWalkSpeed": 24 },
+      "$properties": { "CameraMaxZoomDistance": 70, "CharacterWalkSpeed": 24, "CharacterUseJumpPower": false, "CharacterJumpHeight": 7.2 },
       "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
     },
     "Lighting": {

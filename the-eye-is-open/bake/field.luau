@@ -79,7 +79,7 @@ return function(Kit, Layout, map, fields, scenery, place, surface, textLabel)
 	---------------------------------------------------------------- Charcos
 	-- De noche son trozos de cielo en el suelo.
 	local pools = Kit.new("Pools")
-	for i, p in { { 24, 118, 1.2 }, { 101, 96, 1 }, { 158, 128, 1.5 }, { 214, 104, 0.9 }, { 251, 134, 1.3 }, { 303, 112, 1.1 }, { 338, 90, 0.8 } } do
+	for i, p in { { 24, 118, 1.2 }, { 101, 96, 1 }, { 178, 124, 1.4 }, { 214, 104, 0.9 }, { 251, 134, 1.3 }, { 303, 112, 1.1 }, { 338, 90, 0.8 } } do
 		local a = math.rad(p[1])
 		local x, z, s = math.sin(a) * p[2], math.cos(a) * p[2], p[3]
 		pools.ball({ 13 * s, 0.5, 9 * s }, { x, 0.18, z }, SOIL, { name = "Furrow", rot = { 0, i * 40, 0 } })
@@ -211,9 +211,10 @@ return function(Kit, Layout, map, fields, scenery, place, surface, textLabel)
 		put(seat, play * CFrame.new(s * 3.5, 12.7, 0), scenery)
 	end
 	local chalk = Kit.new("Hopscotch")
-	local cells = { { 0, 0 }, { 0, 1 }, { -0.55, 2 }, { 0.55, 2 }, { 0, 3 }, { -0.55, 4 }, { 0.55, 4 }, { 0, 5 } }
-	for i, c in cells do
-		chalk.box({ 3.6, 0.1, 3.6 }, { c[1] * 7, 0.3, -9 - c[2] * 4 }, CHALK, { name = "Chalk" .. i })
+	local cells = Layout.Hopscotch
+	for i, cell in cells do
+		local at = play:PointToObjectSpace(cell.Position)
+		chalk.box({ 3.6, 0.1, 3.6 }, { at.X, 0.3, at.Z }, CHALK, { name = "Chalk" .. i })
 	end
 	chalk.plank({ -2, 0.4, -27.6 }, { 2, 0.4, -30.6 }, 0.5, 0.12, "4B3828")
 	chalk.plank({ -1.8, 0.42, -30.8 }, { 1.9, 0.42, -27.4 }, 0.5, 0.12, "4B3828")
@@ -228,6 +229,68 @@ return function(Kit, Layout, map, fields, scenery, place, surface, textLabel)
 			Color3.fromHex("4B3828")
 		)
 		label:FindFirstChildOfClass("UIStroke"):Destroy()
+	end
+
+	---------------------------------------------------------------- Los encargos
+	-- La campana del granero: un marco, una cuerda a la que solo se llega saltando y la campana, que mueve el cliente.
+	do
+		local frame = Kit.new("BellFrame")
+		local at = CFrame.lookAt(Layout.Places.Barn[1], Vector3.zero)
+		frame.mirror(function(s)
+			frame.rod({ s * 4.6, 0, 0 }, { s * 4, 14, 0 }, 0.9, "6B4A2E")
+			frame.rod({ s * 4.4, 0, 2.6 }, { s * 4.2, 7, 0.1 }, 0.5, "4B3828")
+			frame.box({ 1.8, 0.8, 1.8 }, { s * 4.6, 0.4, 0 }, "7F888D")
+		end)
+		frame.rod({ -5, 14, 0 }, { 5, 13.8, 0 }, 0.9, "4B3828")
+		frame.plank({ -5.4, 15, 0 }, { 5.4, 14.8, 0 }, 2.6, 0.4, "4A4650")
+		put(frame, at, scenery)
+		local bell = Kit.new("BarnBell")
+		bell.ball(0.6, { 0, 0, 0 }, "2A2A35", { name = "Hub" })
+		bell.cyl(1.6, 0.8, { 0, -0.7, 0 }, "A87D2C")
+		bell.cyl(2.3, 1.3, { 0, -1.6, 0 }, "C79A3C")
+		bell.cyl(3.1, 0.6, { 0, -2.4, 0 }, "A87D2C")
+		bell.ball(0.9, { 0, -2.8, 0 }, "2A2A35")
+		bell.limb({ { 0, -2.8, 0 }, { 0.15, -4.6, 0 }, { 0, -6.4, 0 } }, 0.22, 0.22, "C2A878")
+		bell.ball({ 0.6, 0.8, 0.6 }, { 0, -6.6, 0 }, "C2A878")
+		put(bell, at * CFrame.new(0, 13.4, 0), scenery)
+	end
+	-- El gallinero de June. La puerta, abierta.
+	do
+		local coop = Kit.new("Coop")
+		coop.pair("box", { 0.6, 2.4, 0.6 }, { 2.6, 1.2, 1.8 }, "4B3828")
+		coop.pair("box", { 0.6, 2.4, 0.6 }, { 2.6, 1.2, -1.8 }, "4B3828")
+		coop.box({ 6.4, 4, 4.6 }, { 0, 4.3, 0 }, "B23A30")
+		coop.plank({ -3.7, 6, 0 }, { 0, 8.3, 0 }, 5.6, 0.4, "4A4650")
+		coop.plank({ 3.7, 6, 0 }, { 0, 8.3, 0 }, 5.6, 0.4, "57525E")
+		coop.box({ 1.8, 2.3, 0.2 }, { 0.8, 3.7, -2.3 }, "17121A")
+		coop.at({ 1.7, 3.7, -2.4 }, { 0, -115, 0 }, function()
+			coop.box({ 1.8, 2.3, 0.2 }, { -0.9, 0, 0 }, "8E2B24")
+		end)
+		coop.plank({ 0.8, 2.6, -2.3 }, { 0.8, 0.2, -6 }, 1.5, 0.2, "8A7C62")
+		for i = 0, 3 do
+			coop.box({ 1.4, 0.16, 0.16 }, { 0.8, 2.2 - i * 0.6, -3 - i * 0.92 }, "4B3828", { d = true })
+		end
+		coop.box({ 1.8, 1, 0.2 }, { -1.7, 4.9, -2.35 }, "E9E2D0")
+		for i = 0, 6 do
+			coop.ball({ 0.5, 0.12, 0.9 }, { -2 + i * 0.9, 0.3, -5 - i % 3 * 1.3 }, "F6EFDC", { rot = { 0, i * 50, 0 }, d = i > 3 })
+		end
+		put(coop, CFrame.lookAt(Layout.Places.Coop[1], Vector3.zero), scenery)
+	end
+	-- El teléfono de la casa, en una silla, en el porche de nadie. El cable no va a ninguna parte.
+	do
+		local phone = Kit.new("Telephone")
+		phone.box({ 2.6, 0.4, 2.6 }, { 0, 2.5, 0 }, "6B4A2E")
+		phone.pair("box", { 0.35, 2.4, 0.35 }, { 1.1, 1.2, 1.1 }, "4B3828")
+		phone.pair("box", { 0.35, 2.4, 0.35 }, { 1.1, 1.2, -1.1 }, "4B3828")
+		phone.pair("box", { 0.35, 3.4, 0.35 }, { 1.1, 4.2, 1.2 }, "4B3828")
+		phone.box({ 2.5, 1, 0.25 }, { 0, 5.2, 1.2 }, "6B4A2E")
+		phone.box({ 1.6, 0.6, 1.3 }, { 0, 3, -0.1 }, "17121A")
+		phone.wedge({ 1.6, 0.6, 1.1 }, { 0, 3.5, 0 }, "17121A")
+		phone.cyl(0.9, 0.14, { 0, 3.45, -0.55 }, "F2E6C9", { axis = "z", rot = { -30, 0, 0 } })
+		phone.rod({ -0.95, 3.95, 0.1 }, { 0.95, 3.95, 0.1 }, 0.3, "17121A")
+		phone.pair("ball", { 0.6, 0.5, 0.6 }, { 0.95, 3.8, 0.1 }, "17121A")
+		phone.limb({ { 0.8, 3, 0.2 }, { 1.9, 1.6, 0.4 }, { 1.6, 0.3, 1.6 }, { 3.4, 0.3, 3 } }, 0.14, 0.14, "2A2A35")
+		put(phone, CFrame.lookAt(Layout.Places.House[1], Vector3.zero), scenery)
 	end
 	return total
 end

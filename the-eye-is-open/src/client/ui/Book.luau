@@ -800,9 +800,10 @@ function Book.start()
 		end
 	end)
 	-- La sorpresa de la una: el aviso, cinco segundos; la cuenta atrás se queda en el marcador.
-	Net.on("hour", function(id: string, ends: number)
+	Net.on("hour", function(id: string, ends: number, stars: { any }?)
 		local hour = Nights.HourById[id]
 		State.hour = { hour = hour, ends = ends }
+		State.fire("hour", id, ends, stars or {})
 		shoutUntil, shoutRed = os.clock() + 5, not hour.gentle
 		shout, shoutSub = hour.icon .. " " .. hour.title, hour.rule
 		Fx.play(if hour.gentle then "Perfect" else "LightsOut")

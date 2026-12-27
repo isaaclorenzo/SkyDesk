@@ -271,6 +271,8 @@ untilPhase("Rain") advance(0.2)
 check("de día no queda ninguna criatura", #Creatures.actors == 0 and #E.service("Workspace"):FindFirstChild("Creatures"):GetChildren() == 1) -- queda el punto de Ella, sin vestir
 
 ---------------------------------------------------------------- Encargos
+end
+function parts.encargos()
 Chores.step = choreStep
 night("Plain")
 check("a media noche llega un encargo", until_(120, function() return Chores.active ~= nil end, function() put(a, far) put(b, other) end))
@@ -280,34 +282,108 @@ local function chore(id)
 	inServer(function() Chores.active = nil Chores.begin(Almanac.ChoreById[id]) end)
 	advance(0.2)
 	money = S(a).data.cash
+	S(a).flightImmune = Storm.now() + 90
 end
+local clock = 0
+local function tick(fn) return function() clock += 1 / 20 fn(clock) end end
+local flat = Vector3.new(1, 0, 1)
+local mill, barn, phone = Layout.Places.Mill[1], Layout.Places.Barn[1], Layout.Places.House[1]
+-- El molino: hay que correr en círculo
 chore("Mill")
-until_(14, function() return Chores.active == nil end, function() put(a, Layout.Places.Mill[1]) end)
+advance(3, function() put(a, mill + Vector3.new(6, 0, 0)) end)
+check("molino: quedarse quieto no lo mueve", Chores.active.done[1] < 0.05, Chores.active.done[1])
+advance(3, tick(function(t) put(a, mill + Vector3.new(6, 0, math.sin(t * 6) * 3)) end))
+check("ir y venir tampoco", Chores.active.done[1] < 0.5, Chores.active.done[1])
+until_(14, function() return Chores.active == nil end, tick(function(t) put(a, mill + Vector3.new(math.sin(t * 3) * 7, 0, math.cos(t * 3) * 7)) end))
 check("molino: el Ojo no oye", Chores.active == nil and S(a).data.cash > money and S(a).data.stats.chores == 1)
 Eye.step = eyeStep
 Eye.noise = 0
 inServer(function() Eye.noise = 1 end) advance(1)
 check("ni con mucho ruido", Eye.state == "asleep", Eye.state)
 Eye.step = function() end
+-- La campana: hay que saltar
+local function lift(who, v) root(who).CFrame = CFrame.new(v.X, 3 + v.Y, v.Z) end
+local function hop(t) return Vector3.new(0, math.max(0, math.sin(t * 6)) * 7, 0) end
 chore("Bell")
-until_(14, function() return Chores.active == nil end, function() put(a, Layout.Places.Barn[1]) end)
+advance(3, function() put(a, barn) end)
+check("campana: de pie no suena", Chores.active.done[1] == 0)
+until_(14, function() return Chores.active == nil end, tick(function(t) lift(a, barn + hop(t)) end))
 local home = true
 for _, crow in Crows.crows do home = home and crow.restUntil > Storm.now() + 30 end
-check("campana: todos a casa", home)
+check("campana: todos a casa", Chores.active == nil and home)
+-- Las tumbas: hay que estarse quieto
 chore("Graves")
 S(a).candles = 1
-for i = 1, 3 do advance(4.3, function() put(a, Layout.Places.Graves[i]) S(a).flightImmune = Storm.now() + 1 end) end
+advance(4, tick(function(t) put(a, Layout.Places.Graves[1] + Vector3.new(math.sin(t * 5) * 4, 0, 0)) end))
+check("tumbas: moviéndose no prende", Chores.active.done[1] < 0.5, Chores.active.done[1])
+for i = 1, 3 do advance(3.3, function() put(a, Layout.Places.Graves[i]) end) end
 check("tumbas: vuelve una vela", Chores.active == nil and S(a).candles == 2, S(a).candles)
+-- El pozo: hay que darle algo
 chore("Well")
 inServer(function() Carry.dropAll(S(a)) end) -- puede haber recogido algo durante la lluvia
 put(a, Layout.Well) advance(0.5)
 check("el pozo no acepta manos vacías", Chores.active ~= nil, Storm.phase .. " " .. S(a).data.cash - money .. " " .. #S(a).carry)
 inServer(function() Carry.give(S(a), { k = "Cow", v = nil, s = 1 }) end) advance(0.5)
 check("pozo: paga y llena el viento de oro", Chores.active == nil and #S(a).carry == 0 and Storm.goldUntil > Storm.now() and S(a).data.cash > money)
+-- El teléfono: Rose dice
 chore("Phone")
-until_(5, function() return Chores.active == nil end, function() put(a, Layout.Places.House[1]) end)
+put(a, phone) advance(0.4)
+check("teléfono: da una orden", Chores.active.order ~= nil and has(a, "Tasks", "ROSE SAYS"))
+local orders, traps = {}, 0
+local function obey(t)
+	local order = Chores.active and Chores.active.order
+	local at, look = phone, Vector3.new(0, 0, -1)
+	if order then
+		if order.trap then traps += 1 elseif order.id == "Jump" then at += hop(t) elseif order.id == "Spin" then look = Vector3.new(math.sin(t * 4), 0, math.cos(t * 4)) end
+		orders[order.id] = true
+	end
+	lift(a, at)
+	root(a).CFrame = CFrame.lookAt(root(a).Position, root(a).Position + look)
+end
+for round = 1, 6 do
+	until_(50, function() return Chores.active == nil end, tick(obey))
+	check("teléfono: obedeciendo, se acaba", Chores.active == nil, round)
+	advance(0.3)
+	if round == 1 then check("teléfono: alguien contesta", has(a, "Book", "ON THE LINE")) end
+	if round < 6 then chore("Phone") end
+end
+check("han salido las tres órdenes y alguna trampa", orders.Jump and orders.Freeze and orders.Spin and traps > 0)
+chore("Phone") put(a, phone) advance(0.4)
+Chores.active.done[1] = 2
+Chores.active.order = { id = "Jump", trap = true, ends = Storm.now() + 9, fresh = false }
+until_(3, function() return Chores.active.done[1] < 2 end, tick(function(t) lift(a, phone + hop(t)) end))
+check("si no lo dice Rose y lo haces, retrocede", Chores.active.done[1] == 1, Chores.active.done[1])
+-- La gallina: hay que cogerla, y se puede coger corriendo a 24
+chore("Hen")
+local pos, spent = Layout.Places.Coop[1] * flat, 0
+until_(55, function() return Chores.active == nil end, function()
+	spent += 1 / 20
+	local leg = Chores.active and Chores.active.leg
+	if leg then
+		local hen = leg.from:Lerp(leg.to, math.clamp((Storm.now() - leg.t0) / (leg.t1 - leg.t0), 0, 1))
+		local way = (hen - pos) * flat
+		if way.Magnitude > 0.1 then pos += way.Unit * math.min(way.Magnitude, 24 / 20) end
+	end
+	put(a, pos)
+end)
+print(string.format("  una persona sola coge la gallina en %.1f s", spent))
+check("gallina: uno solo la coge", Chores.active == nil and spent < 45, spent)
+check("y era de oro", S(a).carry[1] ~= nil and S(a).carry[1].item.k == "Chicken" and S(a).carry[1].item.v == "Golden")
+inServer(function() Carry.dropAll(S(a)) end) advance(0.3)
+check("la gallina desaparece del campo", a:client("Fx").folder:FindFirstChild("Hen") == nil)
+-- La carta: hay que llevarla
+chore("Letter")
+local letter, pulls = Layout.Places.Letter, S(a).nightPulls
+put(a, letter[2]) advance(0.5)
+check("carta: sin carta no hay entrega", Chores.active ~= nil and Chores.active.holder == nil)
+put(a, letter[1]) advance(0.5)
+check("carta: la coge", Chores.active.holder == a.c.player and has(a, "Tasks", "YOU HAVE THE LETTER"))
+inServer(function() S(a).flight = { t0 = Storm.now(), to = far } end) advance(0.3)
+check("carta: si vuela, se pierde", Chores.active.holder == nil and Chores.active.done[1] == 0)
+inServer(function() S(a).flight = nil end)
+put(a, letter[1]) advance(0.5) put(a, letter[2]) advance(0.5)
+check("carta: entregada, cuenta como un tirón", Chores.active == nil and S(a).nightPulls == pulls + 1)
 advance(0.3)
-check("teléfono: alguien contesta", has(a, "Book", "ON THE LINE"))
 chore("Mill") Chores.active.ends = Storm.now() put(a, far) advance(0.3)
 check("no hacerlo no castiga", Chores.active == nil and a:client("State").chore == nil and S(a).flight == nil)
 Chores.step = function() end
@@ -483,6 +559,31 @@ startNight() inServer(function() Eye.lull(60) end) begin("Nightmare")
 local opens, was = 0, Eye.state
 until_(28, function() return false end, function() calm() S(a).flightImmune, S(b).flightImmune = Storm.now() + 2, Storm.now() + 2 if Eye.state == "open" and was ~= "open" then opens += 1 end was = Eye.state end)
 check("la pesadilla abre el Ojo dos veces", opens == 2, opens)
+Eye.step = function() end
+-- El suelo suelta a la gente
+startNight()
+local Workspace_ = E.service("Workspace")
+begin("Float") advance(0.4)
+local hum = a.c.player.Character:FindFirstChildOfClass("Humanoid")
+check("flotar: pesa menos y salta más", Workspace_.Gravity < 100 and hum.JumpHeight > 20)
+local left, stars = 0, Hours.active.stars
+for _ in stars do left += 1 end
+check("flotar: hay estrellas y se ven", left >= 10 and a:client("Fx").folder:FindFirstChild("Star") ~= nil, left)
+money = S(a).data.cash
+root(a).CFrame = CFrame.new(stars[1]) S(a).flightImmune = Storm.now() + 60 advance(0.3, function() root(a).CFrame = CFrame.new(stars[1] or far) end)
+check("flotar: la estrella paga", S(a).data.cash > money and Hours.active.stars[1] == nil)
+until_(40, function() return Hours.active == nil end, calm)
+advance(0.3)
+check("y luego todo vuelve a pesar", Workspace_.Gravity > 190 and hum.JumpHeight < 8 and a:client("Fx").folder:FindFirstChild("Star") == nil)
+-- La rayuela, en orden
+startNight()
+begin("Hopscotch") advance(0.3)
+money = S(a).data.cash S(a).flightImmune = Storm.now() + 60
+local function step(i) local p = Layout.Hopscotch[i].Position put(a, Vector3.new(p.X, 0, p.Z)) advance(0.25) end
+step(3) check("rayuela: no se puede empezar por la tres", (Hours.active.hops[a.c.player] or 0) == 0)
+for i = 1, 8 do step(i) end
+check("rayuela: las ocho, y paga", Hours.active.hops[a.c.player] == 8 and S(a).data.cash > money and a:client("Fx").folder:FindFirstChild("Hop") == nil)
+over() advance(0.3)
 -- Y sale sola a su hora
 Eye.step = function() end
 untilPhase("Rain") untilPhase("EF3")

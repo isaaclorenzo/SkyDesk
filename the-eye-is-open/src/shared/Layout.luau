@@ -49,6 +49,11 @@ end
 
 -- El recreo: donde jugaban los ocho. En el borde del campo, entre las parcelas 4 y 5.
 Layout.Playground = Layout.between(5, 160)
+-- La rayuela, casilla por casilla.
+Layout.Hopscotch = {}
+for i, cell in { { 0, 0 }, { 0, 1 }, { -0.55, 2 }, { 0.55, 2 }, { 0, 3 }, { -0.55, 4 }, { 0.55, 4 }, { 0, 5 } } do
+	Layout.Hopscotch[i] = Layout.Playground * CFrame.new(cell[1] * 7, 0, -9 - cell[2] * 4)
+end
 
 -- Dónde hay que ponerse para los encargos de medianoche. Las tumbas tienen tres sitios.
 Layout.Places = {
@@ -56,6 +61,8 @@ Layout.Places = {
 	Mill = { Layout.between(3, 212).Position },
 	Well = { Layout.between(6, 182).Position },
 	House = { Layout.between(7, 212).Position },
+	Coop = { Layout.between(4, 184).Position },
+	Letter = { Layout.between(2, 206).Position, Layout.between(7, 212).Position }, -- del granero a la casa
 	Graves = {
 		Layout.between(8, 197).Position,
 		(Layout.between(8, 206) * CFrame.new(-20, 0, 0)).Position,

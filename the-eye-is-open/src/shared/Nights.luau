@@ -148,7 +148,22 @@ Nights.Hours = {
 		title = "WALT LEFT HIS TOYS OUT",
 		rule = "Six golden toys. Three are mimics. Read the names",
 	},
+	{
+		id = "Float",
+		icon = "🎈",
+		title = "THE GROUND LETS GO",
+		rule = "Jump! There are stars up there to grab",
+		gentle = true,
+	},
+	{
+		id = "Hopscotch",
+		icon = "🖍️",
+		title = "THE HOPSCOTCH IS GLOWING",
+		rule = "Step on the eight squares, in order. Yes, the eighth too",
+		gentle = true,
+	},
 } :: { Hour }
+Nights.Float = { Gravity = 60, Jump = 26 } -- lo que pesa la gente, y lo que salta, cuando el suelo la suelta
 Nights.HourById = {} :: { [string]: Hour }
 for _, hour in Nights.Hours do
 	Nights.HourById[hour.id] = hour
