@@ -102,6 +102,7 @@ local S = {
 	Noon = { Burlap = "E9DFC6 CDBC94 DDD1B4 BBA67C", Wood = "C79A3C", Straw = "D9B44A 5A4632", Paper = "F3EAD2" },
 	Extra = { Paper = "F6EFDC E9DFC6" },
 	Rose = { Paper = "F6EFDC E9DFC6" },
+	LittleDoor = { Wood = "8A5733 6B4A2E" },
 	Page = { Paper = "FBF3DC E4D3AE" },
 	------------------------------------------------ La granja
 	Ground = { Grass = "6CC551 8FD16A", Earth = "D9BC74 CDAA60 BF9A53 B08B48" },

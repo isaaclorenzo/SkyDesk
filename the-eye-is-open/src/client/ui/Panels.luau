@@ -238,15 +238,16 @@ end
 local FADED = Color3.fromHex("6E5F4C")
 
 local function lastPage(order: number, p: any)
-	if not Almanac.canEnd(p.story, "Close") and not Almanac.canEnd(p.story, "Rose") then
+	local options = Almanac.ready(p.story)
+	if #options == 0 then
 		return
 	end
-	local rose = p.story.edition == 2
 	local frame = card(order, 170, { BackgroundColor3 = Color3.fromHex("F6EFDC") })
 	words("THE LAST PAGE IS BLANK", 28, 20, 14, 20, 34, frame)
 	words(
-		if rose
-			then "Someone has written, very small, in red: you have a rope."
+		if options[1] == "Door"
+			then "Rose is holding the other end of the crayon. She already knows what to draw."
+			elseif options[1] == "Rose" then "Someone has written, very small, in red: you have a rope."
 			else "Whatever you draw here will come true. There is half a red crayon, and one of you.",
 		18,
 		20,
@@ -256,7 +257,6 @@ local function lastPage(order: number, p: any)
 		frame,
 		FADED
 	)
-	local options = if rose then { "Rose" } else { "Close", "Open" }
 	for i, id in options do
 		Theme.button(Almanac.Endings[id].button, if id == "Close" then Theme.Red else Theme.Green, {
 			Name = "Ending" .. id,
@@ -280,7 +280,10 @@ function chapters.Tonight(p)
 		text(omen.icon, 58, { Size = UDim2.fromOffset(96, 128), Parent = frame }, 0)
 		words(string.upper(omen.name), 27, 100, 10, 16, 32, frame)
 		words(
-			'📻 "' .. omen.radio .. (if State.haul then " " .. State.haul.radio else "") .. '"',
+			(if Almanac.knowsAda(p.story) then '📻 Ada: "' else '📻 "')
+				.. omen.radio
+				.. (if State.haul then " " .. State.haul.radio else "")
+				.. '"',
 			17,
 			100,
 			44,
@@ -426,6 +429,29 @@ function chapters.Pages(p)
 	lastPage(2, p)
 	local story = p.story
 	local pages = if story.edition > 2 then Almanac.PageCount else story.pages
+	if story.edition > 2 then
+		-- El tercer libro va delante: es el que se está escribiendo.
+		local read = if story.edition > 3 then Almanac.PageCount else story.pages
+		heading(-20, string.format("Rose's pages   %d of %d", read, Almanac.PageCount))
+		for i, body in Almanac.Third do
+			local known = i <= read
+			local frame = card(-20 + i, if known then 92 else 46)
+			words(tostring(i), 24, 16, 10, 16, 30, frame, FADED)
+			local line = words(
+				if known then body else "Rose hasn't written this one yet.",
+				if known then 24 else 18,
+				54,
+				10,
+				16,
+				74,
+				frame,
+				if known then nil else FADED
+			)
+			if known then
+				line.FontFace = Font.new(Font.fromEnum(Enum.Font.IndieFlower).Family, Enum.FontWeight.Bold)
+			end
+		end
+	end
 	heading(
 		3,
 		string.format(
@@ -459,7 +485,12 @@ function chapters.Pages(p)
 			margin.FontFace = Font.new(Font.fromEnum(Enum.Font.IndieFlower).Family, Enum.FontWeight.Bold)
 		end
 	end
-	heading(40, "Ada always did hide things in first letters.")
+	heading(
+		40,
+		if story.edition > 2
+			then "Ada always did hide things in first letters. So does her sister."
+			else "Ada always did hide things in first letters."
+	)
 end
 
 function chapters.Keepsakes(p)
@@ -487,7 +518,7 @@ function builders.Almanac(p)
 	local tabs = new("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, -8, 0, 46),
-		LayoutOrder = 1,
+		LayoutOrder = -100,
 		Parent = body,
 	}, { Theme.list(8, true) })
 	for i, info in CHAPTERS do

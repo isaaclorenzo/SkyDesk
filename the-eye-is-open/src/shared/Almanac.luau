@@ -362,7 +362,67 @@ Almanac.Margins = {
 	"you have a rope",
 	"dont draw the line yet. not until were all down",
 } :: { string }
+-- Tercera vuelta: Rose ya está en casa, y escribe ella. La primera letra de cada página forma NOW DRAW A DOOR.
+-- Aquí se explica lo que siempre ha estado delante: la voz de la radio es Ada.
+Almanac.Third = {
+	"nobody told me it was sixty years. ada has grey hair now. she still cuts the crusts off for me.",
+	"our radio talks every evening. a lady says what will happen, and then it happens. i know that voice.",
+	"when papa died ada took over the almanac. she cant make the nights stop. but she can make them fair.",
+	"did you ever wonder why the radio always tells you the rule? thats my sister. she puts one in every night.",
+	"rules are how ada says be careful, i love you. she was always like that.",
+	"all the others are still up there. they came up to get me, one by one, with ropes. only ada stayed to write.",
+	"we slept in the hollow one. it is warm and theres room for everybody. ada drew it. she forgot the door.",
+	"after midnight there are eyes in the sky. thats them. wave! they like it when you wave.",
+	"dont be cross with the big eye. we told it to keep us safe. nobody ever told it that it could stop.",
+	"only what is drawn in the book comes true. you have half a crayon and i have half. thats a whole crayon.",
+	"old mother counts us every night and gets it wrong, because were not there. i want her to get to eight.",
+	"ready? the last page has to be drawn by somebody who came back. thats you and me.",
+} :: { string }
+-- Y después de los tres libros, una nota cada noche, de los que han vuelto.
+Almanac.Postcards = {
+	{ "Sam", "the ground is very flat. i like it" },
+	{ "Tom", "I walked all the way to the barn and nobody watched me do it." },
+	{ "June", "Biscuit remembered me. She has too many legs now but she remembered me." },
+	{ "Pearl", "he sits when you say sit. he just doesnt sit where you want" },
+	{ "Walt", "I am lerning to spell. Todays word is FREND." },
+	{ "Etta", "i sleep with the light OFF now. nearly off" },
+	{ "Rose", "ada fell asleep in her chair. i did the radio. nobody noticed" },
+	{ "Ada", "I counted eight at breakfast. Then I counted again, because I could." },
+	{ "Sam", "who took my doll. she is not lost she is just out" },
+	{ "Tom", "The fourth scarecrow says hello. Don't ask me where." },
+	{ "June", "You still jump when the bell rings. So do I." },
+	{ "Walt", "If you find a toy with a funy name it is a presant. Dont keep it." },
+	{ "Etta", "we wave at the eye when it opens. standing very still" },
+	{ "Ada", "It still opens every night. I think it likes to check." },
+} :: { { string } }
 Almanac.PageCount = 12
+
+-- Lo que dice Rose en tu puerta: de día, cualquier cosa; de noche, lo que ella sabe de esa noche.
+Almanac.RoseSays = {
+	"can we keep the toilet",
+	"your cow is called susan. i asked her",
+	"ada says bed at nine. thats exactly when it gets good",
+	"i can still hear it going round",
+	"i looked up at it. it looked away first",
+	"i grew today. measure me",
+	"did you wave at them last night",
+	"you smell like wind",
+} :: { string }
+Almanac.RoseTonight = {
+	Plain = "ada said nothing tonight. she only says that when shes worried",
+	Supper = "thats just junes goat. dont answer. shell sulk and go away",
+	Lamps = "ettas lamp leaves good presents. wait till it blinks",
+	Fog = "i like fog. its like being inside again",
+	Doll = "the doll only wants a turn with everybody",
+	Dog = "hes a good dog! just look at his feet, not his eyes",
+	Gold = "shhh tonight. really shhh",
+	Headcount = "i know how to spell your name. it doesnt",
+	Blackout = "when its dark, go where its yellow",
+	School = "i drew miss noon. sorry. read all three answers",
+	Harvest = "all three are walking. keep turning round",
+	BadPage = "two at once! goat first, then the doll",
+	Recess = "recess was my favourite. not this one",
+} :: { [string]: string }
 
 ---------------------------------------------------------------- La casa abandonada
 -- Los ocho dibujos originales, uno por cama y en el orden de las camas. Los pinta cada jugador en su pared.
@@ -483,8 +543,22 @@ Almanac.Endings = {
 			'"Is it morning?" says Rose.',
 		},
 	},
+	Door = {
+		id = "Door",
+		button = "DRAW A DOOR",
+		title = "Drew the Door",
+		lines = {
+			"You draw it together, with a whole crayon. It's a small door, and a bit crooked. Rose does the handle.",
+			"For a while, nothing happens.",
+			"Then, very high up, somebody opens it.",
+			"They come down one by one, holding on to your rope. Tom. June. Pearl. Walt. Etta. Sam, last, asking for his doll.",
+			"In the old house, someone counts to eight. For the first time in sixty years, she doesn't start again.",
+			'"Clear until nine," says the radio. "Then wind. Everyone is home. Goodnight." And then, very quietly: "Thank you."',
+		},
+	},
 } :: { [string]: Ending }
-Almanac.EndingBonus = 0.15 -- +15% de dinero para siempre por cada final (hay dos: el tuyo y el de Rose)
+Almanac.EndingBonus = 0.15 -- +15% de dinero para siempre por cada final (hay tres: el tuyo, el de Rose y la puerta)
+Almanac.Books = 3
 
 -- Qué final se puede escribir ahora mismo.
 function Almanac.canEnd(story: { pages: number, edition: number }, id: string): boolean
@@ -494,7 +568,26 @@ function Almanac.canEnd(story: { pages: number, edition: number }, id: string): 
 	if story.edition == 1 then
 		return id == "Close" or id == "Open"
 	end
-	return story.edition == 2 and id == "Rose"
+	return (story.edition == 2 and id == "Rose") or (story.edition == 3 and id == "Door")
+end
+-- Los finales que se pueden elegir ahora mismo, en el orden de los botones.
+function Almanac.ready(story: { pages: number, edition: number }): { string }
+	local list = {}
+	for _, id in { "Close", "Open", "Rose", "Door" } do
+		if Almanac.canEnd(story, id) then
+			table.insert(list, id)
+		end
+	end
+	return list
+end
+-- Lo que pone una página, según la vuelta.
+function Almanac.page(edition: number, page: number): string
+	local book = if edition == 1 then Almanac.Pages elseif edition == 2 then Almanac.Margins else Almanac.Third
+	return book[page]
+end
+-- ¿Sabe ya de quién es la voz de la radio? (cuarta página del tercer libro)
+function Almanac.knowsAda(story: { pages: number, edition: number }): boolean
+	return story.edition > 3 or (story.edition == 3 and story.pages >= 4)
 end
 
 ---------------------------------------------------------------- Recuerdos
@@ -524,11 +617,19 @@ Almanac.Keepsakes = {
 		pages = 24,
 		text = "Both halves. +20% cash while you carry it",
 	},
+	{
+		id = "Door",
+		name = "Little Door",
+		icon = "🚪",
+		pages = 36,
+		text = "Once a night, when it takes you, no candle goes out",
+	},
 } :: { Keepsake }
 
 -- Páginas leídas en total, contando ediciones.
 function Almanac.read(story: { pages: number, edition: number }): number
-	return (math.min(story.edition, 3) - 1) * Almanac.PageCount + (if story.edition > 2 then 0 else story.pages)
+	return (math.min(story.edition, Almanac.Books + 1) - 1) * Almanac.PageCount
+		+ (if story.edition > Almanac.Books then 0 else story.pages)
 end
 function Almanac.hasKeepsake(story: { pages: number, edition: number }, id: string): boolean
 	for _, keepsake in Almanac.Keepsakes do

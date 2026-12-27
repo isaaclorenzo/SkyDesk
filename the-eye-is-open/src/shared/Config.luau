@@ -122,6 +122,8 @@ Config.Codes = {
 	DCUK = { minutes = 15, floor = 400 },
 	-- Secreto: la primera letra de cada página del almanaque. No lo publiques, deja que lo descubran.
 	WEDREWTHEEYE = { minutes = 45, floor = 5000 },
+	-- Y el del tercer libro, el que escribe Rose.
+	NOWDRAWADOOR = { minutes = 60, floor = 25000 },
 }
 
 -- Texturas propias (assets/textures). A 0, el juego usa los materiales y las partículas que trae Roblox.

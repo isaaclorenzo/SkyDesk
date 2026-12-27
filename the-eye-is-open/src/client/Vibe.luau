@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Almanac = require(Shared.Almanac)
 local Layout = require(Shared.Layout)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
@@ -79,8 +80,59 @@ local function body(): BasePart?
 	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
+-- Lo que dice cuando te acercas. De día, cosas suyas; de noche, lo que ella sabe de esa noche (y nunca miente).
+local bubble: BillboardGui? = nil
+local bubbleText: TextLabel? = nil
+local hushAt, talkAgain, said = 0, 0, 0
+local function talk(rose: Girl, night: boolean)
+	local now = os.clock()
+	if now < talkAgain then
+		return
+	end
+	local gui, label = bubble, bubbleText
+	if not gui or not label then
+		local made = Instance.new("BillboardGui")
+		made.Name = "Says"
+		made.Size = UDim2.fromOffset(300, 84)
+		made.StudsOffsetWorldSpace = Vector3.new(0, 5.4, 0)
+		made.MaxDistance = 60
+		made.ResetOnSpawn = false
+		made.Parent = player:WaitForChild("PlayerGui")
+		local words = Instance.new("TextLabel")
+		words.Size = UDim2.fromScale(1, 1)
+		words.BackgroundTransparency = 1
+		words.FontFace = Font.new(Font.fromEnum(Enum.Font.IndieFlower).Family, Enum.FontWeight.Bold)
+		words.TextSize = 27
+		words.TextWrapped = true
+		words.TextYAlignment = Enum.TextYAlignment.Bottom
+		words.TextColor3 = Color3.fromHex("FFF4DC")
+		local edge = Instance.new("UIStroke")
+		edge.Color = Color3.fromHex("17120F")
+		edge.Thickness = 3
+		edge.Parent = words
+		words.Parent = made
+		bubble, bubbleText, gui, label = made, words, made, words
+	end
+	local omen = State.omen
+	local line = night and omen and Almanac.RoseTonight[omen.id]
+	if not line then
+		said = said % #Almanac.RoseSays + 1
+		line = Almanac.RoseSays[said]
+	end
+	(label :: TextLabel).Text = line :: string
+	local shown = gui :: BillboardGui
+	shown.Adornee = rose.model.PrimaryPart
+	shown.Enabled = true
+	hushAt, talkAgain = now + 6, now + 24
+	Fx.play("Page", 1.3, 0.5)
+end
+
 local home: { [Player]: Girl } = {}
-local function keepRose()
+local doors: { [Player]: Model } = {}
+local function keepRose(night: boolean)
+	if bubble and bubble.Enabled and os.clock() > hushAt then
+		bubble.Enabled = false
+	end
 	-- Quien la ha traído a casa la tiene en su parcela, de día y de noche.
 	for _, other in Players:GetPlayers() do
 		local yard = other:GetAttribute("Rose") and Vibe.yardOf(other)
@@ -93,6 +145,24 @@ local function keepRose()
 			local place = Layout.yardCFrame(yard) * CFrame.new(23, 0.6, -21)
 			local face = if root then Vector3.new(root.Position.X, place.Position.Y, root.Position.Z) else Vector3.zero
 			local close = root and (root.Position - place.Position).Magnitude < 26
+			if close and State.eye.state == "asleep" and not State.flying then
+				talk(rose, night)
+			end
+			-- Y quien ha dibujado la puerta la tiene al lado, entreabierta.
+			if other:GetAttribute("Home") and not doors[other] then
+				local door = Drawings.clone("LittleDoor")
+				door.Name = "LittleDoor"
+				local lamp = Instance.new("PointLight")
+				lamp.Color = Color3.fromHex("FFD98A")
+				lamp.Range = 16
+				lamp.Brightness = 1.6
+				lamp.Parent = door.PrimaryPart;
+				(door.PrimaryPart :: BasePart).CFrame = Layout.yardCFrame(yard)
+					* CFrame.new(25.4, 0.6 + door:GetAttribute("BaseOffset") :: number, -14.6)
+					* CFrame.Angles(0, math.rad(90), 0)
+				door.Parent = Fx.folder
+				doors[other] = door
+			end
 			if (face - place.Position).Magnitude > 1 then
 				stand(rose, CFrame.lookAt(place.Position, face), 0, close == true)
 			end
@@ -100,8 +170,16 @@ local function keepRose()
 	end
 	for other, rose in home do
 		if other.Parent == nil then
+			if bubble and bubble.Adornee == rose.model.PrimaryPart then
+				bubble.Enabled = false
+				bubble.Adornee = nil
+			end
 			rose.model:Destroy()
 			home[other] = nil
+			if doors[other] then
+				doors[other]:Destroy()
+				doors[other] = nil
+			end
 		end
 	end
 end
@@ -130,7 +208,8 @@ function Vibe.start()
 		local goal = if omen and omen.mood.fog and phase.ef > 0 then 1 else 0
 		fog += (goal - fog) * math.min(1, dt * 0.5)
 		Ink.fog = fog
-		keepRose()
+		Ink.home = player:GetAttribute("Home") == true
+		keepRose(phase.ef > 0)
 		local root = body()
 		local rose = seen
 		if rose then

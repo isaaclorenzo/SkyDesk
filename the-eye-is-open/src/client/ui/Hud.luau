@@ -59,7 +59,7 @@ end
 function Hud.unread(p: any): boolean
 	local now = amount(p)
 	seenPages = seenPages or now
-	return now > (seenPages :: number) or Almanac.canEnd(p.story, "Close") or Almanac.canEnd(p.story, "Rose")
+	return now > (seenPages :: number) or #Almanac.ready(p.story) > 0
 end
 
 function Hud.start(openPanel: (string) -> ())

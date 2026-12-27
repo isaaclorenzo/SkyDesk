@@ -35,6 +35,10 @@ end
 local acrostic = ""
 for _, page in Almanac.Pages do acrostic ..= page:sub(1, 1) end
 check("las páginas esconden el código", shared("Config").Codes[acrostic] ~= nil, acrostic)
+acrostic = ""
+for _, page in Almanac.Third do acrostic ..= page:sub(1, 1):upper() end
+check("el tercer libro esconde otro código", shared("Config").Codes[acrostic] ~= nil and #Almanac.Third == Almanac.PageCount, acrostic)
+for _, omen in Almanac.Omens do check("Rose sabe qué pasa en " .. omen.id, Almanac.RoseTonight[omen.id] ~= nil) end
 check("doce páginas y doce márgenes", #Almanac.Pages == Almanac.PageCount and #Almanac.Margins == Almanac.PageCount)
 for _, omen in Almanac.Omens do for _, id in omen.creatures do check("criatura de " .. omen.id, Almanac.ById[id] ~= nil) end end
 for _, chore in Almanac.Chores do check("lugar de " .. chore.id, Layout.Places[chore.place] ~= nil) end
@@ -355,6 +359,29 @@ send(a, "keepsake", "Crayon") advance(0.2)
 check("con la cera roja", story.keepsake == "Crayon")
 put(b, Vector3.new(-90, 0, 90))
 b.c.camera.CFrame = CFrame.lookAt(Vector3.new(-90, 6, 90), Vector3.new(-90, 6, -200))
+-- El tercer libro: escribe Rose, y la última página es una puerta
+check("ya no se puede repetir el de Rose", not Almanac.canEnd({ pages = 12, edition = 3 }, "Rose") and not Almanac.canEnd({ pages = 11, edition = 3 }, "Door"))
+send(a, "keepsake", "Door") advance(0.2)
+check("la puertecita aún no", story.keepsake == "Crayon")
+story.pages = 12
+local before = Sessions.mult(S(a))
+send(a, "ending", "Door") advance(0.5)
+check("bajan todos", story.edition == 4 and a.c.player:GetAttribute("Home") == true and Sessions.mult(S(a)) > before)
+check("treinta y seis páginas", Almanac.read(story) == 36)
+advance(0.2)
+check("y arriba quedan estrellas", a:client("Ink").home == true)
+send(a, "keepsake", "Door") advance(0.2)
+check("se lleva la puertecita", story.keepsake == "Door")
+S(a).pageTonight, S(a).candles, S(a).doorUsed = false, 2, false
+if Story.page then
+	put(a, Story.page) advance(0.3)
+	check("en vez de páginas, notas", S(a).pageTonight and story.pages == 0)
+end
+inServer(function() server("Night").taken(S(a), "test") end)
+check("la puertecita salva una vela", S(a).candles == 2 and S(a).doorUsed)
+inServer(function() server("Night").taken(S(a), "test") end)
+check("pero solo una", S(a).candles == 1)
+story.keepsake = "Crayon"
 local glimpsed = false
 E.inside(b.c, function() glimpsed = b:client("Vibe").glimpse(root(b)) end)
 check("a veces hay una niña saludando a lo lejos", glimpsed)

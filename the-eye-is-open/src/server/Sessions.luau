@@ -39,6 +39,7 @@ export type Session = {
 	inSight: boolean,
 	danger: number, -- lo difícil que es esta noche para él
 	nightKnown: number, -- último ciclo apuntado en su cuaderno de noches
+	doorUsed: boolean, -- la puertecita ya le ha salvado una vela esta noche
 	pageTonight: boolean, -- ya ha recogido la página de esta noche
 	-- La casa
 	indoors: boolean,
@@ -84,6 +85,7 @@ function Sessions.create(player: Player, data: Data.Profile, yard: number): Sess
 		inSight = false,
 		danger = data.stats.danger,
 		nightKnown = -1,
+		doorUsed = false,
 		pageTonight = false,
 		indoors = false,
 		movedAt = 0,
@@ -111,9 +113,9 @@ function Sessions.countIndex(data: Data.Profile): number
 	return n
 end
 
--- Finales escritos: el de la primera edición y el de Rose.
+-- Finales escritos: el de la primera edición, el de Rose y el de la puerta.
 function Sessions.endings(data: Data.Profile): number
-	return math.clamp(data.story.edition - 1, 0, 2)
+	return math.clamp(data.story.edition - 1, 0, 3)
 end
 
 function Sessions.sheets(data: Data.Profile): number

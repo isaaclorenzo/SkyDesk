@@ -64,6 +64,7 @@ local function reset(session: Sessions.Session)
 	session.candles = Night.maxCandles(session)
 	session.danger = session.data.stats.danger
 	session.nightPulls = 0
+	session.doorUsed = false
 	session.dirty = true
 end
 
@@ -107,6 +108,11 @@ end
 function Night.taken(session: Sessions.Session, reason: string)
 	Sessions.event(session, "Taken_" .. reason)
 	if Storm.ef == 0 or session.candles <= 0 then
+		return
+	end
+	if Sessions.carries(session, "Door") and not session.doorUsed then
+		session.doorUsed = true
+		Sessions.toast(session, "🚪 You fell out of a little door. No candle lost!", "good")
 		return
 	end
 	session.candles -= 1

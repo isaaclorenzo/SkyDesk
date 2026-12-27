@@ -151,17 +151,18 @@ local function read(edition: number, page: number, cash: number)
 			local chapter = Almanac.Chapters[(page - 1) // 3 + 1]
 			local heading = if edition == 1
 				then "ADA'S ALMANAC   •   " .. string.upper(chapter)
-				else "WRITTEN IN THE MARGIN, IN RED"
+				elseif edition == 2 then "WRITTEN IN THE MARGIN, IN RED"
+				else "A NEW PAGE. ROSE WROTE THIS ONE"
 			line(heading, 16, 22, 14, 22, frame, FADED)
 			line(string.format("Page %d of %d", page, Almanac.PageCount), 16, 22, 184, 22, frame, FADED)
 			line("+" .. Format.cash(cash), 16, 500, 184, 22, frame, Color3.fromHex("5E7F42"))
 			local body = line("", 29, 22, 44, 134, frame)
 			if edition > 1 then
-				body.TextColor3 = Theme.Red
+				body.TextColor3 = if edition == 2 then Theme.Red else Theme.Ink
 				body.FontFace = Font.new(Font.fromEnum(Enum.Font.IndieFlower).Family, Enum.FontWeight.Bold)
-				body.TextSize = 40
+				body.TextSize = if edition == 2 then 40 else 34
 			end
-			typewrite(body, if edition == 1 then Almanac.Pages[page] else Almanac.Margins[page], 44)
+			typewrite(body, Almanac.page(edition, page), 44)
 			-- ¿Qué te da haber leído hasta aquí?
 			for _, keepsake in Almanac.Keepsakes do
 				if keepsake.pages == (edition - 1) * Almanac.PageCount + page then
@@ -174,6 +175,28 @@ local function read(edition: number, page: number, cash: number)
 			if page == Almanac.PageCount then
 				State.fire("hint", "📕 The last page is ready. Open the ALMANAC to finish it")
 			end
+		end,
+	})
+end
+
+-- Con los tres libros leídos, cada noche hay una nota de alguno de los que han vuelto.
+local function postcard(index: number, cash: number)
+	local note = Almanac.Postcards[index]
+	if not note then
+		return
+	end
+	table.insert(queue, {
+		life = 8,
+		width = 560,
+		height = 160,
+		build = function(frame)
+			Fx.play("Page")
+			line("A NOTE, UNDER A STONE", 16, 22, 14, 22, frame, FADED)
+			line("+" .. Format.cash(cash), 16, 440, 14, 22, frame, Color3.fromHex("5E7F42"))
+			local body = line("", 32, 22, 40, 78, frame)
+			body.FontFace = Font.new(Font.fromEnum(Enum.Font.IndieFlower).Family, Enum.FontWeight.Bold)
+			typewrite(body, note[2], 40)
+			line("- " .. note[1], 22, 22, 122, 28, frame, FADED)
 		end,
 	})
 end
@@ -252,7 +275,9 @@ local function forecast()
 	local omen = State.omen
 	if omen then
 		local message = omen.radio .. (if State.haul then " " .. State.haul.radio else "")
-		Book.radio("📻  TONIGHT: " .. string.upper(omen.name) .. " " .. omen.icon, message, omen.rule, 13)
+		local p = State.profile
+		local who = if p and Almanac.knowsAda(p.story) then "📻  ADA SAYS: " else "📻  TONIGHT: "
+		Book.radio(who .. string.upper(omen.name) .. " " .. omen.icon, message, omen.rule, 13)
 	end
 end
 
@@ -456,7 +481,31 @@ local function ending(id: string)
 	})
 	Theme.tween(shade, 1.2, { BackgroundTransparency = 0 })
 	local setEye: ((number) -> ())? = nil
-	if id == "Rose" then
+	local leaf: Frame? = nil
+	if id == "Door" then
+		-- Una puerta torcida, a cera, y detrás la luz.
+		local hole = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.3),
+			Size = UDim2.fromScale(0.2, 0.44),
+			Rotation = -3,
+			BackgroundColor3 = Color3.fromHex("FFE9B0"),
+			Parent = shade,
+		}, { Theme.stroke(Theme.Red, 7), new("UIAspectRatioConstraint", { AspectRatio = 0.56 }) })
+		local door = new("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromHex("2B211C"),
+			Parent = hole,
+		}, { Theme.stroke(Theme.Red, 4) })
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.82, 0.54),
+			Size = UDim2.fromScale(0.13, 0.075),
+			BackgroundColor3 = Theme.Red,
+			Parent = door,
+		}, { Theme.corner(20) })
+		leaf = door
+	elseif id == "Rose" then
 		local view = Theme.creature("Rose", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.3),
@@ -475,7 +524,7 @@ local function ending(id: string)
 		new("UIAspectRatioConstraint", { Parent = eye })
 		setEye = set
 	end
-	Fx.play("Lullaby", if id == "Rose" then 1.08 else 0.9, 1)
+	Fx.play("Lullaby", if id == "Close" or id == "Open" then 0.9 else 1.08, 1)
 	local label = text("", 34, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.68),
@@ -488,6 +537,11 @@ local function ending(id: string)
 		task.wait(1.4)
 		for i, message in info.lines do
 			local seconds = typewrite(label, message, 26)
+			local door = leaf
+			if door and i == 3 then
+				Fx.play("Creak", 0.9, 1)
+				Theme.tween(door, 2.2, { Size = UDim2.fromScale(0.12, 1) })
+			end
 			local eye = setEye
 			if eye then
 				if id == "Close" and i == 2 then
@@ -519,8 +573,11 @@ local function ending(id: string)
 			Parent = shade,
 		}, 0)
 		text(
-			if id == "Rose"
-				then "+15% cash forever. She'll be waiting in your yard"
+			if id == "Door"
+				then "+15% cash forever. Tonight, look up: those are just stars"
+				elseif
+					id == "Rose"
+				then "+15% cash forever. She'll be waiting in your yard, and she has things to write"
 				else "+15% cash forever. The book starts again, and someone has been writing in it",
 			22,
 			{
@@ -730,6 +787,7 @@ function Book.start()
 
 	Net.on("meet", meet)
 	Net.on("read", read)
+	Net.on("postcard", postcard)
 	State.on("sheet", sheet)
 	Net.on("question", question)
 	Net.on("ending", ending)

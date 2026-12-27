@@ -15,7 +15,9 @@ local dice = Random.new()
 ---------------------------------------------------------------- Título sobre la cabeza
 function Story.title(session: Sessions.Session): string?
 	local story = session.data.story
-	if story.edition > 2 then
+	if story.edition > 3 then
+		return Almanac.Endings.Door.title
+	elseif story.edition > 2 then
 		return Almanac.Endings.Rose.title
 	end
 	local ending = Almanac.Endings[story.ending]
@@ -25,6 +27,7 @@ end
 function Story.dress(session: Sessions.Session)
 	local title = Story.title(session)
 	session.player:SetAttribute("Rose", session.data.story.edition > 2)
+	session.player:SetAttribute("Home", session.data.story.edition > 3) -- han bajado todos
 	local root = Sessions.root(session)
 	if not title or not root then
 		return
@@ -84,10 +87,13 @@ local function take(session: Sessions.Session)
 	Sessions.quest(session, "page", 1)
 	local cash = Sessions.minutes(session, 1, 80)
 	Sessions.addCash(session, cash, "Page")
-	if story.edition <= 2 and story.pages < Almanac.PageCount then
+	if story.edition <= Almanac.Books and story.pages < Almanac.PageCount then
 		story.pages += 1
 		Sessions.event(session, "Page", Almanac.read(story))
 		Net.to(session.player, "read", story.edition, story.pages, cash)
+	elseif story.edition > Almanac.Books then
+		-- Ya no quedan páginas: quedan notas.
+		Net.to(session.player, "postcard", dice:NextInteger(1, #Almanac.Postcards), cash)
 	else
 		Sessions.toast(session, "📜 You know this page by heart. +" .. Format.cash(cash), "cash")
 	end

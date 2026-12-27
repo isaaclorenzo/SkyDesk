@@ -442,6 +442,31 @@ return function(Kit, finish)
 		finish(k, 3.8, 2.4)
 	end
 
+	---------------------------------------------------------------- LA PUERTA: pequeña y un poco torcida
+	-- En el marco, ocho rayas: lo que medía cada uno el día que bajó.
+	do
+		local k = Kit.new("LittleDoor")
+		local crayon, wood = "E5322D", "8A5733"
+		k.pair("box", { 0.55, 6.2, 0.7 }, { 1.75, 3.1, 0 }, crayon, { rot = { 0, 0, 2 } })
+		k.box({ 4.5, 0.6, 0.8 }, { 0.1, 6.35, 0 }, crayon, { rot = { 0, 0, -4 } })
+		k.box({ 4.6, 0.3, 1.8 }, { 0, 0.15, 0 }, "6B4A2E")
+		k.box({ 3, 5.9, 0.1 }, { 0, 3.2, 0.2 }, "FFE3A0", { name = "Glow" })
+		k.at({ -1.5, 0, -0.1 }, { 0, 62, 0 }, function()
+			k.box({ 2.9, 5.7, 0.25 }, { 1.45, 3.15, 0 }, wood)
+			for i = 0, 2 do
+				k.box({ 0.09, 5.5, 0.06 }, { 0.6 + i * 0.75, 3.15, -0.14 }, "4B3828", { d = true })
+			end
+			k.box({ 2.5, 0.35, 0.12 }, { 1.45, 4.9, -0.16 }, "6B4A2E")
+			k.box({ 2.5, 0.35, 0.12 }, { 1.45, 1.3, -0.16 }, "6B4A2E")
+			k.ball(0.55, { 2.55, 3, -0.3 }, crayon)
+		end)
+		for i, tall in { 1.7, 2.3, 2.6, 3.1, 3.4, 3.9, 4.3, 4.9 } do
+			k.box({ 0.42, 0.08, 0.08 }, { 1.78, tall, -0.37 }, i == 8 and "F6EFDC" or "2B211C", { rot = { 0, 0, (i % 3 - 1) * 5 } })
+		end
+		scribble(k, { 0, 6.3, 0 }, { 2, 0.4, 0.2 }, 5, 2, crayon)
+		finish(k, 5, 2.4)
+	end
+
 	---------------------------------------------------------------- LA PÁGINA
 	do
 		local k = Kit.new("Page")
