@@ -7,6 +7,10 @@ local StormMath = {}
 StormMath.TopHeight = 260
 StormMath.BandHeight = { 15, 50, 94, 142, 192, 238 }
 
+-- Lo difícil que es la noche, de 0 a 1. Lo pone el servidor al anochecer y el cliente lo lee del atributo
+-- «Heat» de Workspace: con más peligro, el tornado es más ancho por abajo y barre más campo, más deprisa.
+StormMath.heat = 0
+
 export type Rescue = { at: number, x: number, z: number, length: number }
 export type OrbitItem = { id: number, r: number, h: number, w: number, a: number }
 
@@ -19,8 +23,11 @@ StormMath.smooth = smooth
 -- Centro del tornado en el suelo. now = hora del servidor; seed = índice de ciclo.
 function StormMath.center(now: number, seed: number, rescue: Rescue?): Vector3
 	local s = (seed % 100) * 0.7
+	local wide = 1 + 0.5 * StormMath.heat
 	local x = math.sin(now * 0.11 + s) * 34 + math.sin(now * 0.047 + s * 2) * 22
 	local z = math.cos(now * 0.093 + s) * 34 + math.cos(now * 0.053 + s * 3) * 22
+	x *= wide
+	z *= wide
 	if rescue then
 		local t = now - rescue.at
 		if t > 0 and t < rescue.length then
@@ -44,12 +51,12 @@ end
 
 -- Distancia a la que el tornado te atrapa.
 function StormMath.captureRadius(ef: number): number
-	return StormMath.funnelRadius(0, ef) + 7
+	return (StormMath.funnelRadius(0, ef) + 7) * (1 + 0.7 * StormMath.heat)
 end
 
 -- Distancia a la que empiezas a notar el viento.
 function StormMath.windRadius(ef: number): number
-	return 38 + ef * 4
+	return (38 + ef * 4) * (1 + 0.25 * StormMath.heat)
 end
 
 function StormMath.itemOffset(item: OrbitItem, now: number): Vector3

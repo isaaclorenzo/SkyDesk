@@ -11,8 +11,8 @@ Enganchas cosas y las arrancas de la tormenta. Cada tirón hace ruido. Si entre 
 | 🐄 **Los impostores** | Parecen tu vaca, pero el nombre está mal escrito («Muonado») y a ratos se les ponen los ojos rojos. Si lo sueltas, premio. Si lo metes en casa, se apaga la luz y se come la mitad del tarro |
 | 💀 **THE HOLLOW** | Llega pasadas las 4 de la madrugada. Hasta los otros dibujos se esconden de él. O tiráis todos juntos, o se os lleva a todos, también a quien se esconda en casa |
 | 🕯️ **Dos velas por noche** | Si llegas a las 6 con una encendida, tu racha crece: +10 % de dinero por noche, hasta +100 %. Si pierdes las dos, la racha vuelve a cero |
-| ☠️ **El peligro** | Cada noche que sobrevives, la siguiente es más difícil y paga mejor. El peligro no baja nunca: si te llevan, te espera la misma noche |
-| 🎣 **La cuota** | Para que la noche cuente hay que arrancar algo: 1 cosa al principio, hasta 8 en las noches altas. Desde casa, con luz, no se puede tirar |
+| ☠️ **El peligro** | Cada noche que sobrevives, la siguiente es más difícil y paga mejor: el tornado crece y corre más, el Ojo avisa con menos tiempo y a veces solo parpadea, los espantapájaros aceleran y de madrugada sale un segundo dibujo. El peligro no baja nunca: si te llevan, te espera la misma noche |
+| 🎣 **La cuota** | Para que la noche cuente hay que arrancar algo: 1 cosa al principio, hasta 6 en las noches altas. Desde casa, con luz, no se puede tirar |
 
 ### La historia
 

@@ -117,10 +117,23 @@ function Bot:_step(dt)
 			self.c.camera.CFrame *= CFrame.Angles(0, math.rad(70), 0)
 		end
 	end
+	-- THE HOLLOW: quien lee la pantalla lo deja todo (con dos segundos de reacción) y tira de él.
+	local boss = nil
+	if self.o.careful and phase.ef == 5 then
+		for _, e in World.entities do if e.rec.boss then boss = e end end
+	end
+	self.bossAt = boss and (self.bossAt or E.now) or nil
+	if boss and E.now - self.bossAt < 2 then boss = nil end
 	local goal = nil
 	local carrying = self.c.player:GetAttribute("Carrying") or 0
 	if quiet then
 		self:hold(false)
+	elseif boss and not (State.tug and State.tug.boss) then
+		if State.tug then self:client("Hook").letGo() end
+		self:hold(false)
+		self.c.camera.CFrame = CFrame.lookAt(root.Position - direction * 14 + Vector3.new(0, 7, 0), boss.position)
+		goal = center - direction * (self:shared("StormMath").captureRadius(phase.ef) + 30)
+		if State.target and State.target.rec.boss and E.now % 0.5 < dt then self:hold(true) end
 	elseif State.tug then
 		self:mark("primer gancho")
 		local tug = State.tug

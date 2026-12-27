@@ -6,6 +6,7 @@ local Config = require(Shared.Config)
 local Horror = require(Shared.Horror)
 local Layout = require(Shared.Layout)
 local Net = require(Shared.Net)
+local StormMath = require(Shared.StormMath)
 local Sessions = require(script.Parent.Sessions)
 local Storm = require(script.Parent.Storm)
 
@@ -71,6 +72,8 @@ function Night.measure()
 	end
 	Storm.danger = if count > 0 then total / count else 1
 	Storm.heat = Horror.heat(Storm.danger)
+	StormMath.heat = Storm.heat
+	Workspace:SetAttribute("Heat", Storm.heat)
 end
 
 -- Algo arrancado: cuenta para la cuota de esta noche.

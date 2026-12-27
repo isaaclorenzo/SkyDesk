@@ -452,7 +452,7 @@ local function bigOne(now: number, t: number)
 			s = 1,
 			band = 3,
 			h = 58,
-			weight = math.max(10, total * (0.5 + 0.12 * Storm.heat)),
+			weight = math.max(10, total * Horror.hollowWeight(Storm.heat)),
 			boss = true,
 			rescue = nil,
 		})

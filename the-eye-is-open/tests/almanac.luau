@@ -473,8 +473,21 @@ for d = 1, 60 do
 	local x, y = Horror.heat(d), Horror.heat(d + 1)
 	check("más difícil " .. d, y > x and Horror.stir(y) < Horror.stir(x) and Horror.openTime(3, y) > Horror.openTime(3, x) and Horror.noiseMult(y) > Horror.noiseMult(x)
 		and Horror.crowSpeed(3, y) > Horror.crowSpeed(3, x) and Horror.mimicChance(3, y) > Horror.mimicChance(3, x) and Horror.quota(d + 1) >= Horror.quota(d) and Horror.dangerPay(d + 1) >= Horror.dangerPay(d))
-	check("nunca imposible " .. d, Horror.stir(y) >= 1.4 and Horror.crowSpeed(5, y) < 21 and Horror.quota(d) <= 8)
+	check("nunca imposible " .. d, Horror.stir(y) >= 1.4 and Horror.crowSpeed(5, y) < 21 and Horror.quota(d) <= 6)
 end
+-- El tornado crece y barre más, pero nunca llega a una parcela ni deja a nadie fuera del alcance de su primera cuerda
+local StormMath = shared("StormMath")
+local keep = StormMath.heat
+StormMath.heat = 0 local small = StormMath.captureRadius(5)
+StormMath.heat = 1 local big, far_, touches = StormMath.captureRadius(5), 0, false
+for t = 0, 3000, 0.5 do
+	local c = StormMath.center(t, t // 360, nil)
+	far_ = math.max(far_, c.Magnitude)
+	for y = 1, 8 do if c.Magnitude > 1 and Layout.inYard(y, c + c.Unit * big) then touches = true end end
+end
+StormMath.heat = keep
+check("el tornado crece con el peligro", big > small * 1.5 and big < shared("Gear").Launchers[1].range - 12, big)
+check("y nunca entra en una parcela", not touches, far_)
 check("la primera noche, como siempre", Horror.heat(1) == 0 and Horror.quota(1) == 1 and Horror.dangerPay(1) == 1)
 -- Amanecer: cuatro maneras de acabar la noche
 local begin = Flights.begin
@@ -498,6 +511,7 @@ Flights.begin = begin
 S(a).data.stats.danger, S(b).data.stats.danger = 9, 7
 for _, p in { a, b } do S(p).data.met = { Goat = true } end
 night("Plain") advance(0.5)
+check("el cliente ve el mismo tornado", E.require(a.c, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild("StormMath")).heat == Storm.heat)
 check("peligro del servidor", Storm.danger == 8 and Storm.heat == Horror.heat(8), Storm.danger)
 check("cada uno ve el suyo y su cuota", has(a, "Hud", "0/" .. Horror.quota(9)) and has(b, "Hud", "0/" .. Horror.quota(7)))
 untilPhase("EF2") advance(0.5)

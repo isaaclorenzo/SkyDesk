@@ -20,7 +20,13 @@ end
 
 -- Cuántas cosas hay que arrancar para que la noche cuente. Esconderse no es sobrevivir.
 function Horror.quota(danger: number): number
-	return math.min(8, 1 + danger // 2)
+	return math.min(6, 1 + danger // 2)
+end
+
+-- Lo que pesa The Hollow frente a la fuerza de todos juntos. Si tiran todos, siempre se puede (también en solitario);
+-- cuanto peor es la noche, menos gente puede faltar.
+function Horror.hollowWeight(heat: number): number
+	return 0.7 + 0.8 * heat
 end
 
 -- A más peligro, mejor paga.

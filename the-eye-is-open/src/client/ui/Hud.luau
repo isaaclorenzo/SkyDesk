@@ -557,7 +557,7 @@ function Hud.start(openPanel: (string) -> ())
 			)
 				.. "   •   "
 				.. upcoming
-		elseif storm.type == "Galaxy" then
+		elseif storm.type == "Galaxy" or Storms.secondsToGalaxy(World.now()) <= 0 then
 			nextLabel.Text = upcoming
 		else
 			nextLabel.Text = upcoming .. "   •   🌌 Void in " .. Format.time(Storms.secondsToGalaxy(World.now()))

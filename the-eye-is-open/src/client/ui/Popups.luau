@@ -29,10 +29,10 @@ local STYLE = {
 } :: { [string]: Color3 }
 
 -- Siempre se explica por qué ha pasado: un susto que no se entiende solo enfada.
-local TAKEN = { yank = "IT PULLED YOU IN", sucked = "TOO CLOSE" } :: { [string]: string }
+local TAKEN = { yank = "IT PULLED YOU IN", sucked = "TOO CLOSE TO THE STORM" } :: { [string]: string }
 local TAKEN_TIP = {
 	yank = "That was way too heavy. Get more POWER first",
-	sucked = "Stay outside the dust ring",
+	sucked = "Stay out of the red circle under the storm",
 } :: { [string]: string }
 for reason, id in Almanac.Alias do
 	TAKEN[reason], TAKEN_TIP[reason] = Almanac.ById[id].taken, Almanac.ById[id].tip

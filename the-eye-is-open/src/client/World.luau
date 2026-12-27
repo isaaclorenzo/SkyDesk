@@ -91,6 +91,7 @@ local funnelType = ""
 local appear = 0 -- 0 invisible, 1 completo
 local funnelParts: { { part: BasePart, tr: number } } = {}
 local dustPart: BasePart? = nil
+local edgePart: BasePart? = nil
 
 local function ghost(part: BasePart)
 	part.CanCollide = false
@@ -99,11 +100,22 @@ local function ghost(part: BasePart)
 	part.CastShadow = false
 end
 
+-- El polvo llega justo hasta donde el tornado te atrapa: «fuera del polvo» es verdad al pie de la letra.
+local function dustSize(ef: number): Vector3
+	local across = StormMath.captureRadius(math.max(1, ef)) * 2
+	return Vector3.new(across, 2, across)
+end
+-- Mancha de tinta roja en el suelo: quien la pisa, vuela. Crece con la noche y con el peligro.
+local function edgeSize(ef: number): Vector3
+	local across = StormMath.captureRadius(math.max(1, ef)) * 2
+	return Vector3.new(0.2, across, across)
+end
+
 local function buildFunnel(ef: number, stormId: string)
 	funnelFolder:ClearAllChildren()
 	table.clear(funnel)
 	table.clear(funnelParts)
-	dustPart = nil
+	dustPart, edgePart = nil, nil
 	if ef == 0 then
 		return
 	end
@@ -152,7 +164,7 @@ local function buildFunnel(ef: number, stormId: string)
 	-- Polvo a ras de suelo
 	local base = Instance.new("Part")
 	base.Name = "Dust"
-	base.Size = Vector3.new(StormMath.funnelRadius(0, ef) * 2.6, 2, StormMath.funnelRadius(0, ef) * 2.6)
+	base.Size = dustSize(ef)
 	base.Transparency = 1
 	base.Anchored = true
 	ghost(base)
@@ -166,7 +178,7 @@ local function buildFunnel(ef: number, stormId: string)
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	emitter.Lifetime = NumberRange.new(1.2, 2.2)
-	emitter.Rate = 14 + ef * 5
+	emitter.Rate = 18 + ef * 7
 	emitter.Speed = NumberRange.new(6, 16)
 	emitter.SpreadAngle = Vector2.new(75, 75)
 	emitter.RotSpeed = NumberRange.new(-120, 120)
@@ -174,6 +186,18 @@ local function buildFunnel(ef: number, stormId: string)
 	emitter.Parent = base
 	base.Parent = funnelFolder
 	dustPart = base
+	local edge = Instance.new("Part")
+	edge.Name = "Edge"
+	edge.Shape = Enum.PartType.Cylinder
+	edge.Size = edgeSize(ef)
+	edge.Color = Ink.Red
+	edge.Material = Enum.Material.SmoothPlastic
+	edge.Transparency = 1
+	edge.Anchored = true
+	ghost(edge)
+	edge.Parent = funnelFolder
+	edgePart = edge
+	table.insert(funnelParts, { part = edge, tr = 0.6 })
 end
 
 ---------------------------------------------------------------- Cielo
@@ -390,6 +414,10 @@ local function step(dt: number)
 			table.insert(movedParts, dustPart)
 			table.insert(movedFrames, CFrame.new(center + Vector3.new(0, 1.5, 0)))
 		end
+		if edgePart then
+			table.insert(movedParts, edgePart)
+			table.insert(movedFrames, CFrame.new(center + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)))
+		end
 	end
 
 	for _, entity in entities do
@@ -534,6 +562,20 @@ function World.single(model: Model?)
 end
 
 function World.start()
+	local function heat()
+		StormMath.heat = (Workspace:GetAttribute("Heat") :: number?) or 0
+	end
+	heat()
+	Workspace:GetAttributeChangedSignal("Heat"):Connect(function()
+		heat()
+		-- El polvo marca justo hasta dónde te atrapa.
+		if dustPart then
+			dustPart.Size = dustSize(World.phase().ef)
+		end
+		if edgePart then
+			edgePart.Size = edgeSize(World.phase().ef)
+		end
+	end)
 	buildClouds()
 	Net.on("storm", function(state)
 		State.storm = state

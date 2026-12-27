@@ -238338,7 +238338,13 @@ end
 
 -- Cuántas cosas hay que arrancar para que la noche cuente. Esconderse no es sobrevivir.
 function Horror.quota(danger: number): number
-	return math.min(8, 1 + danger // 2)
+	return math.min(6, 1 + danger // 2)
+end
+
+-- Lo que pesa The Hollow frente a la fuerza de todos juntos. Si tiran todos, siempre se puede (también en solitario);
+-- cuanto peor es la noche, menos gente puede faltar.
+function Horror.hollowWeight(heat: number): number
+	return 0.7 + 0.8 * heat
 end
 
 -- A más peligro, mejor paga.
@@ -239440,6 +239446,10 @@ local StormMath = {}
 StormMath.TopHeight = 260
 StormMath.BandHeight = { 15, 50, 94, 142, 192, 238 }
 
+-- Lo difícil que es la noche, de 0 a 1. Lo pone el servidor al anochecer y el cliente lo lee del atributo
+-- «Heat» de Workspace: con más peligro, el tornado es más ancho por abajo y barre más campo, más deprisa.
+StormMath.heat = 0
+
 export type Rescue = { at: number, x: number, z: number, length: number }
 export type OrbitItem = { id: number, r: number, h: number, w: number, a: number }
 
@@ -239452,8 +239462,11 @@ StormMath.smooth = smooth
 -- Centro del tornado en el suelo. now = hora del servidor; seed = índice de ciclo.
 function StormMath.center(now: number, seed: number, rescue: Rescue?): Vector3
 	local s = (seed % 100) * 0.7
+	local wide = 1 + 0.5 * StormMath.heat
 	local x = math.sin(now * 0.11 + s) * 34 + math.sin(now * 0.047 + s * 2) * 22
 	local z = math.cos(now * 0.093 + s) * 34 + math.cos(now * 0.053 + s * 3) * 22
+	x *= wide
+	z *= wide
 	if rescue then
 		local t = now - rescue.at
 		if t > 0 and t < rescue.length then
@@ -239477,12 +239490,12 @@ end
 
 -- Distancia a la que el tornado te atrapa.
 function StormMath.captureRadius(ef: number): number
-	return StormMath.funnelRadius(0, ef) + 7
+	return (StormMath.funnelRadius(0, ef) + 7) * (1 + 0.7 * StormMath.heat)
 end
 
 -- Distancia a la que empiezas a notar el viento.
 function StormMath.windRadius(ef: number): number
-	return 38 + ef * 4
+	return (38 + ef * 4) * (1 + 0.25 * StormMath.heat)
 end
 
 function StormMath.itemOffset(item: OrbitItem, now: number): Vector3
@@ -242241,6 +242254,7 @@ local Config = require(Shared.Config)
 local Horror = require(Shared.Horror)
 local Layout = require(Shared.Layout)
 local Net = require(Shared.Net)
+local StormMath = require(Shared.StormMath)
 local Sessions = require(script.Parent.Sessions)
 local Storm = require(script.Parent.Storm)
 
@@ -242306,6 +242320,8 @@ function Night.measure()
 	end
 	Storm.danger = if count > 0 then total / count else 1
 	Storm.heat = Horror.heat(Storm.danger)
+	StormMath.heat = Storm.heat
+	Workspace:SetAttribute("Heat", Storm.heat)
 end
 
 -- Algo arrancado: cuenta para la cuota de esta noche.
@@ -243918,7 +243934,7 @@ local function bigOne(now: number, t: number)
 			s = 1,
 			band = 3,
 			h = 58,
-			weight = math.max(10, total * (0.5 + 0.12 * Storm.heat)),
+			weight = math.max(10, total * Horror.hollowWeight(Storm.heat)),
 			boss = true,
 			rescue = nil,
 		})
@@ -248155,6 +248171,7 @@ local funnelType = ""
 local appear = 0 -- 0 invisible, 1 completo
 local funnelParts: { { part: BasePart, tr: number } } = {}
 local dustPart: BasePart? = nil
+local edgePart: BasePart? = nil
 
 local function ghost(part: BasePart)
 	part.CanCollide = false
@@ -248163,11 +248180,22 @@ local function ghost(part: BasePart)
 	part.CastShadow = false
 end
 
+-- El polvo llega justo hasta donde el tornado te atrapa: «fuera del polvo» es verdad al pie de la letra.
+local function dustSize(ef: number): Vector3
+	local across = StormMath.captureRadius(math.max(1, ef)) * 2
+	return Vector3.new(across, 2, across)
+end
+-- Mancha de tinta roja en el suelo: quien la pisa, vuela. Crece con la noche y con el peligro.
+local function edgeSize(ef: number): Vector3
+	local across = StormMath.captureRadius(math.max(1, ef)) * 2
+	return Vector3.new(0.2, across, across)
+end
+
 local function buildFunnel(ef: number, stormId: string)
 	funnelFolder:ClearAllChildren()
 	table.clear(funnel)
 	table.clear(funnelParts)
-	dustPart = nil
+	dustPart, edgePart = nil, nil
 	if ef == 0 then
 		return
 	end
@@ -248216,7 +248244,7 @@ local function buildFunnel(ef: number, stormId: string)
 	-- Polvo a ras de suelo
 	local base = Instance.new("Part")
 	base.Name = "Dust"
-	base.Size = Vector3.new(StormMath.funnelRadius(0, ef) * 2.6, 2, StormMath.funnelRadius(0, ef) * 2.6)
+	base.Size = dustSize(ef)
 	base.Transparency = 1
 	base.Anchored = true
 	ghost(base)
@@ -248230,7 +248258,7 @@ local function buildFunnel(ef: number, stormId: string)
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	emitter.Lifetime = NumberRange.new(1.2, 2.2)
-	emitter.Rate = 14 + ef * 5
+	emitter.Rate = 18 + ef * 7
 	emitter.Speed = NumberRange.new(6, 16)
 	emitter.SpreadAngle = Vector2.new(75, 75)
 	emitter.RotSpeed = NumberRange.new(-120, 120)
@@ -248238,6 +248266,18 @@ local function buildFunnel(ef: number, stormId: string)
 	emitter.Parent = base
 	base.Parent = funnelFolder
 	dustPart = base
+	local edge = Instance.new("Part")
+	edge.Name = "Edge"
+	edge.Shape = Enum.PartType.Cylinder
+	edge.Size = edgeSize(ef)
+	edge.Color = Ink.Red
+	edge.Material = Enum.Material.SmoothPlastic
+	edge.Transparency = 1
+	edge.Anchored = true
+	ghost(edge)
+	edge.Parent = funnelFolder
+	edgePart = edge
+	table.insert(funnelParts, { part = edge, tr = 0.6 })
 end
 
 ---------------------------------------------------------------- Cielo
@@ -248454,6 +248494,10 @@ local function step(dt: number)
 			table.insert(movedParts, dustPart)
 			table.insert(movedFrames, CFrame.new(center + Vector3.new(0, 1.5, 0)))
 		end
+		if edgePart then
+			table.insert(movedParts, edgePart)
+			table.insert(movedFrames, CFrame.new(center + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)))
+		end
 	end
 
 	for _, entity in entities do
@@ -248598,6 +248642,20 @@ function World.single(model: Model?)
 end
 
 function World.start()
+	local function heat()
+		StormMath.heat = (Workspace:GetAttribute("Heat") :: number?) or 0
+	end
+	heat()
+	Workspace:GetAttributeChangedSignal("Heat"):Connect(function()
+		heat()
+		-- El polvo marca justo hasta dónde te atrapa.
+		if dustPart then
+			dustPart.Size = dustSize(World.phase().ef)
+		end
+		if edgePart then
+			edgePart.Size = edgeSize(World.phase().ef)
+		end
+	end)
 	buildClouds()
 	Net.on("storm", function(state)
 		State.storm = state
@@ -250208,7 +250266,7 @@ function Hud.start(openPanel: (string) -> ())
 			)
 				.. "   •   "
 				.. upcoming
-		elseif storm.type == "Galaxy" then
+		elseif storm.type == "Galaxy" or Storms.secondsToGalaxy(World.now()) <= 0 then
 			nextLabel.Text = upcoming
 		else
 			nextLabel.Text = upcoming .. "   •   🌌 Void in " .. Format.time(Storms.secondsToGalaxy(World.now()))
@@ -251498,10 +251556,10 @@ local STYLE = {
 } :: { [string]: Color3 }
 
 -- Siempre se explica por qué ha pasado: un susto que no se entiende solo enfada.
-local TAKEN = { yank = "IT PULLED YOU IN", sucked = "TOO CLOSE" } :: { [string]: string }
+local TAKEN = { yank = "IT PULLED YOU IN", sucked = "TOO CLOSE TO THE STORM" } :: { [string]: string }
 local TAKEN_TIP = {
 	yank = "That was way too heavy. Get more POWER first",
-	sucked = "Stay outside the dust ring",
+	sucked = "Stay out of the red circle under the storm",
 } :: { [string]: string }
 for reason, id in Almanac.Alias do
 	TAKEN[reason], TAKEN_TIP[reason] = Almanac.ById[id].taken, Almanac.ById[id].tip
