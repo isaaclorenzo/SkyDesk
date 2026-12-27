@@ -295,21 +295,18 @@ function Hud.start(openPanel: (string) -> ())
 	end
 
 	---------------------------------------------------------------- Invitar
-	local invite = Theme.button(
-		"👥 INVITE: +10% CASH",
-		Theme.Green,
-		{ LayoutOrder = 6, Size = UDim2.fromOffset(222, 42), TextSize = 18, Parent = left },
-		function()
-			pcall(function()
-				SocialService:PromptGameInvite(Players.LocalPlayer)
-			end)
-		end
-	)
+	local invite = Theme.button("", Theme.Green, { Name = "Invite", LayoutOrder = 8, Parent = grid }, function()
+		pcall(function()
+			SocialService:PromptGameInvite(Players.LocalPlayer)
+		end)
+	end)
+	text("👥", 26, { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 1), Parent = invite }, 0)
+	text("+10%", 14, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 1, -35), Parent = invite }, 2)
+	text("INVITE", 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -21), Parent = invite }, 2)
 
 	arrange = function()
 		-- En el móvil la columna sube y se acorta: abajo a la izquierda va el pulgar que mueve al personaje.
 		local phone = screenHeight < 600
-		invite.Visible = not phone -- sigue estando en GIFTS
 		left.Position = UDim2.fromOffset(14, if phone then 0 else math.max(2, (screenHeight - 400) * 0.4))
 	end
 	arrange()

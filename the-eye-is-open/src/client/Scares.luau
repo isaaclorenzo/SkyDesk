@@ -27,7 +27,8 @@ local function gentle(): boolean
 end
 
 -- make crea el monstruo; center es la altura (en el modelo) a la que mira la cámara.
-function Scares.jump(make: () -> Model, center: number, reach: number)
+-- front y side: dónde queda la cara respecto al centro del modelo (los animales la llevan muy adelantada).
+function Scares.jump(make: () -> Model, center: number, reach: number, front: number?, side: number?)
 	if gentle() then
 		return
 	end
@@ -55,6 +56,7 @@ function Scares.jump(make: () -> Model, center: number, reach: number)
 	Fx.play("Scare")
 	Fx.shake(2.2)
 	local born = os.clock()
+	local x, z = side or 0, front or 0
 	local connection: RBXScriptConnection
 	connection = RunService.PreRender:Connect(function()
 		local age = os.clock() - born
@@ -67,7 +69,7 @@ function Scares.jump(make: () -> Model, center: number, reach: number)
 		local rush = 1 - (1 - math.clamp(age / 0.16, 0, 1)) ^ 3
 		local distance = reach * (3.4 - rush * 2.4)
 		local tremble = math.sin(age * 38) * 0.05 * rush
-		camera.CFrame = CFrame.lookAt(Vector3.new(tremble * reach, center, -distance), Vector3.new(0, center, 0))
+		camera.CFrame = CFrame.lookAt(Vector3.new(x + tremble * reach, center, z - distance), Vector3.new(x, center, z))
 			* CFrame.Angles(0, 0, tremble)
 		if age > 0.7 then
 			shade.BackgroundTransparency = 0.08 + (age - 0.7) / 0.25 * 0.92
@@ -143,16 +145,29 @@ function Scares.scarecrow()
 end
 
 -- Los demás dibujos: el que te ha llevado, de cerca.
+local FACE = { Goat = 5, Dog = 4.6, Lantern = 7.5, Noon = 3, Doll = 2.2 } :: { [string]: number }
 function Scares.drawing(id: string)
 	local template = ReplicatedStorage:WaitForChild("Monsters"):FindFirstChild(id) :: Model?
 	if not template then
 		return
 	end
+	-- La cara está donde están los ojos.
+	local root = template.PrimaryPart :: BasePart
+	local face, count, wide = Vector3.zero, 0, 0
+	for _, part in template:GetChildren() do
+		if part:IsA("BasePart") and part.Name == "Eye" then
+			local at = root.CFrame:PointToObjectSpace(part.Position)
+			face, count = face + at, count + 1
+			wide = math.max(wide, part.Size.Magnitude)
+		end
+	end
+	face = if count > 0 then face / count else Vector3.new(0, template:GetAttribute("Face") :: number, 0)
+	local reach = math.max(FACE[id] or 2.4, wide * 2)
 	Scares.jump(function()
 		local model = template:Clone()
 		ItemVisual.glow(model, RED)
 		return model
-	end, template:GetAttribute("Face") :: number, template:GetAttribute("Reach") :: number)
+	end, face.Y - reach * (if id == "Lantern" then -0.1 else 0.2), reach, face.Z, face.X * 0.6)
 end
 
 local function nightmare(item: any): Model

@@ -200,35 +200,68 @@ function Theme.portrait(kind: string, variant: string?, size: number, props: Pro
 	return frame
 end
 
--- Un ojo dibujado: párpado, blanco, iris y pupila. Devuelve el marco y una función para abrirlo (0..1).
-function Theme.eye(props: Props): (Frame, (number) -> ())
+-- Un ojo dibujado, como un grabado: tiras verticales que forman la almendra. Devuelve el marco y una función
+-- para abrirlo (0..1). shadow = solo la silueta; line = color del trazo (sobre negro, hace falta otro).
+local STRIPS = 30
+function Theme.eye(props: Props, shadow: boolean?, line: Color3?): (Frame, (number) -> ())
+	local ink = if shadow then Color3.fromHex("3B3028") else line or Theme.Ink
 	local frame = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(120, 120) })
-	local function disc(color: Color3, width: number, height: number, parent: Instance, z: number): Frame
+	local function strip(x: number, width: number, color: Color3, z: number): Frame
 		return new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(width, height),
+			Position = UDim2.fromScale(x, 0.5),
+			Size = UDim2.fromScale(width, 0),
 			BackgroundColor3 = color,
 			ZIndex = z,
-			Parent = parent,
-		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+			Parent = frame,
+		})
 	end
-	local lid = disc(Theme.Ink, 1, 0.66, frame, 1)
-	local white = disc(Color3.fromHex("F2E6C9"), 0.9, 0.56, frame, 2)
-	local iris = disc(Color3.fromHex("E5322D"), 0.4, 0.4, frame, 3)
-	local pupil = disc(Color3.fromHex("17120F"), 0.09, 0.32, frame, 4)
+	local lids, whites, heights = {}, {}, {}
+	for i = 1, STRIPS do
+		local x = (i - 0.5) / STRIPS
+		local u = x * 2 - 1
+		heights[i] = 0.62 * (1 - math.abs(u) ^ 1.7)
+		lids[i] = strip(x, 1.12 / STRIPS, ink, 2)
+		whites[i] = strip(x, 1.12 / STRIPS, if shadow then ink else Color3.fromHex("F2E6C9"), 3)
+	end
+	-- Pestañas, solo arriba, cada una de un largo
+	local lashes = {}
+	for i = 1, 7 do
+		local u = (i - 4) / 3 * 0.78
+		lashes[i] = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Size = UDim2.fromScale(0.022, 0.13 + (i % 2) * 0.05),
+			Rotation = u * 42,
+			BackgroundColor3 = ink,
+			ZIndex = 1,
+			Parent = frame,
+		})
+	end
+	local function disc(color: Color3, z: number): Frame
+		local round = strip(0.5, 0.4, color, z)
+		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = round })
+		return round
+	end
+	local iris, pupil = disc(Color3.fromHex("E5322D"), 4), disc(Color3.fromHex("17120F"), 5)
 	for key, value in props do
 		(frame :: any)[key] = value
 	end
-	return frame,
-		function(open: number)
-			open = math.clamp(open, 0, 1)
-			lid.Size = UDim2.fromScale(1, 0.05 + 0.61 * open)
-			white.Size = UDim2.fromScale(0.9, 0.56 * open)
-			iris.Size = UDim2.fromScale(0.4, math.min(0.4, 0.6 * open))
-			pupil.Size = UDim2.fromScale(0.09, math.min(0.32, 0.5 * open))
-			white.Visible, iris.Visible, pupil.Visible = open > 0.03, open > 0.03, open > 0.03
+	local function set(open: number)
+		open = math.clamp(open, 0, 1)
+		for i, height in heights do
+			lids[i].Size = UDim2.fromScale(1.12 / STRIPS, height * open + 0.075)
+			whites[i].Size = UDim2.fromScale(1.12 / STRIPS, math.max(0, height * open - 0.015))
 		end
+		for i, lash in lashes do
+			local u = (i - 4) / 3 * 0.78
+			lash.Position = UDim2.fromScale(0.5 + u * 0.5, 0.5 - 0.31 * (1 - math.abs(u) ^ 1.7) * open)
+		end
+		iris.Size = UDim2.fromScale(0.42, math.min(0.42, 0.56 * open))
+		pupil.Size = UDim2.fromScale(0.09, math.min(0.34, 0.46 * open))
+		iris.Visible, pupil.Visible = open > 0.05 and not shadow, open > 0.05 and not shadow
+	end
+	set(1)
+	return frame, set
 end
 
 -- Retrato de una criatura del almanaque. shadow = silueta de lo que aún no has visto.
@@ -240,7 +273,7 @@ function Theme.creature(id: string, props: Props, shadow: boolean?): GuiObject
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.86, 0.86),
 			Parent = holder,
-		})
+		}, shadow)
 		new("UIAspectRatioConstraint", { Parent = holder:FindFirstChildOfClass("Frame") })
 		for key, value in props do
 			holder[key] = value

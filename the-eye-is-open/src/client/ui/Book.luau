@@ -75,7 +75,7 @@ local function nextCard()
 		Text = "",
 		AutoButtonColor = false,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 174),
+		Position = UDim2.new(0.5, 0, 0, 120),
 		Size = UDim2.fromOffset(card.width, card.height),
 		BackgroundColor3 = PAPER,
 		Parent = root,
@@ -153,11 +153,11 @@ local function read(edition: number, page: number, cash: number)
 			line(heading, 16, 22, 14, 22, frame, FADED)
 			line(string.format("Page %d of %d", page, Almanac.PageCount), 16, 22, 184, 22, frame, FADED)
 			line("+" .. Format.cash(cash), 16, 500, 184, 22, frame, Color3.fromHex("5E7F42"))
-			local body = line("", 24, 22, 44, 134, frame)
+			local body = line("", 29, 22, 44, 134, frame)
 			if edition > 1 then
 				body.TextColor3 = Theme.Red
 				body.FontFace = Font.new(Font.fromEnum(Enum.Font.IndieFlower).Family, Enum.FontWeight.Bold)
-				body.TextSize = 32
+				body.TextSize = 40
 			end
 			typewrite(body, if edition == 1 then Almanac.Pages[page] else Almanac.Margins[page], 44)
 			-- ¿Qué te da haber leído hasta aquí?
@@ -205,6 +205,7 @@ local function forecast()
 	end
 end
 
+local titleUntil = 0
 -- El nombre de la noche, como el título de un capítulo.
 local function title()
 	local omen, p = State.omen, State.profile
@@ -213,8 +214,8 @@ local function title()
 	end
 	local def = Storms.Types[State.storm.type]
 	local holder = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.4),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 122),
 		Size = UDim2.fromOffset(900, 130),
 		BackgroundTransparency = 1,
 		Parent = root,
@@ -250,6 +251,7 @@ local function title()
 			end
 		end
 	end)
+	titleUntil = os.clock() + 5.2
 	Debris:AddItem(holder, 5.2)
 end
 
@@ -404,7 +406,7 @@ local function ending(id: string)
 			Position = UDim2.fromScale(0.5, 0.3),
 			Size = UDim2.fromScale(0.42, 0.42),
 			Parent = shade,
-		})
+		}, false, Color3.fromHex("A98B5F"))
 		new("UIAspectRatioConstraint", { Parent = eye })
 		setEye = set
 	end
@@ -640,15 +642,15 @@ function Book.start()
 		Parent = radio,
 	}, 0)
 	alarm = text("", 54, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.47),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 172),
 		Size = UDim2.fromOffset(1100, 62),
 		Visible = false,
 		Parent = root,
 	}, 5)
 	alarmSub = text("", 25, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.47, 46),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 230),
 		Size = UDim2.fromOffset(1000, 32),
 		Visible = false,
 		Parent = root,
@@ -709,6 +711,7 @@ function Book.start()
 		elseif not showing and #queue > 0 and not busy() and not radio.Visible then
 			nextCard()
 		end
+		State.reading = showing ~= nil or radio.Visible or Book.asking or os.clock() < titleUntil
 		local message, sub, urgent = warning()
 		alarm.Visible, alarmSub.Visible = message ~= nil, sub ~= nil
 		if message and sub then

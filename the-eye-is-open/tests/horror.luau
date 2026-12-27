@@ -10,6 +10,9 @@ local function server(name) return E.require(E.server, E.service("ServerScriptSe
 local function shared(name) return E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild(name)) end
 local Sessions, Storm, Carry, Night, Eye, Crows, Yards = server("Sessions"), server("Storm"), server("Carry"), server("Night"), server("Eye"), server("Scarecrows"), server("Yards")
 local Config, Items, Horror, Layout = shared("Config"), shared("Items"), shared("Horror"), shared("Layout")
+-- Aquí solo se prueban el Ojo y compañía: todas las noches son la normal y sin encargos (lo demás, en tests/almanac)
+shared("Almanac").choose = function() return shared("Almanac").Omens[1] end
+server("Chores").step = function() end
 local passed, failed = 0, 0
 local function check(name, ok, extra)
 	if ok then passed += 1 else failed += 1 print("FALLO: " .. name, extra or "") end

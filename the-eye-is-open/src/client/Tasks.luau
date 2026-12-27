@@ -239,8 +239,8 @@ function Tasks.start()
 					end
 				end
 			end
-			if State.bigOne then
-				strip.Visible = false -- ahí va la barra de The Hollow
+			if State.bigOne or State.reading then
+				strip.Visible = false -- ahí va la barra de The Hollow, o lo que estés leyendo
 			end
 		end
 		for i = used + 1, #marks do

@@ -1,0 +1,358 @@
+--!nocheck
+-- El almanaque, regla por regla: noches, criaturas, encargos, páginas, recuerdos y finales.
+-- Uso: lune run tests/almanac [cabra|perro|noon|noches|historia]…   (sin nada, todo; por partes se pueden lanzar a la vez)
+local process = require("@lune/process")
+local E = require("./engine")
+local Bot = require("./bot")
+local roblox = require("@lune/roblox")
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+E.boot()
+local function server(name) return E.require(E.server, E.service("ServerScriptService"):FindFirstChild("Server"):FindFirstChild(name)) end
+local function shared(name) return E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild(name)) end
+local Sessions, Storm, Night, Eye, Crows, Creatures, Chores, Story, Omens, Carry, Flights =
+	server("Sessions"), server("Storm"), server("Night"), server("Eye"), server("Scarecrows"), server("Creatures"), server("Chores"), server("Story"), server("Omens"), server("Carry"), server("Flights")
+local Almanac, Layout, Items, Net = shared("Almanac"), shared("Layout"), shared("Items"), shared("Net")
+local passed, failed = 0, 0
+local function check(name, ok, extra) if ok then passed += 1 else failed += 1 print("FALLO: " .. name, extra or "") end end
+local function advance(seconds, each) for _ = 1, math.ceil(seconds * 20) do E.step(1 / 20) if each then each() end end end
+local function until_(limit, test, each) for _ = 1, limit * 20 do if test() then return true end E.step(1 / 20) if each then each() end end return test() end
+-- Esperar a otra fase no necesita tanta finura: pasos cuatro veces más largos
+local function untilPhase(name) for _ = 1, 400 * 5 do if Storm.phase == name then return true end E.step(1 / 5) end return false end
+local function S(b) return Sessions.get(b.c.player) end
+local function root(b) return b.c.player.Character:FindFirstChild("HumanoidRootPart") end
+local function put(b, v) root(b).CFrame = CFrame.new(v.X, 3, v.Z) end
+local function inServer(fn) E.inside(E.server, fn) end
+local function send(b, ...) local args = table.pack(...) E.inside(b.c, function() b:shared("Net").toServer(table.unpack(args, 1, args.n)) end) end
+local function has(b, gui, text)
+	for _, d in b.c.player:FindFirstChild("PlayerGui"):FindFirstChild(gui):GetDescendants() do
+		if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and d.Text:find(text, 1, true) then return true end
+	end
+	return false
+end
+
+---------------------------------------------------------------- Datos
+local acrostic = ""
+for _, page in Almanac.Pages do acrostic ..= page:sub(1, 1) end
+check("las páginas esconden el código", shared("Config").Codes[acrostic] ~= nil, acrostic)
+check("doce páginas y doce márgenes", #Almanac.Pages == Almanac.PageCount and #Almanac.Margins == Almanac.PageCount)
+for _, omen in Almanac.Omens do for _, id in omen.creatures do check("criatura de " .. omen.id, Almanac.ById[id] ~= nil) end end
+for _, chore in Almanac.Chores do check("lugar de " .. chore.id, Layout.Places[chore.place] ~= nil) end
+-- Diez noches seguidas de alguien nuevo: la primera normal, sin repetir, y presentando de una en una
+local recent, met, order = {}, {}, {}
+for night = 0, 9 do
+	local omen = Almanac.choose(night, recent, met, (night * 0.37) % 1)
+	table.insert(order, omen.id)
+	table.insert(recent, omen.id) if #recent > 3 then table.remove(recent, 1) end
+	local new = 0
+	for _, id in omen.creatures do if not met[id] then new += 1 end met[id] = true end
+	check("noche " .. night .. ": una novedad como mucho", new <= 1, omen.id)
+end
+check("la primera noche es normal", order[1] == "Plain" and not table.find(order, "Plain", 2), table.concat(order, " "))
+for i = 2, #order do check("no repite", order[i] ~= order[i - 1]) end
+for _, id in { "Goat", "Lantern", "Doll", "Dog", "Noon" } do check("en diez noches sale " .. id, met[id]) end
+print("  noches: " .. table.concat(order, " → "))
+
+---------------------------------------------------------------- Preparación
+E.step(0.05)
+local a = Bot.new(E.join(1, "Ana"), {})
+advance(2)
+check("la introducción sale la primera vez", a.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Intro") ~= nil)
+check("y se puede saltar", a:click("Intro", "Skip"))
+advance(1.5)
+check("saltada, se va y no vuelve", a.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Intro") == nil and S(a).data.flags.intro == true)
+local b = Bot.new(E.join(2, "Beto"), {})
+advance(14)
+check("sin tocar nada, también termina", until_(20, function() return b.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Intro") == nil end))
+local nextOmen = "Plain"
+Almanac.choose = function() return Almanac.OmenById[nextOmen] end
+local crowStep, choreStep, eyeStep = Crows.step, Chores.step, Eye.step
+Crows.step, Chores.step = function() end, function() end
+Eye.step = function() end
+for _, p in { a, b } do local s = S(p) s.data.stats.pulls, s.data.stats.seen, s.data.power, s.data.flags.sawEye = 10, 3, 1000, true end
+local function night(id)
+	nextOmen = id
+	untilPhase("Rain") untilPhase("EF1") advance(0.3)
+	for _, p in { a, b } do S(p).flightImmune = 0 end
+end
+local far, other = Vector3.new(-120, 0, 60), Vector3.new(120, 0, 60)
+local function calm() for _, p in { a, b } do S(p).flightImmune = 0 S(p).candles = 2 end end
+local function actor(id) for _, x in Creatures.actors do if x.id == id then return x end end end
+local function body(p, id) return p:client("Drawings").all[id] end
+local function landed(p) return until_(15, function() return S(p).flight == nil end) end
+local parts = {}
+local money = 0
+---------------------------------------------------------------- La cabra
+function parts.cabra()
+night("Supper")
+check("la noche llega al cliente", a:client("State").omen.id == "Supper" and Storm.mood == Almanac.OmenById.Supper.mood)
+check("la cabra existe y se dibuja", actor("Goat") ~= nil and body(a, "Goat") ~= nil)
+put(a, far) put(b, other)
+local pulling = {}
+local isPulling = Eye.isPulling
+Eye.isPulling = function(s) return pulling[s] == true end
+local goat = actor("Goat")
+goat.ends = 0
+until_(5, function() return goat.state == "warn" end, function() put(a, far) put(b, other) calm() end)
+check("avisa y llama por el nombre", goat.state == "warn" and goat.target ~= nil and has(a, "Book", "SUPPER"), goat.state)
+check("ya sabes qué es la cabra", S(a).data.met.Goat and S(b).data.met.Goat)
+until_(3, function() return goat.state == "listen" end)
+S(a).tug = { fake = true, item = {}, state = { pullers = {} } }
+S(b).tug = { fake = true, item = {}, state = { pullers = {} } }
+pulling[S(a)] = true
+money = S(b).data.cash
+for _ = 1, 20 do inServer(function() Creatures.step(1 / 20) end) if goat.state == "chase" then break end end
+check("quien sigue tirando ha contestado", goat.state == "chase" and goat.target == S(a), goat.state)
+S(a).tug, S(b).tug = nil, nil
+pulling = {}
+until_(6, function() return S(a).flight ~= nil end, function() put(a, far) S(a).flightImmune = 0 end)
+check("y va a por él", S(a).flight ~= nil and S(a).candles == 1, S(a).candles)
+advance(0.2)
+check("con su susto", #a.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Scares"):GetChildren() > 0)
+landed(a) calm()
+put(a, far) put(b, other)
+goat.ends = 0
+until_(5, function() return goat.state == "listen" end, function() put(a, far) put(b, other) calm() end)
+S(b).tug = { fake = true, item = {}, state = { pullers = {} } }
+for _ = 1, 10 do inServer(function() Creatures.step(1 / 20) end) end
+S(b).tug = nil
+money = S(b).data.cash
+until_(6, function() return goat.state == "walk" end)
+check("quien suelta cobra", S(b).data.cash > money and S(b).flight == nil)
+-- Dentro de una parcela con luz no llega
+goat.ends = 0
+until_(5, function() return goat.state == "listen" end, function() put(b, other) calm() end)
+inServer(function() goat.target = S(b) goat.state = "chase" goat.ends = Storm.now() + 5 end)
+advance(4, function() root(b).CFrame = Layout.yardCFrame(S(b).yard) + Vector3.new(0, 3, 0) S(b).flightImmune = 0 end)
+check("la parcela con luz protege", S(b).flight == nil and goat.state == "walk", goat.state)
+Eye.isPulling = isPulling
+
+---------------------------------------------------------------- El farol
+night("Lamps")
+local lamp = actor("Lantern")
+check("el farol trae un regalo", lamp.extra.item ~= nil and Items.ById == nil or lamp.part:GetAttribute("K") ~= nil)
+advance(0.5)
+check("se ve el regalo y la luz", body(a, "Lantern").gift ~= nil and body(a, "Lantern").light.Brightness > 1)
+put(b, other)
+local near = lamp.position + Vector3.new(5, 0, 0)
+until_(9, function() return lamp.state == "lit" and lamp.ends - Storm.now() > 3 end, calm)
+until_(3, function() return S(a).flight ~= nil end, function() put(a, near) calm() end)
+check("encendido, te lleva", S(a).flight ~= nil)
+landed(a) calm() put(a, far)
+until_(20, function() return lamp.state == "out" end, function() put(a, far) end)
+advance(0.3)
+check("apagado, se queda a oscuras", body(a, "Lantern").light.Brightness < 0.5)
+local gifted = lamp.extra.item
+until_(3, function() return lamp.state == "gone" end, function() put(a, lamp.position + Vector3.new(4, 0, 0)) calm() end)
+check("apagado, el regalo es tuyo", lamp.state == "gone" and #S(a).carry == 1 and S(a).carry[1].item.k == gifted.k and S(a).flight == nil)
+inServer(function() Carry.dropAll(S(a)) end)
+check("y luego se va a otro sitio", until_(20, function() return lamp.state == "lit" end, function() put(a, far) calm() end))
+
+end
+
+---------------------------------------------------------------- El perro
+function parts.perro()
+night("Dog")
+local dog = actor("Dog")
+check("con el perro no hay espantapájaros", Storm.mood.crows == "none")
+until_(40, function() return dog.state == "sit" end, function() put(a, far) put(b, other) calm() end)
+check("se sienta entre alguien y el tornado", dog.state == "sit", dog.state)
+local function look(p, at, on)
+	local from = root(p).Position + Vector3.new(0, 4, 0)
+	local dir = (at + Vector3.new(0, 4, 0) - from).Unit
+	S(p).look = { eye = from, dir = if on then dir else -dir, t = Storm.now() }
+	p.c.camera.CFrame = CFrame.lookAt(from, from + S(p).look.dir)
+end
+local victim = if dog.last == S(a) then a else b
+local where = if victim == a then far else other
+advance(1.3, function() dog.ends = Storm.now() + 5 put(victim, where) calm() look(victim, dog.position, true) end)
+check("la mirada lo enfada y el cliente avisa", dog.state == "sit" and (dog.part:GetAttribute("Mood") or 0) >= 0.4 and has(victim, "Book", "LOOK AWAY"), dog.part:GetAttribute("Mood"))
+advance(1.5, function() dog.ends = Storm.now() + 5 put(victim, where) calm() look(victim, dog.position, false) end)
+check("si apartas la vista se calma", dog.state == "sit" and dog.part:GetAttribute("Mood") == 0, dog.part:GetAttribute("Mood"))
+until_(8, function() return S(victim).flight ~= nil end, function() if dog.state == "sit" then dog.ends = Storm.now() + 5 end put(victim, where) calm() look(victim, dog.position, true) end)
+check("si no, te lleva", S(victim).flight ~= nil)
+landed(victim) calm()
+
+---------------------------------------------------------------- La muñeca
+night("Doll")
+local doll = actor("Doll")
+until_(20, function() return doll.state == "held" end, function() put(a, far) put(b, other) calm() end)
+local holder = if doll.target == S(a) then a else b
+local friend = if holder == a then b else a
+advance(0.3)
+check("la lleva alguien y se le avisa", doll.state == "held" and holder:client("State").doll == true and has(holder, "Tasks", "GET RID OF HER"))
+advance(1.2)
+put(friend, root(holder).Position + Vector3.new(4, 0, 0))
+advance(0.4)
+check("tocando a otro, se pasa", doll.target == S(friend) and holder:client("State").doll == false and friend:client("State").doll == true)
+put(holder, if holder == a then far else other)
+advance(0.3)
+money = S(friend).data.cash
+put(friend, Layout.Well + Vector3.new(6, 0, 0))
+advance(0.4)
+check("el pozo la acepta y paga", doll.state == "gone" and S(friend).data.cash > money and S(friend).flight == nil)
+doll.ends = 0
+until_(5, function() return doll.state == "held" end, function() put(a, far) put(b, other) calm() end)
+holder = if doll.target == S(a) then a else b
+doll.ends = Storm.now() + 0.5
+root(holder).CFrame = Layout.yardCFrame(S(holder).yard) + Vector3.new(0, 3, 0)
+until_(3, function() return S(holder).flight ~= nil end, calm)
+check("en casa tampoco se libra", S(holder).flight ~= nil)
+landed(holder) calm()
+
+end
+
+---------------------------------------------------------------- Miss Noon
+function parts.noon()
+night("School")
+local noon = actor("Noon")
+local function ask()
+	noon.ends = 0
+	until_(20, function() return noon.state == "asking" end, function() if noon.state == "gone" then noon.ends = 0 end put(a, far) put(b, other) calm() end)
+	advance(0.2)
+	return if noon.target == S(a) then a else b
+end
+local pupil = ask()
+local q = noon.extra.question
+check("pregunta con tres respuestas distintas", #q.answers == 3 and q.answers[1] ~= q.answers[2] and q.answers[2] ~= q.answers[3] and q.answers[1] ~= q.answers[3])
+check("se ve la pizarra", has(pupil, "Book", q.text) and has(pupil, "Book", q.answers[2]))
+money = S(pupil).data.cash
+check("se contesta tocando", pupil:click("Book", "Answer" .. q.right))
+advance(0.3)
+check("bien: estrella y dinero", S(pupil).data.cash > money and S(pupil).flight == nil and noon.state == "gone" and not pupil:client("ui/Book").asking)
+pupil = ask()
+pupil:click("Book", "Answer" .. (noon.extra.question.right % 3 + 1))
+advance(0.3)
+check("mal: castigada", S(pupil).flight ~= nil)
+landed(pupil)
+pupil = ask()
+advance(0.5, function() put(pupil, -root(pupil).Position) end)
+check("marcharse es de mala educación", S(pupil).flight ~= nil)
+landed(pupil)
+for _ = 1, 40 do
+	pupil = ask()
+	q = noon.extra.question
+	check("pregunta sensata", q.right and #q.answers == 3 and q.answers[1] ~= q.answers[2] and q.answers[2] ~= q.answers[3] and q.answers[1] ~= q.answers[3], table.concat(q.answers, "|"))
+	send(pupil, "answer", q.right)
+	advance(0.1)
+	if Storm.ef == 0 then night("School") noon = actor("Noon") end
+end
+
+end
+
+---------------------------------------------------------------- Apagón y ánimo de la noche
+function parts.noches()
+night("Blackout")
+advance(26)
+local dark = 0
+for i = 1, 8 do if E.service("Workspace"):FindFirstChild("Map"):FindFirstChild("Yards"):FindFirstChild("Yard" .. i):GetAttribute("Dark") then dark += 1 end end
+check("el apagón deja tres parcelas a oscuras", dark == 3, dark)
+advance(20)
+night("Fog") advance(4)
+check("la niebla se espesa", a:client("Ink").fog > 0.8, a:client("Ink").fog)
+night("Harvest")
+Crows.step = crowStep
+advance(0.2)
+Crows.step = function() end
+untilPhase("Rain") advance(0.2)
+check("de día no queda ninguna criatura", #Creatures.actors == 0 and #E.service("Workspace"):FindFirstChild("Creatures"):GetChildren() == 0)
+
+---------------------------------------------------------------- Encargos
+Chores.step = choreStep
+night("Plain")
+check("a media noche llega un encargo", until_(120, function() return Chores.active ~= nil end, function() put(a, far) put(b, other) end))
+advance(0.3)
+check("y se ve qué hacer", has(a, "Tasks", Chores.active.chore.name))
+local function chore(id)
+	inServer(function() Chores.active = nil Chores.begin(Almanac.ChoreById[id]) end)
+	advance(0.2)
+	money = S(a).data.cash
+end
+chore("Mill")
+until_(14, function() return Chores.active == nil end, function() put(a, Layout.Places.Mill[1]) end)
+check("molino: el Ojo no oye", Chores.active == nil and S(a).data.cash > money and S(a).data.stats.chores == 1)
+Eye.step = eyeStep
+Eye.noise = 0
+inServer(function() Eye.noise = 1 end) advance(1)
+check("ni con mucho ruido", Eye.state == "asleep", Eye.state)
+Eye.step = function() end
+chore("Bell")
+until_(14, function() return Chores.active == nil end, function() put(a, Layout.Places.Barn[1]) end)
+local home = true
+for _, crow in Crows.crows do home = home and crow.restUntil > Storm.now() + 30 end
+check("campana: todos a casa", home)
+chore("Graves")
+S(a).candles = 1
+for i = 1, 3 do advance(4.3, function() put(a, Layout.Places.Graves[i]) S(a).flightImmune = Storm.now() + 1 end) end
+check("tumbas: vuelve una vela", Chores.active == nil and S(a).candles == 2, S(a).candles)
+chore("Well")
+inServer(function() Carry.dropAll(S(a)) end) -- puede haber recogido algo durante la lluvia
+put(a, Layout.Well) advance(0.5)
+check("el pozo no acepta manos vacías", Chores.active ~= nil, Storm.phase .. " " .. S(a).data.cash - money .. " " .. #S(a).carry)
+inServer(function() Carry.give(S(a), { k = "Cow", v = nil, s = 1 }) end) advance(0.5)
+check("pozo: paga y llena el viento de oro", Chores.active == nil and #S(a).carry == 0 and Storm.goldUntil > Storm.now() and S(a).data.cash > money)
+chore("Phone")
+until_(5, function() return Chores.active == nil end, function() put(a, Layout.Places.House[1]) end)
+advance(0.3)
+check("teléfono: alguien contesta", has(a, "Book", "ON THE LINE"))
+chore("Mill") Chores.active.ends = Storm.now() put(a, far) advance(0.3)
+check("no hacerlo no castiga", Chores.active == nil and a:client("State").chore == nil and S(a).flight == nil)
+Chores.step = function() end
+
+end
+
+---------------------------------------------------------------- Páginas, recuerdos y finales
+function parts.historia()
+local story = S(a).data.story
+story.pages, story.edition, story.ending, story.keepsake = 0, 1, "", ""
+night("Plain")
+check("cae una página", Story.page ~= nil and a:client("State").page ~= nil)
+put(a, Story.page) advance(0.3)
+check("quien la encuentra la lee", story.pages == 1 and S(a).pageTonight)
+local text = Almanac.Pages[1]:sub(1, 20)
+check("y se ve en pantalla", until_(25, function() return has(a, "Book", text) end, function() put(a, far) S(a).flightImmune = Storm.now() + 2 end))
+put(a, Story.page) advance(0.3)
+check("una por noche", story.pages == 1)
+put(b, Story.page) advance(0.3)
+check("no se la quita a nadie", S(b).pageTonight and S(b).data.story.pages >= 1)
+send(a, "keepsake", "Socks") advance(0.2)
+check("sin leer no hay recuerdos", story.keepsake == "")
+send(a, "ending", "Close") advance(0.2)
+check("ni final", story.edition == 1)
+story.pages = 12 S(a).dirty = true advance(0.3)
+for _, k in { "Socks", "Glasses", "Feather", "Key" } do send(a, "keepsake", k) advance(0.2) check("se lleva " .. k, story.keepsake == k) end
+send(a, "keepsake", "Crayon") advance(0.2)
+check("la cera, solo al final", story.keepsake == "Key")
+local mult = Sessions.mult(S(a))
+send(a, "ending", "Rose") advance(0.2)
+check("Rose no sale en la primera vuelta", story.edition == 1)
+E.inside(a.c, function() a:client("ui/Panels").open("Almanac") end) advance(0.2)
+check("el botón del final está", has(a, "Panels", "DRAW ITS EYELID SHUT"))
+for _, tab in { "TabDrawings", "TabPages", "TabKeepsakes", "TabTonight" } do check("pestaña " .. tab, a:click("Panels", tab)) advance(0.1) end
+check("se pulsa", a:click("Panels", "EndingClose")) advance(0.5)
+check("final escrito", story.edition == 2 and story.ending == "Close" and story.pages == 0)
+check("con su escena", a.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Ending") ~= nil)
+check("y su premio", Sessions.mult(S(a)) > mult)
+check("la escena se cierra sola", until_(60, function() return a.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Ending") == nil end, function() S(a).flightImmune = Storm.now() + 2 end))
+check("título sobre la cabeza", root(a):FindFirstChild("Title") ~= nil)
+story.pages = 12
+send(a, "ending", "Rose") advance(0.5)
+check("Rose vuelve a casa", story.edition == 3 and a.c.player:GetAttribute("Rose") == true)
+advance(1)
+local rose = false
+for _, d in b:client("Fx").folder:GetChildren() do rose = rose or d.Name == "Rose" end
+check("y todos la ven en su parcela", rose)
+send(a, "keepsake", "Crayon") advance(0.2)
+check("con la cera roja", story.keepsake == "Crayon")
+put(b, Vector3.new(-90, 0, 90))
+b.c.camera.CFrame = CFrame.lookAt(Vector3.new(-90, 6, 90), Vector3.new(-90, 6, -200))
+local glimpsed = false
+E.inside(b.c, function() glimpsed = b:client("Vibe").glimpse(root(b)) end)
+check("a veces hay una niña saludando a lo lejos", glimpsed)
+until_(60, function() return a.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Ending") == nil end)
+end
+
+local order_ = { "cabra", "perro", "noon", "noches", "historia" }
+for _, name in if #process.args > 0 then process.args else order_ do parts[name]() end
+
+for i, e in E.errors do print(i, e) end
+print(string.format("%d comprobaciones bien, %d mal, %d errores de ejecución", passed, failed, #E.errors))

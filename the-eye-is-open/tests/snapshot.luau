@@ -79,6 +79,8 @@ local function gui(inst, out, viewports)
 			node.ts, node.tc, node.scaled, node.wrap = inst.TextSize, rgb(inst.TextColor3), inst.TextScaled, inst.TextWrapped
 			node.tx, node.ty = tostring(inst.TextXAlignment):match("(%a+)%)?>?$"), tostring(inst.TextYAlignment):match("(%a+)%)?>?$")
 			node.tt = inst.TextTransparency
+			local shown = inst.MaxVisibleGraphemes
+			if shown and shown >= 0 then node.text = node.text:sub(1, (utf8.offset(node.text, shown + 1) or #node.text + 1) - 1) end
 			node.font = if inst.FontFace then tostring(inst.FontFace.Family):match("(%a+)%.json") else nil
 		end
 		if inst:IsA("ScrollingFrame") then node.clip = true end
@@ -92,6 +94,7 @@ local function gui(inst, out, viewports)
 		local cr = raw(c)
 		if c:IsA("GuiObject") then gui(c, node.kids)
 		elseif cr.class == "UICorner" then node.corner = { c.CornerRadius.Scale, c.CornerRadius.Offset }
+		elseif cr.class == "UIAspectRatioConstraint" then node.aspect = c.AspectRatio or 1
 		elseif cr.class == "UIScale" then node.scale = c.Scale
 		elseif cr.class == "UIStroke" then
 			local info = { t = c.Thickness, c = rgb(c.Color) }

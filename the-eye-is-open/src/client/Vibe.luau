@@ -21,6 +21,12 @@ type Girl = { model: Model, half: number, wave: { weld: Weld, c0: CFrame }? }
 local function girl(): Girl
 	local model = Drawings.clone("Rose")
 	model.Name = "Rose"
+	-- Un poco de luz propia: es papel blanco en mitad de la noche.
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex("FFF2D0")
+	light.Range = 12
+	light.Brightness = 1
+	light.Parent = model.PrimaryPart;
 	(model :: any).Parent = Fx.folder
 	return {
 		model = model,
@@ -48,9 +54,17 @@ function Vibe.glimpse(root: BasePart): boolean
 	if look.Magnitude < 0.1 then
 		return false
 	end
-	local way = CFrame.Angles(0, math.rad(dice:NextNumber(-24, 24)), 0):VectorToWorldSpace(look.Unit)
-	local at = root.Position * Vector3.new(1, 0, 1) + way * dice:NextNumber(72, 100)
-	if at.Magnitude > 170 or (at - World.center()).Magnitude < 45 then
+	-- Prueba unos cuantos sitios: dentro de la granja y nunca pegada al tornado.
+	local at: Vector3? = nil
+	for _ = 1, 12 do
+		local way = CFrame.Angles(0, math.rad(dice:NextNumber(-28, 28)), 0):VectorToWorldSpace(look.Unit)
+		local try = root.Position * Vector3.new(1, 0, 1) + way * dice:NextNumber(58, 90)
+		if try.Magnitude < 185 and (try - World.center()).Magnitude > 45 then
+			at = try
+			break
+		end
+	end
+	if not at then
 		return false
 	end
 	spot = CFrame.lookAt(at, Vector3.new(root.Position.X, 0, root.Position.Z))

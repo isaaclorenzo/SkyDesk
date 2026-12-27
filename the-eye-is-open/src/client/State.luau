@@ -15,6 +15,7 @@ State.danger = 0 -- 0..1, lo cerca que está el espantapájaros que te sigue
 State.omen = nil :: any -- qué noche toca (Almanac.Omen)
 State.chore = nil :: { id: string, ends: number, done: { number } }?
 State.page = nil :: Vector3? -- dónde ha caído la página de hoy
+State.reading = false -- hay una ficha, la radio o un título en pantalla: lo demás espera
 State.doll = false -- la llevas tú
 State.target = nil :: any -- objeto apuntado
 
