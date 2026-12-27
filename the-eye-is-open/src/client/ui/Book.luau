@@ -425,6 +425,10 @@ local function warning(): (string?, string?, boolean)
 	if stare >= 0.4 then
 		return "LOOK AWAY!", "He's shy. Turn your camera", true
 	end
+	-- Solo cuando ya lo has pillado mirándolo: descubrirlo es cosa tuya.
+	if Drawings.expose() >= 0.3 then
+		return "KEEP LOOKING!", "That's not your friend. It's coming apart", false
+	end
 	return nil, nil, false
 end
 

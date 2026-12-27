@@ -363,6 +363,55 @@ return function(Kit, finish)
 		finish(k, 12.9, 4.4)
 	end
 
+	---------------------------------------------------------------- EL DE MÁS: un niño recortado por otro niño, con prisa
+	do
+		local k = Kit.new("Extra")
+		local paper, back, crayon = "F6EFDC", "E9DFC6", "35466B"
+		-- Cuerpo plano: camiseta de rayas, y FREND escrito al revés
+		k.box({ 2.1, 2.3, 0.22 }, { 0, 2.75, 0 }, paper)
+		k.box({ 1.7, 0.5, 0.24 }, { 0.06, 1.5, 0 }, paper, { rot = { 0, 0, 3 } })
+		for i = 0, 2 do
+			k.box({ 2.02, 0.2, 0.06 }, { 0, 3.55 - i * 0.72, -0.13 }, crayon, { rot = { 0, 0, (i - 1) * 3 } })
+		end
+		for s = -1, 1, 2 do
+			k.box({ 0.62, 1.5, 0.2 }, { s * 0.5, 0.75, 0 }, paper, { rot = { 0, 0, s * 4 } })
+			k.box({ 0.9, 0.3, 0.26 }, { s * 0.66, 0.16, -0.04 }, HOLE)
+			k.joint(s > 0 and "ArmR" or "ArmL", { s * 1, 3.6, 0 }, function()
+				-- Un brazo le salió más largo, y con seis dedos
+				local long = s > 0 and 2.9 or 2.1
+				k.plank({ s * 0.95, 3.65, 0 }, { s * (0.95 + long * 0.62), 3.65 - long * 0.72, -0.1 }, 0.46, 0.2, paper)
+				local hand = { s * (0.95 + long * 0.62), 3.65 - long * 0.72, -0.1 }
+				k.ball({ 0.6, 0.6, 0.24 }, hand, paper)
+				for i = 0, s > 0 and 5 or 3 do
+					local a = -1.2 + i * 0.42
+					k.rod(hand, { hand[1] + s * cos(a - 0.7) * 0.62, hand[2] + sin(a - 0.7) * 0.62, hand[3] }, 0.12, paper)
+				end
+			end)
+		end
+		k.joint("Head", { 0, 4, 0 }, function()
+			k.cyl(2.7, 0.24, { 0, 5.05, 0 }, paper, { axis = "z" })
+			k.cyl(2.86, 0.12, { 0.04, 5.02, 0.12 }, back, { axis = "z" })
+			-- Los ojos, uno más grande que otro, pintados con demasiada fuerza
+			k.cyl(0.62, 0.14, { -0.48, 5.3, -0.14 }, HOLE, { axis = "z" })
+			k.cyl(0.46, 0.14, { 0.5, 5.36, -0.14 }, HOLE, { axis = "z" })
+			k.cyl(0.3, 0.16, { -0.46, 5.3, -0.2 }, "FFF4DA", { axis = "z", name = "Eye" })
+			k.cyl(0.22, 0.16, { 0.5, 5.36, -0.2 }, "FFF4DA", { axis = "z", name = "Eye" })
+			-- La sonrisa se le sale de la cara
+			for i = 0, 7 do
+				local a, b = -2.75 + i * 0.3, -2.75 + (i + 1) * 0.3
+				k.plank({ cos(a) * 1.25, 5.2 + sin(a) * 0.98, -0.16 }, { cos(b) * 1.25, 5.2 + sin(b) * 0.98, -0.16 }, 0.13, 0.08, HOLE)
+				if i > 0 then
+					k.plank({ cos(a) * 1.14, 5.2 + sin(a) * 0.88, -0.16 }, { cos(a) * 1.36, 5.2 + sin(a) * 1.1, -0.16 }, 0.07, 0.06, HOLE, D)
+				end
+			end
+			for i = 0, 6 do
+				local a = 0.55 + i * 0.34
+				k.plank({ cos(a) * 1.2, 5.05 + sin(a) * 1.2, -0.05 }, { cos(a) * 1.65, 5.05 + sin(a) * (1.7 + (i % 2) * 0.3), -0.05 }, 0.12, 0.1, crayon)
+			end
+		end)
+		finish(k, 5.3, 2.4)
+	end
+
 	---------------------------------------------------------------- ROSE: papel blanco y una cera roja
 	do
 		local k = Kit.new("Rose")

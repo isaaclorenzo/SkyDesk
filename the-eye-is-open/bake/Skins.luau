@@ -100,6 +100,7 @@ local S = {
 	Dog = { Fur = "1D1815 2A221D 3B3028" },
 	Doll = { Burlap = "E4D3AE 6E7F8C 5F6F7C F2E6C9 F2B632", Straw = "8A5A2C 9C6A36" },
 	Noon = { Burlap = "E9DFC6 CDBC94 DDD1B4 BBA67C", Wood = "C79A3C", Straw = "D9B44A 5A4632", Paper = "F3EAD2" },
+	Extra = { Paper = "F6EFDC E9DFC6" },
 	Rose = { Paper = "F6EFDC E9DFC6" },
 	Page = { Paper = "FBF3DC E4D3AE" },
 	------------------------------------------------ La granja

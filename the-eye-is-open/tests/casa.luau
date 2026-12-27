@@ -51,6 +51,14 @@ while Storm.phase ~= "EF1" do run(0.5) end
 run(1)
 check("cada noche, cajones nuevos", next(S(a).house.opened) == nil and S(a).house.sheet ~= S(a).house.candle)
 
+-- Se anuncia sola cuando ya no queda página que buscar
+S(a).pageTonight = true S(a).dirty = true
+root(a).CFrame = CFrame.new(Layout.House.Porch.Position * 0.7 + Vector3.new(0, 3, 0))
+local function strip() for _, l in a.c.player.PlayerGui:GetDescendants() do if l:IsA("TextLabel") and l.Text == "THE OLD HOUSE IS OPEN" then local x = l while x and x:IsA("GuiObject") do if not x.Visible then return false end x = x.Parent end return true end end return false end
+local told = false
+for _ = 1, 400 do run(0.05) if strip() then told = true break end end
+check("la pantalla cuenta que la casa está abierta", told)
+
 -- Entrar
 use(a, "Enter")
 run(0.5)

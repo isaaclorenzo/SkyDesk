@@ -12,6 +12,7 @@ local State = require(script.Parent.State)
 local World = require(script.Parent.World)
 local Fx = require(script.Parent.Fx)
 local Vfx = require(script.Parent.Vfx)
+local Horror = require(Shared.Horror)
 local Ink = require(script.Parent.Ink)
 
 local Drawings = {}
@@ -38,6 +39,9 @@ export type Drawing = {
 	giftKey: string,
 	clock: number,
 	eyes: Color3?,
+	mask: Model?, -- el amigo del que va vestido The Extra One
+	tall: number,
+	warned: boolean,
 }
 local drawings: { [string]: Drawing } = {}
 Drawings.all = drawings
@@ -110,6 +114,9 @@ local function add(part: Instance)
 		giftKey = "",
 		clock = 0,
 		eyes = nil,
+		mask = nil,
+		tall = 3,
+		warned = false,
 	}
 	eyes(drawing, PAPER)
 	if id == "Lantern" or id == "Mother" then
@@ -151,6 +158,9 @@ local function remove(part: Instance)
 		if drawing.rise > 0.3 then
 			leave(drawing)
 		end
+		if drawing.mask then
+			drawing.mask:Destroy()
+		end
 		drawing.model:Destroy()
 	end
 end
@@ -168,6 +178,14 @@ local function walk(drawing: Drawing, legs: { string }, long: number)
 	for i, leg in legs do
 		turn(drawing, leg, math.sin(drawing.stride / long + i * 2.1) * swing, 0, 0)
 	end
+end
+
+-- ¿Lo tienes delante?
+local SCREEN = { Sight = 200, Cone = 0.7 }
+local function facing(drawing: Drawing, rule: { Sight: number, Cone: number }): boolean
+	local camera = Workspace.CurrentCamera.CFrame
+	local to = drawing.at.Position + Vector3.new(0, 4, 0) - camera.Position
+	return to.Magnitude < rule.Sight and to:Dot(camera.LookVector) / math.max(0.01, to.Magnitude) > rule.Cone
 end
 
 local animate: { [string]: (Drawing, number, number) -> () } = {}
@@ -304,6 +322,114 @@ function animate.Mother(drawing, now, dt)
 	end
 end
 
+-- Copia a un jugador tal y como está en este instante: por eso no mueve las piernas. El nombre, según Walt.
+local function disguise(drawing: Drawing)
+	local who = Players:GetPlayerByUserId((drawing.part:GetAttribute("Wears") :: number?) or 0)
+	local character = who and who.Character
+	if not who or not character then
+		return
+	end
+	character.Archivable = true
+	local mask = character:Clone()
+	mask.Name = "Friend"
+	for _, thing in mask:GetDescendants() do
+		if thing:IsA("BasePart") then
+			thing.Anchored = true
+			thing.CanCollide = false
+			thing.CanTouch = false
+			thing.CanQuery = false
+		elseif
+			thing:IsA("LuaSourceContainer")
+			or thing:IsA("BillboardGui")
+			or thing:IsA("Light")
+			or thing:IsA("Sound")
+			or thing:IsA("ParticleEmitter")
+			or thing:IsA("Highlight")
+			or (thing:IsA("Model") and thing.Parent == mask) -- ni gancho ni carga
+		then
+			thing:Destroy()
+		end
+	end
+	local root = mask:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = mask:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid then
+		mask:Destroy()
+		return
+	end
+	drawing.tall = if humanoid.RigType == Enum.HumanoidRigType.R6 then 3 else humanoid.HipHeight + root.Size.Y / 2
+	humanoid.DisplayName = Horror.wrongPerson(who.DisplayName, (drawing.part:GetAttribute("Seed") :: number?) or 1)
+	humanoid.EvaluateStateMachine = false
+	mask.PrimaryPart = root
+	Ink.outline(mask)
+	mask.Parent = Fx.folder
+	drawing.mask = mask
+end
+
+function animate.Extra(drawing, now, dt)
+	eyes(drawing, Ink.Red)
+	turn(drawing, "Head", 0, 0, math.sin(now * 31) * 9)
+	turn(drawing, "ArmL", 0, 0, math.sin(now * 27) * 16)
+	turn(drawing, "ArmR", 0, 0, math.sin(now * 23) * -16)
+end
+
+local function pretend(drawing: Drawing, goal: CFrame, now: number, dt: number)
+	local mask = drawing.mask
+	if drawing.state == "walk" then
+		if drawing.rise == 0 then
+			drawing.rise, drawing.at = 1, goal
+			drawing.clock = 2
+			drawing.warned = false
+			disguise(drawing)
+			mask = drawing.mask
+		end
+		drawing.at = drawing.at:Lerp(goal, math.min(1, dt * 7))
+		drawing.clock -= dt
+		if drawing.clock <= 0 then
+			drawing.clock = 3.5 + math.random() * 3
+			Fx.play("Giggle", 0.62, loudness(drawing.at.Position, 60) * 0.8)
+		end
+		-- Si viene por ti y no lo has visto, una sola vez, un aviso. Al darte la vuelta solo verás a un amigo.
+		if not drawing.warned and drawing.part:GetAttribute("Target") == player.UserId then
+			local character = player.Character
+			local me = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if me and (me.Position - drawing.at.Position).Magnitude < 24 then
+				drawing.warned = true
+				if not facing(drawing, SCREEN) then
+					Fx.play("Whisper", 0.9)
+					State.fire("behind")
+				end
+			end
+		end
+	elseif drawing.state == "caught" then
+		if mask then
+			-- Se le cae el disfraz
+			mask:Destroy()
+			drawing.mask, mask = nil, nil
+			Vfx.at("Scrap", drawing.at.Position + Vector3.new(0, 3, 0), 22)
+			Vfx.blot(drawing.at.Position + Vector3.new(0, 3, 0), 1)
+			Fx.play("Page", 0.7)
+			Fx.play("Giggle", 0.5, loudness(drawing.at.Position, 120))
+		end
+	elseif drawing.rise > 0 then
+		drawing.rise = 0
+		leave(drawing)
+		if mask then
+			mask:Destroy()
+			drawing.mask, mask = nil, nil
+		end
+	end
+	if mask then
+		-- Cuanto más lo miras, peor se le da
+		local mood = (drawing.part:GetAttribute("Mood") :: number?) or 0
+		local shiver = CFrame.Angles(0, math.sin(now * 37) * mood * 0.18, math.sin(now * 43) * mood * 0.12)
+		mask:PivotTo(drawing.at * CFrame.new(0, drawing.tall, 0) * shiver)
+	end
+	-- El papel de verdad solo se ve cuando ya no hay disfraz.
+	local bare = drawing.rise > 0 and mask == nil
+	drawing.root.CFrame = if bare then drawing.at * CFrame.new(0, drawing.half, 0) else CFrame.new(0, -300, 0)
+	animate.Extra(drawing, now, dt)
+end
+
 local function holder(drawing: Drawing): BasePart?
 	local who = Players:GetPlayerByUserId((drawing.part:GetAttribute("Target") :: number?) or 0)
 	local character = who and who.Character
@@ -313,6 +439,10 @@ end
 local function step(drawing: Drawing, now: number, dt: number)
 	drawing.state = (drawing.part:GetAttribute("State") :: string?) or "gone"
 	local goal = drawing.part.CFrame
+	if drawing.id == "Extra" then
+		pretend(drawing, goal, now, dt)
+		return
+	end
 	if drawing.id == "Doll" then
 		-- A la espalda de quien la lleve, mirando por encima de su hombro.
 		local root = holder(drawing)
@@ -383,9 +513,13 @@ function Drawings.mine(id: string): Drawing?
 end
 
 -- Cuánto le molesta tu mirada al perro (0..1): el aviso sale de aquí para que no dependa de la red.
-local stare = 0
+local stare, expose = 0, 0
 function Drawings.stare(): number
 	return stare
+end
+-- Y cuánto le falta al de más para deshacerse. Solo cuenta mientras lo miras.
+function Drawings.expose(): number
+	return expose
 end
 
 function Drawings.start()
@@ -411,11 +545,15 @@ function Drawings.start()
 		local dog = drawings.Dog
 		local watching = false
 		if dog and not State.flying and dog.state ~= "chase" and dog.state ~= "home" then
-			local camera = Workspace.CurrentCamera.CFrame
-			local to = dog.at.Position + Vector3.new(0, 4, 0) - camera.Position
-			watching = to.Magnitude < Almanac.Dog.Sight
-				and to:Dot(camera.LookVector) / math.max(0.01, to.Magnitude) > Almanac.Dog.Cone
+			watching = facing(dog, Almanac.Dog)
 		end
+		local extra = drawings.Extra
+		expose = if extra
+				and extra.state == "walk"
+				and not State.flying
+				and facing(extra, Almanac.Extra)
+			then math.max(0.01, (extra.part:GetAttribute("Mood") :: number?) or 0)
+			else 0
 		stare = math.clamp(stare + (if watching then dt else -dt * 1.5) / Almanac.Dog.Patience, 0, 1)
 	end)
 end

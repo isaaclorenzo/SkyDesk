@@ -13,7 +13,7 @@ local Nights = E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild
 Nights.forced = omen or "Plain"
 if process.args[4] and process.args[4] ~= "-" then Nights.Hours = { Nights.HourById[process.args[4]] } Nights.Hours[1].gentle = true end
 local join = Night.join
-Night.join = function(s) s.data.stats.danger = danger if danger > 1 then s.data.stats.seen, s.data.stats.pulls, s.data.met = danger, 10, { Goat = true, Lantern = true, Doll = true, Dog = true, Noon = true } s.data.flags.sawEye = true end return join(s) end
+Night.join = function(s) s.data.stats.danger = danger if danger > 1 then s.data.stats.seen, s.data.stats.pulls, s.data.met = danger, 10, { Goat = true, Lantern = true, Doll = true, Dog = true, Noon = true, Extra = true } s.data.flags.sawEye = true end return join(s) end
 E.noonRight = function() for _, x in server("Creatures").actors do if x.id == "Noon" and x.extra.question then return x.extra.question.right end end end
 E.step(0.05)
 Storm.seed = seed * 37 % 100

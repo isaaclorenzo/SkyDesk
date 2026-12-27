@@ -38,6 +38,9 @@ while House.state ~= "count" do run(0.1) end
 for _ = 1, 400 do run(0.05) if House.state == "count" and a:client("Drawings").all.Mother.stride > 44 then break end end
 local m = H:PointToObjectSpace(a:client("Drawings").all.Mother.at.Position)
 look(V(2, 6, m.Z - 24), V(-1, 8.5, m.Z)) run(0.05) take("4_ella")
+-- Desde la cama
+for _ = 1, 200 do run(0.05) m = H:PointToObjectSpace(a:client("Drawings").all.Mother.at.Position) if m.Z < -13 then break end end
+look(V(-11, 5.4, -28), V(1, 9.5, m.Z)) run(0.05) take("6_cama")
 E.inside(a.c, function() a:shared("Net").toServer("getUp") end)
 S(a).data.flags.putOut = true
 for _ = 1, 60 do run(0.05) m = H:PointToObjectSpace(a:client("Drawings").all.Mother.at.Position) local me = H:PointToObjectSpace(a.c.player.Character:FindFirstChild("HumanoidRootPart").Position) if (m - me).Magnitude < 15 then look(me + V(0, 4, -6), m + V(0, 10, 0)) run(0.05) break end end

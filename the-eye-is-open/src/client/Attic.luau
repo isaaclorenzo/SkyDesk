@@ -190,7 +190,7 @@ local function advice(p: any, now: number): (string?, string?, Color3)
 		if bed then
 			return nil, "Don't get up. She only wants everybody in bed", Theme.White
 		end
-		return "GET IN A BED!!!", "She can see you", Theme.Red
+		return "GET IN A BED!!!", nil, Theme.Red -- sin más: que se le vean los ojos
 	elseif mother == "eight" then
 		return "SHE COUNTED EIGHT", "She's going to sleep. The drawers are all yours tonight", Theme.Yellow
 	elseif bed then

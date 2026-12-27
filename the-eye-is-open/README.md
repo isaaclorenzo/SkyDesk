@@ -12,6 +12,7 @@ Enganchas cosas y las arrancas de la tormenta. Cada tirón hace ruido. Si entre 
 | 💀 **THE HOLLOW** | Llega pasadas las 4 de la madrugada. Hasta los otros dibujos se esconden de él. O tiráis todos juntos, o se os lleva a todos, también a quien se esconda en casa |
 | 🕯️ **Dos velas por noche** | Si llegas a las 6 con una encendida, tu racha crece: +10 % de dinero por noche, hasta +100 %. Si pierdes las dos, la racha vuelve a cero |
 | ☠️ **El peligro** | Cada noche que sobrevives, la siguiente es más difícil y paga mejor: el tornado crece y corre más, el Ojo avisa con menos tiempo y a veces solo parpadea, los espantapájaros aceleran y de madrugada sale un segundo dibujo. El peligro no baja nunca: si te llevan, te espera la misma noche |
+| 🏚️ **La casa abandonada** | De noche se puede entrar. Registras cajones y, si oyes pasos en la escalera, te metes en una cama |
 | 🎣 **La cuota** | Para que la noche cuente hay que arrancar algo: 1 cosa al principio, hasta 6 en las noches altas. Desde casa, con luz, no se puede tirar |
 
 ### La historia
@@ -29,7 +30,7 @@ Cada noche se monta con cuatro capas, y cada jugador lleva en su partida guardad
 
 | Capa | Opciones | Ejemplo |
 |---|---|---|
-| Qué anda suelto | 12 noches del almanaque | *Suppertime*: la cabra |
+| Qué anda suelto | 13 noches del almanaque | *Suppertime*: la cabra |
 | Qué se ha tragado el tornado | 9 temas | *It ate every bathroom*: dos de cada tres cosas de la parte baja son de baño |
 | Qué pasa a la una de la madrugada | 8 sorpresas de medio minuto | El Ojo tiene una pesadilla, llueven cosas, hay que pasar lista en el pozo… |
 | En qué papel se imprime | 5 colores, más las 4 tormentas especiales | Verde musgo, lila, gris de periódico… |
@@ -38,7 +39,7 @@ Jugando solo, en la simulación, la primera mezcla repetida de las tres primeras
 
 Todo está en `src/shared/Nights.luau`. Para añadir un tema basta con una línea en `Nights.Hauls`.
 
-### Las doce noches del almanaque
+### Las trece noches del almanaque
 
 Al atardecer, la radio dice qué toca. Primero salen las criaturas que aún no conoces, de una en una; después vuelve siempre la que hace más tiempo que no ves.
 
@@ -50,11 +51,23 @@ Al atardecer, la radio dice qué toca. Primero salen las criaturas que aún no c
 | 🪆 **La muñeca de Sam** | Alguien la lleva a la espalda. Pásasela a otro o tírala al pozo antes de que acabe el tiempo |
 | 🕛 **Miss Noon** | Una maestra con cara de reloj. Contesta a su pregunta y no te vayas |
 
+| 👥 **The Extra One** | Walt dibujó un niño de más. Se pone el avatar de alguien que está jugando (si estás a solas, el tuyo) y se te acerca con el nombre mal escrito. Apúntale con la luz hasta que se deshaga |
+
 También hay noches de niebla, de apagón, de oro y de los tres espantapájaros a la vez, y otras que juntan dos criaturas.
 
 Cada noche trae además **dos encargos** (girar el molino, tocar la campana, encender las tumbas, dar algo al pozo, contestar al teléfono). Se hacen entre todos y dan un respiro a toda la granja.
 
-El único sitio seguro es tu parcela, **mientras haya luz**, pero desde ella no se puede tirar. Nadie pierde nunca sus objetos.
+### La casa abandonada
+
+La puerta solo abre de noche. Arriba está el dormitorio de los ocho niños: ocho camas, ocho muebles y una ventana redonda desde la que el Ojo mira, pero no puede entrar. Dentro manda otra regla, la de **Mother**, la única criatura que no dibujó nadie.
+
+- **Registrar.** Cada noche hay un dibujo original (**+2 % de dinero para siempre**, son ocho), una vela si te falta y dinero. Los cajones chirrían: cuantos más abras, antes sube Ella.
+- **Pasos en la escalera.** Hay unos cinco segundos para meterse en una cama. Ella pasa contando. A quien pille levantado lo pone en la calle: la primera vez solo eso, después te lleva la tormenta y pierdes una vela.
+- **Las ocho camas.** Lleva sesenta años contando siete. Entre todos podéis acostar cosas robadas al tornado, hasta siete. La octava tiene que ser una persona. Si le salen ocho, hay premio grande para todos los que estén dentro y esa noche ya no vuelve a subir.
+
+La aventura se anuncia sola en la pantalla cuando ya has encontrado la página de esa noche. Los números están en `Almanac.Mother`, y la lógica, en `src/server/House.luau`.
+
+El único sitio seguro ahí fuera es tu parcela, **mientras haya luz**, pero desde ella no se puede tirar. Nadie pierde nunca sus objetos.
 
 La versión alegre sigue intacta en `rob-a-tornado`. Son dos juegos distintos y guardan partidas distintas. El juego está en inglés; esta guía y los comentarios del código, en español.
 
@@ -113,7 +126,7 @@ Si algo sale en rojo, copia el texto de *Output* y me lo pasas.
 
 ### Sonidos
 
-En un juego de terror, el sonido es la mitad del miedo. Hay 30 archivos originales en `audio`: susurros, latido, el gruñido del Ojo, el susto… Hasta que los subas se usan los que trae Roblox, y algunos no suenan.
+En un juego de terror, el sonido es la mitad del miedo. Hay 33 archivos originales en `audio`: susurros, latido, el gruñido del Ojo, el susto… Hasta que los subas se usan los que trae Roblox, y algunos no suenan.
 
 Studio → *Asset Manager* → importar la carpeta `audio` → copiar cada número en `ReplicatedStorage > Shared > Config`, en `Config.Sounds`. El archivo y la línea se llaman igual.
 
@@ -199,7 +212,9 @@ Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la
 4. El mensaje de quién despertó al Ojo, y la reacción de sus amigos.
 5. La muñeca: diez segundos en la cuenta atrás y todos huyendo de ti.
 6. «Si la cabra dice tu nombre, no hagas esto.»
-7. «¿Qué dicen las primeras letras de las páginas?» Guárdalo para cuando ya haya gente jugando.
+7. «Cuenta a tus amigos. Uno no lo es.» (el nombre mal escrito, y luego el disfraz que se cae).
+8. Los pasos en la escalera y ocho personas peleándose por siete camas.
+9. «¿Qué dicen las primeras letras de las páginas?» Guárdalo para cuando ya haya gente jugando.
 
 **Primera semana**
 1. **Días 1–2, sin gastar.** Juega con 5–10 amigos y mira en *Analytics* en qué paso se va la gente.
@@ -209,7 +224,7 @@ Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la
 
 Que se haga viral no lo puede garantizar nadie. Lo que sí tiene es una regla que se entiende en un segundo y momentos que dan ganas de grabar.
 
-**Ideas para actualizar:** un dibujo nuevo de alguno de los niños (cada uno es una criatura y una regla), entrar en la casa abandonada, un segundo Ojo, el espantapájaros que imita a un amigo, un modo difícil de una sola vela.
+**Ideas para actualizar:** un dibujo nuevo de alguno de los niños (cada uno es una criatura y una regla), qué hay detrás de la puerta de la escalera, un segundo Ojo, un modo difícil de una sola vela.
 
 ## 6. Ajustar la dificultad
 
@@ -240,9 +255,12 @@ python3 tools/sprites.py               # las hojas de partículas
 lune run bake/variants                 # materiales de Roblox a partir de las texturas
 lune run tests/vfx_shots carpeta Fire  # capturas con texturas y efectos (cuarto dato «roblox»: sin imágenes propias)
 lune run tests/efectos                 # las partículas: colores, topes en móvil y el aire parado con el Ojo
-python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night, almanac
+python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night, almanac, house
 lune run tests/horror                  # reglas de la noche, una por una
 lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia, sorpresas, peligro, reglas)
+lune run tests/casa                    # la casa abandonada, de principio a fin
+lune run tests/extra                   # The Extra One: disfraz, nombre, aviso y premio
+lune run tests/casa_shots carpeta      # capturas del dormitorio y de Mother (extra_shots: las de The Extra One)
 lune run tests/survive 4 1 Supper      # ¿se puede ganar esa noche? 4 jugadores prudentes, semilla 1
 lune run tests/survive 4 1 Plain Toys  # la noche normal con una sorpresa concreta a la una
 lune run tests/survive 4 1 Plain - 8   # la noche normal con peligro 8

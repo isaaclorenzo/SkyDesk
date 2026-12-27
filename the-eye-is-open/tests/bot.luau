@@ -112,6 +112,20 @@ function Bot:_step(dt)
 			local away = (root.Position - lamp.at.Position) * Vector3.new(1, 0, 1)
 			if away.Magnitude < 20 then rushing = root.Position + away.Unit * 15 end
 		end
+		local extra = all.Extra
+		if extra and extra.state == "walk" and extra.part:GetAttribute("Target") == self.c.player.UserId then
+			local gap = (root.Position - extra.at.Position) * Vector3.new(1, 0, 1)
+			if gap.Magnitude < 24 then
+				-- Oye el aviso, se da la vuelta, lee el nombre y no le quita la luz de encima.
+				self.fake = self.fake or E.now
+				if E.now - self.fake > 1.2 then
+					self.c.camera.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 5, 0), extra.at.Position + Vector3.new(0, 4, 0))
+					return
+				end
+			end
+		else
+			self.fake = nil
+		end
 		if dog and self:client("Drawings").stare() > 0.5 then self.shy = E.now end
 		if self.shy and E.now - self.shy < 1.6 then
 			self.c.camera.CFrame *= CFrame.Angles(0, math.rad(70), 0)

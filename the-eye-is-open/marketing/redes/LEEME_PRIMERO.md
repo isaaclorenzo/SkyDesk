@@ -35,8 +35,9 @@
 2. **El ruido es de todos.** El juego dice quién despertó al Ojo.
 3. **Cada criatura es el dibujo de un niño** y hace exactamente lo que el niño escribió debajo, con sus faltas de ortografía.
 4. **Noches diferentes:** cambian las criaturas, lo que trae el tornado, la sorpresa de la una de la madrugada y el color.
-5. **Una historia en 12 páginas**, una por noche, con varios finales.
-6. **Cada noche es más difícil que la anterior.** Un número de peligro sube con cada noche que sobrevives, y no baja nunca.
+5. **Una casa abandonada que se abre de noche.** Ocho camas. Alguien las cuenta desde hace sesenta años y siempre le salen siete.
+6. **Una historia en 12 páginas**, una por noche, con varios finales.
+7. **Cada noche es más difícil que la anterior.** Un número de peligro sube con cada noche que sobrevives, y no baja nunca.
 
 | Criatura | Regla (EN) | Regla (ES) |
 |---|---|---|
@@ -48,6 +49,8 @@
 | El perro | Don't stare at it | No lo mires fijamente |
 | La muñeca | Pass her on, or run to the well | Pásasela a otro o corre al pozo |
 | Miss Noon | Answer right. Don't leave | Contesta bien y no te vayas |
+| El de más (*The Extra One*) | Friend's name spelled wrong? Keep your light on it | ¿El nombre de tu amigo está mal escrito? No le quites la luz de encima |
+| Mother, en la casa abandonada | Steps on the stairs? Get in a bed | ¿Pasos en la escalera? Métete en una cama |
 
 ## 3. Qué hay en este zip
 
@@ -86,6 +89,11 @@ Las imágenes principales vienen con texto y `_sin_texto`, para poder ponerles o
 - EN: *Sixty years ago, eight children drew an eye to keep them safe at night. Underneath they wrote: "If anything moves at night, keep it safe." They should have written it better. 👁️*
 - ES: *Hace sesenta años, ocho niños dibujaron un ojo para que los cuidara de noche. Debajo escribieron: «Si algo se mueve de noche, ponlo a salvo». Tendrían que haberlo escrito mejor. 👁️*
 
+**Con las escenas nuevas** (`escenas_del_juego`)
+- `casa_madre.png` · EN: *She isn't angry. She's counting. Get in a bed. 🕯️* · ES: *No está enfadada. Está contando. Métete en una cama. 🕯️*
+- `casa_contando.png` · EN: *Eight beds. She always counts seven. 🛏️* · ES: *Ocho camas. Siempre cuenta siete. 🛏️*
+- `el_de_mas.png` · EN: *Count your friends. One of them isn't. 👥* · ES: *Cuenta a tus amigos. Uno no lo es. 👥*
+
 ### El día del lanzamiento
 
 - EN: *THE EYE IS OPEN. 👁️ Hook cows out of a tornado. Stay quiet. Don't move. Free on Roblox: [ENLACE] · Code: DONTMOVE*
@@ -110,6 +118,8 @@ Las imágenes principales vienen con texto y `_sin_texto`, para poder ponerles o
 4. El mensaje de quién despertó al Ojo y la reacción de sus amigos.
 5. La muñeca a la espalda, la cuenta atrás y todos huyendo de ti.
 6. «Si la cabra dice tu nombre, no hagas esto.»
+7. «Cuenta a tus amigos»: el nombre mal escrito, la luz encima y el disfraz que se cae.
+8. Pasos en la escalera y todos corriendo a por una cama libre.
 
 La regla tiene que verse en los dos primeros segundos. `Stir.mp3` (se despierta) seguido de `Open.mp3` (se abre) funciona bien como gancho.
 

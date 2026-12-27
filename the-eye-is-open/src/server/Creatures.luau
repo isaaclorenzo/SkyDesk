@@ -331,13 +331,18 @@ brains.Lantern = {
 
 ---------------------------------------------------------------- El perro: no lo mires
 local D = Almanac.Dog
-local function staring(session: Sessions.Session, actor: Actor, now: number): boolean
+local function staring(
+	session: Sessions.Session,
+	actor: Actor,
+	now: number,
+	rule: { Sight: number, Cone: number }
+): boolean
 	local look = session.look
 	if not look or now - look.t > 1 then
 		return false
 	end
 	local to = actor.position + Vector3.new(0, 4, 0) - look.eye
-	return to.Magnitude < D.Sight and to:Dot(look.dir) / math.max(0.01, to.Magnitude) > D.Cone
+	return to.Magnitude < rule.Sight and to:Dot(look.dir) / math.max(0.01, to.Magnitude) > rule.Cone
 end
 brains.Dog = {
 	start = function(actor: Actor)
@@ -403,7 +408,7 @@ brains.Dog = {
 			if root and gap(actor, root) < 70 then
 				Story.meet(session, "Dog")
 			end
-			if root and outside(session, now) and staring(session, actor, now) then
+			if root and outside(session, now) and staring(session, actor, now, D) then
 				actor.heat[player] = (actor.heat[player] or 0) + dt
 			else
 				actor.heat[player] = math.max(0, (actor.heat[player] or 0) - dt * 1.5)
@@ -514,12 +519,23 @@ local function lesson(session: Sessions.Session): Almanac.Question
 	local kind = asked % 4
 	if kind == 1 then
 		-- Ortografía: enseña a leer nombres, que es lo que salva de los impostores.
-		local def = Items.List[dice:NextInteger(1, #Items.List)]
+		-- (algún nombre, como "Tornado Jr.", solo se puede escribir mal de una manera: ese no sirve)
+		local first = dice:NextInteger(1, #Items.List)
 		local seed = dice:NextInteger(1, 3000) * 3
 		text = "Which one is spelled right?"
-		answers = { def.name, Horror.wrongName(def.name, seed), Horror.wrongName(def.name, seed + 1) }
-		if answers[2] == answers[3] then
-			answers[3] = Horror.wrongName(def.name, seed + 2)
+		answers = {}
+		for i = 0, #Items.List - 1 do
+			local name = Items.List[(first + i - 1) % #Items.List + 1].name
+			answers = { name }
+			for style = 0, 2 do
+				local wrong = Horror.wrongName(name, seed + style)
+				if #answers < 3 and not table.find(answers, wrong) then
+					table.insert(answers, wrong)
+				end
+			end
+			if #answers == 3 then
+				break
+			end
 		end
 	elseif kind == 2 then
 		text = "How many candles do you have left?"
@@ -614,6 +630,115 @@ brains.Noon = {
 	end,
 }
 
+---------------------------------------------------------------- El de más: se pone la cara de un amigo
+local X = Almanac.Extra
+local function dressUp(actor: Actor, now: number)
+	local victim = pick(now, actor.last) or pick(now)
+	local root = victim and Sessions.root(victim)
+	if not victim or not root then
+		state(actor, "gone", 3)
+		return
+	end
+	-- Se viste de cualquier otro. Si juegas solo, de ti.
+	local others: { Sessions.Session } = {}
+	for _, session in Sessions.all do
+		if session ~= victim and Sessions.root(session) then
+			table.insert(others, session)
+		end
+	end
+	local wears = if #others > 0 then others[dice:NextInteger(1, #others)] else victim
+	-- Sale a tu espalda, ni dentro de una parcela con luz ni del embudo.
+	local look = victim.look
+	local back = if look then -look.dir * FLAT else ring(1)
+	back = if back.Magnitude > 0.1 then back.Unit else Vector3.xAxis
+	local spot: Vector3? = nil
+	for _, angle in { 0, 35, -35, 70, -70, 110, -110, 150, -150 } do
+		local at = root.Position * FLAT + CFrame.Angles(0, math.rad(angle), 0):VectorToWorldSpace(back) * X.Near
+		if
+			not Night.safe(at + Vector3.new(0, 3, 0))
+			and at.Magnitude < 150
+			and ((at - Storm.center()) * FLAT).Magnitude > StormMath.captureRadius(Storm.ef) + 8
+		then
+			spot = at
+			break
+		end
+	end
+	if not spot then
+		state(actor, "gone", 3)
+		return
+	end
+	actor.last = victim
+	table.clear(actor.heat)
+	actor.extra.mood = 0
+	actor.part:SetAttribute("Mood", 0)
+	actor.part:SetAttribute("Wears", wears.player.UserId)
+	actor.part:SetAttribute("Seed", dice:NextInteger(1, 3000))
+	put(actor, spot, root.Position)
+	aim(actor, victim)
+	state(actor, "walk", X.Stay)
+end
+brains.Extra = {
+	start = function(actor: Actor)
+		state(actor, "gone", X.First)
+	end,
+	step = function(actor: Actor, now: number, dt: number)
+		if actor.state ~= "walk" then
+			if now >= actor.ends then
+				if actor.state == "caught" then
+					state(actor, "gone", rest(X.Every))
+				else
+					dressUp(actor, now)
+				end
+			end
+			return
+		end
+		local target = actor.target
+		local root = if target and Sessions.all[target.player] == target then outside(target, now) else nil
+		if not target or not root or now >= actor.ends then
+			-- Has llegado a casa, o se ha cansado: ya no hay nadie donde lo había.
+			aim(actor, nil)
+			state(actor, "gone", rest(X.Every))
+			return
+		end
+		local worst, watched = 0, false
+		for player, session in Sessions.all do
+			local other = Sessions.root(session)
+			if other and not session.indoors and gap(actor, other) < X.Meet then
+				Story.meet(session, "Extra")
+			end
+			if other and not session.flight and not session.indoors and staring(session, actor, now, X) then
+				watched = true
+				actor.heat[player] = (actor.heat[player] or 0) + dt
+			end
+			worst = math.max(worst, (actor.heat[player] or 0) / X.Patience)
+		end
+		if worst >= 1 then
+			for player, seconds in actor.heat do
+				local session = Sessions.get(player)
+				if session and seconds > 0.6 then
+					praise(session, 1.2, "NOT ONE OF US")
+				end
+			end
+			aim(actor, nil)
+			state(actor, "caught", 1.4)
+			return
+		end
+		local mood = math.floor(worst * 10) / 10
+		if actor.extra.mood ~= mood then
+			actor.extra.mood = mood
+			actor.part:SetAttribute("Mood", mood)
+		end
+		if not watched then
+			walk(actor, root.Position, X.Walk * (1 + 0.35 * Storm.heat) * slow(target), dt)
+			if gap(actor, root) < X.Reach then
+				aim(actor, nil)
+				state(actor, "gone", rest(X.Every))
+				take(actor, target)
+			end
+		end
+	end,
+}
+
 ---------------------------------------------------------------- Entrada y salida
 function Creatures.has(id: string): boolean
 	for _, actor in actors do
@@ -680,7 +805,8 @@ function Creatures.banish(seconds: number)
 			end
 			aim(actor, nil)
 			state(actor, "gone", seconds)
-		elseif actor.id == "Lantern" then
+		elseif actor.id == "Lantern" or actor.id == "Extra" then
+			aim(actor, nil)
 			state(actor, "gone", seconds)
 		else
 			aim(actor, nil)

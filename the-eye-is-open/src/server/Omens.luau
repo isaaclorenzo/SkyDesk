@@ -47,7 +47,7 @@ local nextCut = 0
 local cut = 0
 -- El invitado: en las noches difíciles, de madrugada sale un segundo dibujo (siempre uno que ya conocéis).
 -- El perro no: los espantapájaros le tienen miedo y no saldrían.
-local GUESTS = { "Goat", "Lantern", "Doll", "Noon" }
+local GUESTS = { "Goat", "Lantern", "Doll", "Noon", "Extra" }
 local invited = false
 local function guest()
 	if invited or Storm.danger < Horror.GuestFrom or Storm.bigOne then

@@ -148,7 +148,7 @@ function Scares.scarecrow()
 end
 
 -- Los demás dibujos: el que te ha llevado, de cerca.
-local FACE = { Goat = 5, Dog = 4.6, Lantern = 7.5, Noon = 3, Doll = 2.2 } :: { [string]: number }
+local FACE = { Goat = 5, Dog = 4.6, Lantern = 7.5, Noon = 3, Doll = 2.2, Extra = 2.6 } :: { [string]: number }
 function Scares.drawing(id: string)
 	local template = ReplicatedStorage:WaitForChild("Monsters"):FindFirstChild(id) :: Model?
 	if not template then
@@ -270,7 +270,7 @@ function Scares.start()
 		local phase = World.phase()
 		local camera = Workspace.CurrentCamera.CFrame
 		lookClock += dt
-		if phase.ef >= 2 and lookClock >= 0.2 then
+		if phase.ef >= 1 and lookClock >= 0.2 then
 			lookClock = 0
 			Net.toServer("look", camera.Position, camera.LookVector)
 		end

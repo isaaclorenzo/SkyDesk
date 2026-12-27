@@ -117,6 +117,18 @@ Almanac.Creatures = {
 		tip = "Take your time, read all three answers, and stay close",
 	},
 	{
+		id = "Extra",
+		name = "The Extra One",
+		icon = "👥",
+		model = "Extra",
+		by = "Drawn by Walt, age 6, on a bad night",
+		wrote = "Make one moor of us, so she counts rite.",
+		rule = "FRIEND'S NAME SPELLED WRONG? KEEP YOUR LIGHT ON IT",
+		how = "It looks like somebody who is here tonight. It has no hook, its legs don't move, and Walt still can't spell.",
+		taken = "THAT WAS NOT YOUR FRIEND",
+		tip = "Read the name over their head. Point your light at it until it comes apart",
+	},
+	{
 		id = "Hollow",
 		name = "The Hollow",
 		icon = "💀",
@@ -154,6 +166,7 @@ Almanac.Alias = {
 	dog = "Dog",
 	doll = "Doll",
 	noon = "Noon",
+	extra = "Extra",
 	hollow = "Hollow",
 	mother = "Mother",
 } :: { [string]: string }
@@ -249,6 +262,16 @@ Almanac.Omens = {
 		mood = { noise = 1.5, golden = 0.16 },
 		radio = "Gold in the wind tonight. And a very light sleeper. Tread softly.",
 		rule = "Much more gold, but it wakes up easily.",
+	},
+	{
+		id = "Headcount",
+		name = "Headcount",
+		icon = "👥",
+		seen = 3,
+		creatures = { "Extra" },
+		mood = { pay = 1.5 },
+		radio = "If you are out with friends tonight, count them. If you came alone, count anyway.",
+		rule = "Name spelled wrong? Keep your light on it.",
 	},
 	{
 		id = "Blackout",
@@ -603,6 +626,13 @@ Almanac.Lessons = {
 	{ "What color was the crayon?", "Red", "Blue", "I don't remember", 4 },
 	{ "How do you treat a shy dog?", "I don't stare", "I stare", "I run at it", "Dog" },
 	{ "It is dark in your yard. Is it safe?", "No", "Yes", "Only on Sundays" },
+	{
+		"How do you know your friend is real?",
+		"The name is spelled right",
+		"They are smiling",
+		"They walk up to me",
+		"Extra",
+	},
 	{ "Who did nobody draw?", "Mother", "The dog", "The doll", "Mother" },
 } :: { { any } }
 
@@ -612,6 +642,19 @@ Almanac.Lantern = { Lit = 6, Flicker = 0.9, Out = 3, Danger = 14, Take = 7, Pati
 Almanac.Dog =
 	{ Sight = 95, Cone = 0.93, Patience = 2, Warn = 0.45, Speed = 36, Chase = 4, Reach = 6.5, Walk = 15, Sit = 11 }
 Almanac.Doll = { Hold = 42, Rest = 24, Touch = 8, Well = 13, Back = 4 }
+-- Aparece a Near pasos, a tu espalda. Hay que mirarlo Patience segundos (en total) antes de que llegue.
+Almanac.Extra = {
+	First = 14,
+	Every = 22,
+	Near = 46,
+	Walk = 7.5,
+	Sight = 80,
+	Cone = 0.95,
+	Patience = 1.8,
+	Reach = 3.6,
+	Stay = 28,
+	Meet = 40,
+}
 Almanac.Noon = { Every = 32, Answer = 16, Leave = 30, Gap = 11 }
 
 return Almanac

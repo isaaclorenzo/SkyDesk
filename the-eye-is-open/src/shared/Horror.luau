@@ -122,6 +122,20 @@ function Horror.wrongName(name: string, seed: number): string
 	return h .. string.sub(w, 1, 2) .. string.sub(w, 2) -- letra repetida
 end
 
+-- El nombre de una persona, mal escrito. Vale para cualquier alfabeto: si no se puede cambiar una letra, repite la última.
+function Horror.wrongPerson(name: string, seed: number): string
+	if string.match(name, "^[%w_ ]+$") then
+		for i = 0, 2 do
+			local wrong = Horror.wrongName(name, seed + i)
+			if wrong ~= name then
+				return wrong
+			end
+		end
+	end
+	local last = utf8.offset(name, -1)
+	return name .. (if last then string.sub(name, last) else "e")
+end
+
 ---------------------------------------------------------------- Reloj de la noche
 Horror.NightStart = Storms.Phases[2].start
 Horror.NightEnd = Storms.Phases[7].start
