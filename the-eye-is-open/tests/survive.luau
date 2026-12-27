@@ -1,13 +1,16 @@
 --!nocheck
 -- ¿Se puede ganar la noche? Juegan personas prudentes y cuenta cuántas llegan al amanecer.
--- Uso: lune run tests/survive [jugadores] [semilla]
+-- Uso: lune run tests/survive [jugadores] [semilla] [noche del almanaque]
 local process = require("@lune/process")
 local E, Bot = require("./engine"), require("./bot")
 local players, seed = tonumber(process.args[1]) or 4, tonumber(process.args[2]) or 1
 E.boot()
 local function server(name) return E.require(E.server, E.service("ServerScriptService"):FindFirstChild("Server"):FindFirstChild(name)) end
 local Sessions, Storm, Night, Flights = server("Sessions"), server("Storm"), server("Night"), server("Flights")
-local skip = 0
+local omen = process.args[3]
+local Almanac = E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild("Almanac"))
+Almanac.choose = function() return Almanac.OmenById[omen or "Plain"] end
+E.noonRight = function() for _, x in server("Creatures").actors do if x.id == "Noon" and x.extra.question then return x.extra.question.right end end end
 E.step(0.05)
 Storm.seed = seed * 37 % 100
 local bots, why, opened = {}, {}, 0
@@ -30,6 +33,7 @@ while Storm.phase ~= "Rain" do
 	for _, b in bots do
 		b:step(1 / 20)
 		local s = Sessions.get(b.c.player)
+		if s and omen and s.data.stats.pulls >= 1 then s.data.stats.pulls, s.data.stats.seen = math.max(10, s.data.stats.pulls), math.max(3, s.data.stats.seen) end
 		if s then result[b] = s.candles .. "/" .. s.nightPulls end
 	end
 end
@@ -42,5 +46,5 @@ end
 local causes = {}
 for k, v in why do table.insert(causes, k .. "=" .. v) end
 table.sort(causes)
-print(string.format("%d jugadores, semilla %d: llegan %d. Velas/tirones: %s | %s | errores %d", players, seed, alive, table.concat(list, " "), table.concat(causes, ", "), #E.errors))
+print(string.format((omen or "") .. " %d jugadores, semilla %d: llegan %d. Velas/tirones: %s | %s | errores %d", players, seed, alive, table.concat(list, " "), table.concat(causes, ", "), #E.errors))
 for i, e in E.errors do print(e) end

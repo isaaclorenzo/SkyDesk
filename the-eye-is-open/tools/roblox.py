@@ -18,7 +18,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(ROOT, "src", "shared", "Config.luau")
 BASE = os.environ.get("ROBLOX_API_BASE", "https://apis.roblox.com")
 # Sin identificación, Roblox deja subir 10 sonidos al mes: primero los que más miedo dan.
-SOUND_ORDER = ["Open", "Stir", "Whisper", "Scare", "Heartbeat", "Night", "LightsOut", "Dawn", "Music", "Hook"]
+SOUND_ORDER = ["Open", "Stir", "Whisper", "Scare", "Heartbeat", "Night", "LightsOut", "Goat", "Music", "Hook",
+               "Dawn", "Radio", "Growl", "Lullaby", "Page", "Giggle"]
 
 
 class Fallo(Exception):
@@ -175,14 +176,15 @@ def upload_sounds(a):
 
 def images(a):
     ids = {}
-    for name in ["icono", "miniatura1", "miniatura2", "miniatura3"]:
+    for name in ["icono", "miniatura1", "miniatura2", "miniatura3", "miniatura4"]:
         ids[name] = upload(a, "Image", "Eye " + name, content("marketing", name + ".png"), "image/png", name + ".png",
                            {"assetPrivacy": "OpenUse"})
         print("  %-12s -> %d" % (name, ids[name]))
     where = "/assets/v1/assets/%s?updateMask=" % a.lugar
     call("PATCH", where + "icon", {"request": json.dumps({"assetId": str(a.lugar), "icon": "assets/%d" % ids["icono"]})})
     previews = [{"asset": "assets/%d" % ids["miniatura%d" % i], "altText": alt} for i, alt in
-                enumerate(["A giant eye opens in the storm", "Scarecrows close in at night", "A cow that is not a cow"], 1)]
+                enumerate(["A giant eye opens in the storm", "Scarecrows close in at night", "A cow that is not a cow",
+                           "A goat calls you in for supper"], 1)]
     call("PATCH", where + "previews", {"request": json.dumps({"assetId": str(a.lugar), "previews": previews})})
     print("Icono y miniaturas puestos. Se verán cuando Roblox los revise.")
 

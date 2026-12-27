@@ -85,9 +85,43 @@ function Bot:_step(dt)
 		self:hold(false)
 		return
 	end
+	-- Los otros dibujos: quien lee las reglas las cumple (con el retraso de una persona).
+	local rushing, quiet = nil, false
+	if self.o.careful and phase.ef > 0 then
+		local all = self:client("Drawings").all
+		local goat, lamp, dog = all.Goat, all.Lantern, all.Dog
+		if goat and (goat.state == "warn" or goat.state == "listen") then
+			self.heard = self.heard or E.now
+			if E.now - self.heard > 0.9 then quiet = true end
+		else
+			self.heard = nil
+		end
+		if self:client("ui/Book").asking then
+			-- Contesta bien nueve de cada diez veces, después de leer.
+			self.reading = self.reading or E.now
+			if E.now - self.reading > 5 then
+				self.reading = nil
+				local gui = self.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Book")
+				local right = E.noonRight and E.noonRight() or 1
+				self:click("Book", "Answer" .. (if math.random() < 0.9 then right else right % 3 + 1))
+			end
+			return
+		end
+		if State.doll then rushing = Layout.Well end
+		if lamp and lamp.state ~= "gone" then
+			local away = (root.Position - lamp.at.Position) * Vector3.new(1, 0, 1)
+			if away.Magnitude < 20 then rushing = root.Position + away.Unit * 15 end
+		end
+		if dog and self:client("Drawings").stare() > 0.5 then self.shy = E.now end
+		if self.shy and E.now - self.shy < 1.6 then
+			self.c.camera.CFrame *= CFrame.Angles(0, math.rad(70), 0)
+		end
+	end
 	local goal = nil
 	local carrying = self.c.player:GetAttribute("Carrying") or 0
-	if State.tug then
+	if quiet then
+		self:hold(false)
+	elseif State.tug then
 		self:mark("primer gancho")
 		local tug = State.tug
 		if self.o.hopeless then self:hold(true)
@@ -133,6 +167,7 @@ function Bot:_step(dt)
 			end
 		end
 	end
+	goal = rushing or goal
 	-- Jugador prudente: rodea el tornado, se aparta si se acerca y vigila a los espantapájaros.
 	if self.o.careful and phase.ef > 0 then
 		local danger = self:shared("StormMath").captureRadius(phase.ef) + 9

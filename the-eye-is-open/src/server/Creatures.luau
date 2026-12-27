@@ -58,14 +58,19 @@ local function put(actor: Actor, position: Vector3, look: Vector3?)
 	actor.part.CFrame = if toward.Magnitude > 0.1 then CFrame.lookAt(flat, flat + toward) else CFrame.new(flat)
 end
 
--- Camina hacia un punto sin pisar parcelas con luz. Devuelve lo que falta.
+-- Camina hacia un punto sin pisar parcelas con luz: si hay una en medio, la rodea. Devuelve lo que falta.
+local TURNS = { 0, 40, -40, 80, -80, 110, -110 }
 local function walk(actor: Actor, goal: Vector3, speed: number, dt: number): number
 	local way = (goal - actor.position) * FLAT
 	local distance = way.Magnitude
 	if distance > 0.2 then
-		local nextAt = actor.position + way.Unit * math.min(distance, speed * dt)
-		if not Night.safe(nextAt + Vector3.new(0, 3, 0)) then
-			put(actor, nextAt, goal)
+		local stride = way.Unit * math.min(distance, speed * dt)
+		for _, angle in TURNS do
+			local nextAt = actor.position + CFrame.Angles(0, math.rad(angle), 0):VectorToWorldSpace(stride)
+			if not Night.safe(nextAt + Vector3.new(0, 3, 0)) then
+				put(actor, nextAt, goal)
+				break
+			end
 		end
 	end
 	return distance
@@ -156,8 +161,14 @@ brains.Goat = {
 	end,
 	step = function(actor: Actor, now: number, dt: number)
 		if actor.state == "walk" then
-			if walk(actor, actor.extra.goal, 7, dt) < 3 then
-				actor.extra.goal = ring(dice:NextNumber(95, 140))
+			if walk(actor, actor.extra.goal, 9, dt) < 3 or now >= (actor.extra.stroll or 0) then
+				-- Ronda a la gente, a distancia: tiene que poder llegar si alguien contesta.
+				actor.extra.stroll = now + 7
+				local friend = pick(now)
+				local root = friend and Sessions.root(friend)
+				actor.extra.goal = if root
+					then root.Position * FLAT + ring(dice:NextNumber(40, 60))
+					else ring(dice:NextNumber(95, 140))
 			end
 			if now >= actor.ends then
 				-- Llama a alguien por su nombre, mejor si está tirando.
@@ -187,6 +198,9 @@ brains.Goat = {
 						if actor.heat[player] >= G.Patience then
 							aim(actor, session)
 							state(actor, "chase", G.Chase)
+							local root = Sessions.root(session)
+							-- Desde lejos corre más: contestar nunca sale gratis, pero da tiempo a llegar a casa.
+							actor.extra.speed = math.max(G.Speed, if root then gap(actor, root) / 4.2 else 0)
 							Net.to(player, "hunted", "Goat")
 							return
 						end
@@ -205,7 +219,7 @@ brains.Goat = {
 				aim(actor, nil)
 				state(actor, "walk", G.Every)
 			end
-		elseif not chase(actor, now, dt, G.Speed, G.Reach) then
+		elseif not chase(actor, now, dt, actor.extra.speed or G.Speed, G.Reach) then
 			aim(actor, nil)
 			actor.extra.goal = ring(130)
 			state(actor, "walk", G.Every)
@@ -344,8 +358,15 @@ brains.Dog = {
 				state(actor, "walk", 0)
 			end
 		else
-			if not actor.extra.goal then
-				local friend = pick(now, actor.last) or pick(now)
+			-- Cada dos segundos mira dónde está ahora su amigo y corrige el rumbo.
+			if not actor.extra.goal or now >= (actor.extra.stroll or 0) then
+				actor.extra.stroll = now + 2
+				local same = actor.last
+				local friend = if actor.extra.goal
+						and same
+						and outside(same, now)
+					then same
+					else pick(now, actor.last) or pick(now)
 				local root = friend and Sessions.root(friend)
 				if not friend or not root then
 					return
@@ -353,7 +374,7 @@ brains.Dog = {
 				actor.last = friend
 				local way = (Storm.center() - root.Position) * FLAT
 				local ahead = if way.Magnitude > 1 then way.Unit else Vector3.xAxis
-				local side = Vector3.new(-ahead.Z, 0, ahead.X) * dice:NextNumber(-8, 8)
+				local side = Vector3.new(-ahead.Z, 0, ahead.X) * 7
 				-- Ni encima del jugador ni dentro del embudo.
 				local room = way.Magnitude - StormMath.captureRadius(Storm.ef)
 				actor.extra.goal = root.Position * FLAT + ahead * math.clamp(room * 0.6, 14, 30) + side

@@ -12,6 +12,31 @@ Enganchas cosas y las arrancas de la tormenta. Cada tirón hace ruido. Si entre 
 | 💀 **THE HOLLOW** | A las 4 de la madrugada: o tiráis todos juntos, o se os lleva |
 | 🕯️ **Dos velas por noche** | Si llegas a las 6 con una encendida, tu racha crece: +10 % de dinero por noche, hasta +100 %. Si pierdes las dos, la racha vuelve a cero |
 
+### La historia
+
+Hace sesenta años, ocho niños pasaban las noches solos en esta granja. Su almanaque tenía algo raro: **lo que se escribía en él, ocurría**. Así que dibujaron un ojo para que alguien los cuidara, y debajo pusieron: *«Si algo se mueve de noche, ponlo a salvo»*. El Ojo no es malo. Obedece una frase mal escrita. Todas las criaturas son dibujos de aquellos niños, y cada regla sale de lo que pusieron debajo.
+
+- **Cada noche cae una página** (son 12). La ve todo el servidor y cada jugador lee la suya, así que encontrarla juntos no le quita nada a nadie.
+- **Al reunir las 12 se elige un final** entre dos. Después el libro empieza otra vez, y alguien ha estado escribiendo en los márgenes. La segunda vuelta lleva al final de verdad.
+- **Hay un código secreto** escondido en las páginas (la primera letra de cada una). No lo anuncies: que lo descubra la gente.
+- Leer da **recuerdos** que cambian cómo juegas, como calcetines que hacen menos ruido o unas gafas que delatan a los impostores. Solo se lleva uno.
+
+### Doce noches distintas
+
+Al atardecer, la radio dice qué toca. Primero salen las criaturas que aún no conoces, de una en una, y nunca se repite una noche reciente.
+
+| Criatura | La regla |
+|---|---|
+| 🐐 **La cabra de June** | Toca la campana y te llama por tu nombre. Suelta la cuerda: quien sigue tirando ha contestado |
+| 🏮 **El farol de Etta** | Un farol de más en el campo, con un regalo debajo. Se coge solo mientras está apagado |
+| 🐕 **El perro de Pearl** | Es tímido. No lo mires fijamente… y se sienta justo delante del tornado |
+| 🪆 **La muñeca de Sam** | Alguien la lleva a la espalda. Pásasela a otro o tírala al pozo antes de que acabe el tiempo |
+| 🕛 **Miss Noon** | Una maestra con cara de reloj. Contesta a su pregunta y no te vayas |
+
+También hay noches de niebla, de apagón, de oro y de los tres espantapájaros a la vez, y otras que juntan dos criaturas.
+
+Cada noche trae además **dos encargos** (girar el molino, tocar la campana, encender las tumbas, dar algo al pozo, contestar al teléfono). Se hacen entre todos y dan un respiro a toda la granja.
+
 El único sitio seguro es tu parcela, **mientras haya luz**. Nadie pierde nunca sus objetos.
 
 La versión alegre sigue intacta en `rob-a-tornado`. Son dos juegos distintos y guardan partidas distintas. El juego está en inglés; esta guía y los comentarios del código, en español.
@@ -45,6 +70,11 @@ El juego está probado en un simulador que imita a Roblox, no en Roblox de verda
 - [ ] Haces ruido, el Ojo avisa y se abre. Si te mueves, te lleva (la primera vez solo te avisa).
 - [ ] Un espantapájaros se para cuando lo miras y avanza cuando no. Son tres distintos (saco, calabaza y cráneo) y, cuanto más cerca, más extienden los brazos.
 - [ ] En un **móvil** va fluido en plena noche. El juego ya quita adornos en pantallas táctiles (`World.lite` y `ItemVisual.strip`); si aún va justo, sube el `0.105` de `ItemVisual.strip` a `0.13`.
+- [ ] Al entrar por primera vez salen cuatro láminas con la historia. Se pasan tocando, y **SKIP** las quita.
+- [ ] Al atardecer suena la radio y dice qué noche toca. En la noche 2 sale la primera criatura nueva.
+- [ ] El botón **ALMANAC** abre el libro: esta noche, dibujos, páginas y recuerdos.
+- [ ] Las criaturas caminan sin temblar, y la muñeca va bien colocada en la espalda.
+- [ ] En una noche de niebla (*Low Cloud*) aún se ve lo justo para jugar. Si es demasiado, baja el `0.4` de `Ink.fog` en `src/client/Ink.luau`.
 - [ ] El susto se quita solo y puedes seguir jugando.
 - [ ] Amanece, sale la tarjeta de la noche y la racha se guarda al volver a entrar.
 - [ ] *Test → Device Emulator* con un móvil: los botones no tapan el joystick.
@@ -54,7 +84,7 @@ Si algo sale en rojo, copia el texto de *Output* y me lo pasas.
 
 ## 2. Sonidos: hazlo antes que nada
 
-En un juego de terror, el sonido es la mitad del miedo. Hay 22 archivos originales en `audio`: susurros, latido, el gruñido del Ojo, el susto… Hasta que los subas se usan los que trae Roblox, y algunos no suenan.
+En un juego de terror, el sonido es la mitad del miedo. Hay 30 archivos originales en `audio`: susurros, latido, el gruñido del Ojo, el susto… Hasta que los subas se usan los que trae Roblox, y algunos no suenan.
 
 Studio → *Asset Manager* → importar la carpeta `audio` → copiar cada número en `ReplicatedStorage > Shared > Config`, en `Config.Sounds`. El archivo y la línea se llaman igual.
 
@@ -67,7 +97,7 @@ Todo lo que vale `0` está apagado y los jugadores no lo ven.
 | 6 pases (el nuevo es **Extra Candle**: 3 velas por noche) | Creator Hub → *Monetization → Passes* | `Config.Passes`, campo `id` |
 | 7 productos | *Monetization → Developer Products* | `Config.Products`, campo `id` |
 | Tu grupo | Roblox → *Communities* | `Config.GroupId` |
-| Códigos: `DONTMOVE`, `NINEPM`, `DCUK` | Los inventas tú | `Config.Codes` |
+| Códigos: `DONTMOVE`, `NINEPM`, `DCUK` y uno secreto | Los inventas tú | `Config.Codes` |
 
 `suggested` es un precio orientativo en Robux; el real se pone en Creator Hub, y la tienda del juego enseña siempre el real. Los 13 iconos están en `marketing/tienda`.
 
@@ -101,7 +131,7 @@ Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la
 
 **Nombre:** `The Eye Is Open 👁️ [HORROR]`. No he podido comprobar si ya existe: **búscalo en Roblox antes de publicar**.
 
-**Imágenes** (carpeta `marketing`): `icono.png` y tres miniaturas de 1920×1080. Sube las tres y deja que Roblox compare cuál funciona mejor.
+**Imágenes** (carpeta `marketing`): `icono.png` y cuatro miniaturas de 1920×1080. Sube las cuatro y deja que Roblox compare cuál funciona mejor.
 
 **Descripción** (en inglés, lista para pegar):
 
@@ -111,6 +141,8 @@ Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la
 > 🧍 The Eye is open? DON'T. MOVE.
 > 🌾 Never look away from the scarecrows
 > 🐄 "Muonado" is not a cow. DROP IT
+> 🐐 The goat knows your name. DON'T ANSWER
+> 📜 One page falls every night. Twelve of them tell you why
 > 🕯️ Survive until 6 AM and keep your streak alive
 > Code: DONTMOVE
 
@@ -119,6 +151,9 @@ Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la
 2. «¿Ves lo que está mal en esta vaca?» (el nombre).
 3. Miras atrás, el espantapájaros está lejos. Miras otra vez. Ya no.
 4. El mensaje de quién despertó al Ojo, y la reacción de sus amigos.
+5. La muñeca: diez segundos en la cuenta atrás y todos huyendo de ti.
+6. «Si la cabra dice tu nombre, no hagas esto.»
+7. «¿Qué dicen las primeras letras de las páginas?» Guárdalo para cuando ya haya gente jugando.
 
 **Primera semana**
 1. **Días 1–2, sin gastar.** Juega con 5–10 amigos y mira en *Analytics* en qué paso se va la gente.
@@ -128,13 +163,13 @@ Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la
 
 Que se haga viral no lo puede garantizar nadie. Lo que sí tiene es una regla que se entiende en un segundo y momentos que dan ganas de grabar.
 
-**Ideas para actualizar:** la noche 10 con un final secreto, entrar en la casa abandonada, un segundo Ojo, el espantapájaros que imita a un amigo, un modo difícil de una sola vela.
+**Ideas para actualizar:** un dibujo nuevo de alguno de los niños (cada uno es una criatura y una regla), entrar en la casa abandonada, un segundo Ojo, el espantapájaros que imita a un amigo, un modo difícil de una sola vela.
 
 ## 6. Ajustar la dificultad
 
-Todos los números del terror están juntos en `src/shared/Horror.luau` (en Studio, `ReplicatedStorage > Shared > Horror`): cuánto ruido hace un tirón, cuánto dura el Ojo abierto, lo rápido que van los espantapájaros, cuántos impostores salen.
+Todos los números del terror están juntos en `src/shared/Horror.luau` (en Studio, `ReplicatedStorage > Shared > Horror`): cuánto ruido hace un tirón, cuánto dura el Ojo abierto, lo rápido que van los espantapájaros, cuántos impostores salen. Los de las criaturas nuevas, los encargos y las noches están en `src/shared/Almanac.luau`.
 
-Tal como está, en las pruebas con robots llegaron al amanecer 18 de 20 jugadores prudentes, y ninguno de los despistados. Con personas de verdad puede cambiar: míralo en tus primeras partidas.
+En las pruebas con robots se jugó una noche de cada tipo: llegaron al amanecer 44 de 48 jugadores prudentes, de los que leen la regla y la cumplen (con algún fallo). Las más duras fueron la de Miss Noon, la del farol y la de los tres espantapájaros. Con personas de verdad puede cambiar: míralo en tus primeras partidas.
 
 ## 7. Para programadores
 
@@ -143,9 +178,11 @@ Tal como está, en las pruebas con robots llegaron al amanecer 18 de 20 jugadore
 ```
 rojo build -o TheEyeIsOpen.rbxlx       # reconstruir el archivo de Studio
 lune run bake/items|launchers|map|monsters   # regenerar modelos y mapa
-python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night
+python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night, almanac
 lune run tests/horror                  # reglas de la noche, una por una
-lune run tests/survive 4 1             # ¿se puede ganar la noche? jugadores prudentes, semilla 1
+lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia)
+lune run tests/survive 4 1 Supper      # ¿se puede ganar esa noche? 4 jugadores prudentes, semilla 1
+lune run tests/almanac_shots carpeta mundo   # capturas de las criaturas (o "libro": la interfaz)
 lune run tests/scenarios               # situaciones límite (guardado, compras, tramposos…)
 lune run tests/play 7                  # partida de 7 minutos con jugadores robot
 lune run tests/arrival 0 100 330 352   # cuánto tarda alguien nuevo en conseguir algo

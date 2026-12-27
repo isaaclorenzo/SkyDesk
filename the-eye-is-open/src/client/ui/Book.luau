@@ -589,7 +589,7 @@ function Book.intro()
 			local wait = typewrite(head, sheet[1], 46)
 			turn = false
 			local born = os.clock()
-			while not skipped and not turn and os.clock() - born < wait + 2.8 do
+			while not skipped and not turn and os.clock() - born < wait + 2.3 do
 				local age = os.clock() - born
 				if age > wait * 0.8 and sub.Text == "" then
 					sub.Text = sheet[2]

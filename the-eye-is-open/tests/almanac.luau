@@ -165,7 +165,7 @@ end
 local victim = if dog.last == S(a) then a else b
 local where = if victim == a then far else other
 advance(1.3, function() dog.ends = Storm.now() + 5 put(victim, where) calm() look(victim, dog.position, true) end)
-check("la mirada lo enfada y el cliente avisa", dog.state == "sit" and (dog.part:GetAttribute("Mood") or 0) >= 0.4 and has(victim, "Book", "LOOK AWAY"), dog.part:GetAttribute("Mood"))
+check("la mirada lo enfada y el cliente avisa", dog.state == "sit" and (dog.part:GetAttribute("Mood") or 0) >= 0.4 and has(victim, "Book", "LOOK AWAY"), string.format("ánimo %s, a %.0f, vuelo %s, seguro %s, aviso %s", tostring(dog.part:GetAttribute("Mood")), ((root(victim).Position - dog.position) * Vector3.new(1, 0, 1)).Magnitude, tostring(S(victim).flight ~= nil), tostring(Night.safe(root(victim).Position)), tostring(victim:client("Drawings").stare())))
 advance(1.5, function() dog.ends = Storm.now() + 5 put(victim, where) calm() look(victim, dog.position, false) end)
 check("si apartas la vista se calma", dog.state == "sit" and dog.part:GetAttribute("Mood") == 0, dog.part:GetAttribute("Mood"))
 until_(8, function() return S(victim).flight ~= nil end, function() if dog.state == "sit" then dog.ends = Storm.now() + 5 end put(victim, where) calm() look(victim, dog.position, true) end)

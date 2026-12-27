@@ -96,7 +96,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run("tienda", "--universo", "9")
     check("repetir no duplica", (len(made["game-passes"]), len(made["developer-products"])) == (8, 7), made)
     code, out = run("sonidos", "--usuario", "55", "--maximo", "3")
-    check("sube tres sonidos, primero los de miedo", code == 0 and re.search(r"\n\tOpen = [1-9]", open(config).read()) and "pendientes: 19" in out, out)
+    check("sube tres sonidos, primero los de miedo", code == 0 and re.search(r"\n\tOpen = [1-9]", open(config).read()) and "pendientes: 27" in out, out)
     code, out = run("juego", "--lugar", "4")
     check("no sube un juego sin volver a montar", code != 0 and "rojo build" in out, out)
     os.utime(os.path.join(tmp, "TheEyeIsOpen.rbxlx"))

@@ -211,3 +211,13 @@ scene("icono", { 1024, 1024 }, 44, look(V(0, 6, -132), V(0, 29, -50)), function(
 	api.eye(look(V(0, 34, -50), V(0, 6, -132)), 66, 0, 0)
 	api.avatar(look(V(0, 5.6, -115), V(0, 5.6, -40)), HERO[1], HERO[2], "lantern", HERO[4])
 end, true)
+-- 4. La cabra de June te llama a cenar; los demás dibujos esperan.
+scene("miniatura4", { 1920, 1080 }, 52, look(V(0, 6, -132), V(1, 9.5, -108)), function(api)
+	api.clear(V(0, 0, -128), 13)
+	api.crow(look(V(2.4, -4.6, -112), V(-0.6, -4.6, -132)), 1.08, "Goat", { Head = { -4, 0, 14 } })
+	api.crow(look(V(15.5, 0, -99), V(3, 0, -132)), 1.35, "Noon")
+	api.crow(look(V(-25, 0, -90), V(-4, 0, -132)), 2, "Dog")
+	api.avatar(look(V(-4.4, 4.2, -122.5), V(-1, 4.2, -132)), HERO[1], HERO[2], "lantern", HERO[4], nil, rad(-22))
+	api.light(V(-3, 6, -128), "FFC46B", 0.17, 14)
+	api.light(V(5, 8, -124), "FF9A4A", 0.42, 22)
+end)
