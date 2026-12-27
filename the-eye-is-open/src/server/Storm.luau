@@ -206,7 +206,8 @@ function Storm.spawn(info: SpawnInfo): StormItem
 		v = info.v,
 		s = info.s,
 		h = h,
-		r = StormMath.funnelRadius(h, Storm.ef) + (if info.boss then 34 else rng:NextNumber(9, 16)),
+		-- Por fuera del embudo más ancho: así lo que ya vuela no se queda dentro cuando la tormenta crece.
+		r = StormMath.funnelRadius(h, 5) + (if info.boss then 34 else rng:NextNumber(9, 16)),
 		w = 0.62 - info.band * 0.05 + rng:NextNumber(-0.05, 0.05),
 		a = rng:NextNumber(0, math.pi * 2),
 		band = info.band,

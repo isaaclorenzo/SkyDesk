@@ -45,13 +45,14 @@ function StormMath.sway(now: number, h: number): Vector3
 	return Vector3.new(math.sin(now * 0.7 + h * 0.021) * k, 0, math.cos(now * 0.55 + h * 0.017) * k)
 end
 
+-- A las nueve es un hilo; a las cuatro, media tormenta. Es solo lo que se ve: lo que te atrapa crece más despacio.
 function StormMath.funnelRadius(h: number, ef: number): number
-	return (8 + h * 0.2) * (0.78 + ef * 0.06)
+	return (8 + h * 0.2) * (0.6 + ef * 0.12)
 end
 
 -- Distancia a la que el tornado te atrapa.
 function StormMath.captureRadius(ef: number): number
-	return (StormMath.funnelRadius(0, ef) + 7) * (1 + 0.7 * StormMath.heat)
+	return (8 * (0.78 + ef * 0.06) + 7) * (1 + 0.7 * StormMath.heat)
 end
 
 -- Distancia a la que empiezas a notar el viento.

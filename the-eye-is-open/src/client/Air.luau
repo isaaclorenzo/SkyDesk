@@ -156,6 +156,54 @@ local function settled()
 	end)
 end
 
+---------------------------------------------------------------- Lluvia de tinta
+-- Trazos finos alrededor de la cámara, no partículas: así, cuando el Ojo se abre, cada gota se para en el aire.
+local DROP, SPREAD, TALL = Vector3.new(0.06, 3.8, 0.06), 40, 44
+local drops: { BasePart } = {}
+local falling: { Vector3 } = {} -- dónde va cada una, dentro de una caja que se repite
+local wetness = 0 -- 0 seco, 1 chaparrón
+local frames: { CFrame } = {}
+local function pour(dt: number, goal: number, camera: Camera, wind: Vector3, stopped: boolean, line: Color3)
+	wetness += math.clamp(goal - wetness, -dt * 0.4, dt * 0.25)
+	if wetness <= 0 and #drops > 0 and drops[1].Parent == nil then
+		return
+	end
+	if #drops == 0 then
+		if wetness <= 0 then
+			return
+		end
+		local dice = Random.new(3)
+		for i = 1, if World.lite() then 44 else 110 do
+			local part = ghost("Rain", DROP)
+			part.CastShadow = false
+			part.Material = Enum.Material.SmoothPlastic
+			drops[i] = part
+			falling[i] = Vector3.new(dice:NextNumber(), dice:NextNumber(), dice:NextNumber())
+			frames[i] = CFrame.new()
+		end
+	end
+	local slant = Vector3.new(wind.X, -95, wind.Z)
+	local tilt = CFrame.lookAt(Vector3.zero, slant) * CFrame.Angles(math.rad(90), 0, 0)
+	local eye = camera.CFrame.Position
+	local shown = math.floor(#drops * wetness + 0.5)
+	for i, part in drops do
+		part.Parent = if wetness > 0 then Workspace else nil
+		part.Transparency = if i <= shown then 0.35 else 1
+		part.Color = line
+		if not stopped then
+			falling[i] += slant * dt / Vector3.new(SPREAD * 2, TALL, SPREAD * 2)
+		end
+		-- La caja va con la cámara, pero cada gota se queda en su sitio del mundo.
+		local f = falling[i] - eye / Vector3.new(SPREAD * 2, TALL, SPREAD * 2)
+		f = Vector3.new(f.X % 1 - 0.5, f.Y % 1 - 0.5, f.Z % 1 - 0.5)
+		local at = eye + f * Vector3.new(SPREAD * 2, TALL, SPREAD * 2)
+		-- Ni bajo tierra ni pegada al ojo, que parecería un poste.
+		local hidden = at.Y < 0.5 or (at - eye).Magnitude < 9
+		frames[i] = tilt + (if hidden then Vector3.new(at.X, -50, at.Z) else at)
+	end
+	Workspace:BulkMoveTo(drops, frames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
 ---------------------------------------------------------------- Bucle
 function Air.start()
 	cloud = ghost("Air", Vector3.new(96, 40, 96))
@@ -194,6 +242,20 @@ function Air.start()
 					Vfx.at("Step", root.Position - Vector3.new(0, 2.7, 0), 1)
 				end
 			end
+		end
+
+		do
+			-- Llueve de cuatro a seis y mientras escampa. Y siempre que truena.
+			local now = World.phase()
+			local hour = State.hour
+			local thunder = hour and hour.hour.id == "Thunder" and World.now() < hour.ends
+			local goal = if State.indoors
+				then 0
+				elseif now.ef >= 5 or thunder then 1
+				elseif now.ef == 4 then 0.35
+				elseif now.name == "Rain" then 0.6
+				else 0
+			pour(dt, goal, camera, Workspace.GlobalWind, State.eye.state == "open", Ink.line)
 		end
 
 		slow += dt

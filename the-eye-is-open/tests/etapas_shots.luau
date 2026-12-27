@@ -43,6 +43,7 @@ while Storm.ef < 1 do run(0.2) end run(8) shot("3_nueve")
 while Storm.ef < 3 do E.step(0.1) end run(6) shot("4_medianoche")
 up = 40 eye("open") run(1.4) shot("5_ojo") eye("asleep") up = 26
 while Storm.ef < 5 do E.step(0.1) end run(8) shot("6_cuatro")
+up = 190 run(0.2) shot("8_arriba") eye("open") run(1) up = 26 run(0.2) shot("9_congelada") eye("asleep")
 while Storm.phase ~= "Rain" do E.step(0.1) end run(4) shot("7_amanecer")
 while Storm.phase ~= "Calm" do E.step(0.1) end run(4) shot("1_dia")
 for i, e in E.errors do print(i, e) end

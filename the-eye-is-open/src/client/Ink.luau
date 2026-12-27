@@ -6,6 +6,9 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Horror = require(Shared.Horror)
+local Storms = require(Shared.Storms)
 
 local Ink = {}
 local rgb = Color3.fromHex
@@ -14,8 +17,10 @@ Ink.Black = rgb("17120F")
 Ink.Paper = rgb("F2E6C9")
 Ink.Red = rgb("E5322D")
 Ink.Butter = rgb("F2B632")
+Ink.line = rgb("2B211C") -- el color del trazo ahora mismo
 Ink.indoors = false -- lo pone Attic: dentro de la casa no entra ni el sol ni la bruma
 Ink.fog = 0 -- 0..1, lo pone Vibe en las noches de niebla
+Ink.home = false -- lo pone Vibe: ¿han bajado ya todos? (el último final). Entonces lo de arriba son estrellas.
 
 -- Las cuatro tintas de la noche, de la más oscura al papel.
 local TONES = { rgb("17120F"), rgb("3B3028"), rgb("7D6C54"), rgb("CDBC94") }
@@ -32,6 +37,9 @@ local function palette(sky: { string }, sun: string, ambient: string, line: stri
 end
 local DAY = palette({ "F6EBCB", "E9E7CE", "D3E0CD", "B9D4CB", "A2C7C7", "8FBAC2" }, "FFF1D6", "B9B6A6", "2B211C")
 local RED = palette({ "E0402E", "D23327", "BC2820", "97201A", "661613", "2C0C0B" }, "FF8A78", "A3423A", "120808")
+-- Los dos únicos momentos en que el cielo se enciende: justo antes y justo después de la noche.
+local DUSK = palette({ "F8D79A", "F2B983", "DF9A85", "B78593", "857491", "5F6488" }, "FFD9A0", "B39C8C", "2B211C")
+local DAWN = palette({ "FDEBB8", "FAD7A6", "F3BDA6", "D8AFB8", "AFAFC8", "93B7C9" }, "FFE6BE", "BDB0A6", "2B211C")
 -- Cada noche se imprime en un papel distinto. La del Vacío es el negativo: tiza sobre papel negro.
 local NIGHTS: { [string]: Palette } = {
 	Normal = palette({ "DCCDA7", "CDBB92", "BBA67C", "9C8660", "6E5B42", "3A2E24" }, "FFEBC4", "A2957C", "17120F"),
@@ -84,6 +92,7 @@ end
 -- El mapa se entinta en oleada: la mancha sale del tornado y llega hasta las colinas.
 type Stain = { part: BasePart, day: Color3, night: Color3, far: number }
 local stains: { Stain } = {}
+local soil: { Stain } = {} -- suelo y colinas: son pocas piezas y muy grandes, así que siguen oscureciendo toda la noche
 local front = 0 -- cuántas piezas están ya entintadas (van ordenadas por distancia)
 local reach = 0 -- radio de la mancha
 local REACH, SPREAD = 460, 5 -- studs y segundos
@@ -103,12 +112,16 @@ local function gather(map: Instance)
 				-- El suelo, papel gastado: las siluetas tienen que recortarse contra él.
 				night = rgb("A8956F"):Lerp(night, 0.18)
 			end
-			table.insert(stains, {
+			local stain = {
 				part = part,
 				day = part.Color,
 				night = night,
 				far = (part.Position * Vector3.new(1, 0, 1)).Magnitude,
-			})
+			}
+			table.insert(stains, stain)
+			if part.Name == "Grass" or part.Name == "Hill" or part.Name:sub(1, 5) == "Field" then
+				table.insert(soil, stain)
+			end
 		end
 	end
 	table.sort(stains, function(a: Stain, b: Stain)
@@ -131,11 +144,31 @@ local function spread(night: boolean, dt: number)
 	end
 end
 
+local burnt = 0
+local function burn(age: number)
+	if math.abs(age - burnt) < 0.03 then
+		return
+	end
+	burnt = age
+	for _, stain in soil do
+		-- Solo lo que la mancha ya ha alcanzado.
+		if stain.far < reach then
+			stain.part.Color = stain.night:Lerp(Ink.Black, age * 0.42)
+		end
+	end
+end
+
 ---------------------------------------------------------------- Cúpula de papel
 local RADIUS, SIDES = 640, 28
 local ELEVATION = { -3, 7, 15, 25, 38, 54, 90 }
 local bands: { { BasePart } } = {}
-local strokes: { BasePart } = {}
+-- Los trazos van en cuatro tandas: a las nueve se ve la primera, y a las cuatro el cielo está rayado entero.
+local strokes: { { BasePart } } = { {}, {}, {}, {} }
+local sunParts: { { part: BasePart, rest: CFrame } } = {}
+-- Los que se llevó, mirando desde arriba. Uno más cada poco, a partir de las doce.
+type Watcher = { eyes: { BasePart }, star: { BasePart }, blink: number }
+local watchers: { Watcher } = {}
+local WATCHERS = 13
 local sunFace: { [string]: { BasePart } } = { disc = {}, ray = {}, lid = {}, eye = {}, pupil = {} }
 
 local function sheet(folder: Instance, name: string, azimuth: number, elevation: number, size: Vector3, near: number)
@@ -152,6 +185,25 @@ local function sheet(folder: Instance, name: string, azimuth: number, elevation:
 	part.CFrame = direction * CFrame.new(0, 0, -(RADIUS - near))
 	part.Parent = folder
 	return part
+end
+
+-- El sol del almanaque también es un reloj: de noche cruza el cielo, y al amanecer vuelve rodando a su sitio.
+function Ink.sunAt(age: number): CFrame
+	return CFrame.Angles(0, math.rad(200 + 140 * age), 0)
+		* CFrame.Angles(math.rad(27 + 15 * math.sin(age * math.pi) - 7 * age), 0, 0)
+		* CFrame.new(0, 0, -(RADIUS - 24))
+end
+local sunAge = 0
+local function rollSun(age: number, dt: number)
+	local goal = sunAge + math.clamp(age - sunAge, -dt * 0.12, dt * 0.12)
+	if math.abs(goal - sunAge) < 1e-4 then
+		return
+	end
+	sunAge = goal
+	local at = Ink.sunAt(goal)
+	for _, entry in sunParts do
+		entry.part.CFrame = at * entry.rest
+	end
 end
 
 local function buildDome()
@@ -176,21 +228,39 @@ local function buildDome()
 		local size = Vector3.new(dice:NextNumber(60, 210) * math.cos(e), 1.2 + 2.4 * elevation / 55, 2)
 		local stroke = sheet(folder, "Stroke", dice:NextNumber() * tau, e, size, 16)
 		stroke.Transparency = 1
-		table.insert(strokes, stroke)
+		table.insert(strokes[1 + (i * 7) % 4], stroke)
+	end
+	for i = 1, WATCHERS do
+		local azimuth = (i * 0.382 % 1) * tau
+		local elevation = math.rad(34 + (i * 0.618 % 1) * 24)
+		local entry: Watcher = { eyes = {}, star = {}, blink = dice:NextNumber(0, 9) }
+		local function dot(side: number, width: number, height: number): BasePart
+			local part: BasePart = sheet(folder, "Watcher", azimuth, elevation, Vector3.new(width, height, 2), 14)
+			part.CFrame *= CFrame.new(side, 0, 0) * CFrame.Angles(0, 0, math.rad(dice:NextNumber(-9, 9)))
+			part.Color = Ink.Paper
+			part.Transparency = 1
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = part
+			return part
+		end
+		local s = dice:NextNumber(0.8, 1.25)
+		entry.eyes = { dot(-4.6 * s, 6 * s, 8 * s), dot(4.6 * s, 6 * s, 8 * s) }
+		entry.star = { dot(0, 4 * s, 4 * s) }
+		table.insert(watchers, entry)
 	end
 	-- El sol del almanaque, con cara. De día duerme. De noche es negro. Cuando el Ojo se abre, él también.
-	local home = CFrame.Angles(0, math.rad(200), 0)
-		* CFrame.Angles(math.rad(27), 0, 0)
-		* CFrame.new(0, 0, -(RADIUS - 24))
 	local function mark(kind: string, x: number, y: number, z: number, size: Vector3, turn: number, round: boolean)
-		local part = sheet(folder, "Sun", 0, 0, size, 0)
+		local part: BasePart = sheet(folder, "Sun", 0, 0, size, 0)
 		if round then
 			local mesh = Instance.new("SpecialMesh")
 			mesh.MeshType = Enum.MeshType.Sphere
 			mesh.Parent = part
 		end
-		part.CFrame = home * CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(turn))
+		local rest = CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(turn))
+		part.CFrame = Ink.sunAt(0) * rest
 		table.insert(sunFace[kind], part)
+		table.insert(sunParts, { part = part, rest = rest })
 	end
 	for i = 1, 16 do
 		local a = i / 16 * tau
@@ -262,19 +332,49 @@ end
 
 ---------------------------------------------------------------- Cada fotograma
 local mixed: { Color3 } = {}
+local function bump(t: number, from: number, peak: number, to: number): number
+	if t <= from or t >= to then
+		return 0
+	end
+	local x = if t < peak then (t - from) / (peak - from) else (to - t) / (to - peak)
+	return x * x * (3 - 2 * x)
+end
+Ink.dusk = { -9, 3, 14 } -- segundos del ciclo: empieza, está en lo mejor, se acaba
+Ink.dawn = { Horror.NightEnd - 7, Horror.NightEnd + 9, Horror.NightEnd + 26 }
+
 -- dark: 0 día, 1 noche. red: 0 tranquilo, 1 el Ojo te mira.
 function Ink.step(dark: number, red: number, storm: string, paper: string, t: number, dt: number)
 	local night = if storm == "Normal" then PAPERS[paper] or NIGHTS.Normal else NIGHTS[storm] or NIGHTS.Normal
 	local function pick(a: Color3, b: Color3, c: Color3): Color3
 		return a:Lerp(b, dark):Lerp(c, red)
 	end
+	-- La noche envejece: el papel se va quemando de arriba abajo. A las cuatro solo queda claro el horizonte.
+	local age = Horror.nightProgress(t) * dark
+	local early = if t > Storms.CycleLength / 2 then t - Storms.CycleLength else t
+	local dusk = bump(early, Ink.dusk[1], Ink.dusk[2], Ink.dusk[3]) * (1 - red)
+	local dawn = bump(t, Ink.dawn[1], Ink.dawn[2], Ink.dawn[3]) * (1 - red)
 	for b = 1, #bands do
-		mixed[b] = pick(DAY.sky[b], night.sky[b], RED.sky[b])
+		local deeper = night.sky[math.min(#bands, b + 2)]
+		local old = night.sky[b]:Lerp(deeper, math.min(1, age * (0.4 + 0.14 * b))):Lerp(Ink.Black, age * age * 0.1 * b)
+		mixed[b] = pick(DAY.sky[b], old, RED.sky[b]):Lerp(DUSK.sky[b], dusk * 0.9):Lerp(DAWN.sky[b], dawn * 0.9)
 		tint(bands[b], mixed[b])
 	end
 	local line = pick(DAY.line, night.line, RED.line)
-	tint(strokes, line)
-	show(strokes, dark > 0.5)
+	Ink.line = line
+	for i, set in strokes do
+		tint(set, line)
+		show(set, dark > 0.5 and age > (i - 1) * 0.22)
+	end
+	burn(age)
+	rollSun(age, dt)
+	local clock = os.clock()
+	for i, one in watchers do
+		-- Al abrirse el Ojo, ellos lo cierran: ya saben lo que viene.
+		local up = dark > 0.9 and age > 0.33 + i / WATCHERS * 0.5
+		local open = up and not Ink.home and red < 0.3 and (clock + one.blink) % 6.5 > 0.16
+		show(one.eyes, open)
+		show(one.star, up and Ink.home)
+	end
 	for _, highlight in lines do
 		if highlight.OutlineColor ~= line then
 			highlight.OutlineColor = line
@@ -293,10 +393,12 @@ function Ink.step(dark: number, red: number, storm: string, paper: string, t: nu
 	show(sunFace.pupil, awake)
 
 	-- Luz: el sol baja y las sombras se alargan, pero nunca deja de verse.
-	Lighting.ClockTime = 13.4 + 3.3 * dark
-	Lighting.Brightness = 2.3 - dark * 0.5
+	Lighting.ClockTime = 13.4 + 3.3 * dark + 0.35 * age
+	Lighting.Brightness = 2.3 - dark * 0.5 - age * 0.45
 	Lighting.ColorShift_Top = Color3.new():Lerp(night.sun, dark * 0.16):Lerp(RED.sun, red * 0.4)
-	Lighting.OutdoorAmbient = pick(DAY.ambient, night.ambient, RED.ambient)
+	Lighting.OutdoorAmbient = pick(DAY.ambient, night.ambient:Lerp(Ink.Black, age * 0.24), RED.ambient)
+		:Lerp(DUSK.ambient, dusk * 0.6)
+		:Lerp(DAWN.ambient, dawn * 0.6)
 	Lighting.Ambient = pick(rgb("8C897C"), night.ambient:Lerp(Ink.Black, 0.35), rgb("6E2A25"))
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	if atmosphere then
@@ -309,7 +411,11 @@ function Ink.step(dark: number, red: number, storm: string, paper: string, t: nu
 	end
 	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	if grade then
-		grade.TintColor = Color3.new(1, 1, 1):Lerp(night.sun, dark * 0.35):Lerp(rgb("FFEDE6"), red)
+		grade.TintColor = Color3.new(1, 1, 1)
+			:Lerp(night.sun, dark * 0.35)
+			:Lerp(DUSK.sun, dusk * 0.45)
+			:Lerp(DAWN.sun, dawn * 0.45)
+			:Lerp(rgb("FFEDE6"), red)
 		grade.Saturation = 0
 		grade.Contrast = 0.05 + dark * 0.08
 	end
