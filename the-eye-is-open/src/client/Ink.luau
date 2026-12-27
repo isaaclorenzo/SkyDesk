@@ -119,7 +119,12 @@ local function gather(map: Instance)
 				far = (part.Position * Vector3.new(1, 0, 1)).Magnitude,
 			}
 			table.insert(stains, stain)
-			if part.Name == "Grass" or part.Name == "Hill" or part.Name:sub(1, 5) == "Field" then
+			if
+				part.Name == "Grass"
+				or part.Name == "Hill"
+				or part.Name == "Furrow"
+				or part.Name:sub(1, 5) == "Field"
+			then
 				table.insert(soil, stain)
 			end
 		end

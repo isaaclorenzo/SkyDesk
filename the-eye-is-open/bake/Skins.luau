@@ -105,6 +105,15 @@ local S = {
 	Page = { Paper = "FBF3DC E4D3AE" },
 	------------------------------------------------ La granja
 	Ground = { Grass = "6CC551 8FD16A", Earth = "D9BC74 CDAA60 BF9A53 B08B48" },
+	SwingSet = { Wood = "6B4A2E 4B3828" },
+	Swing = { Wood = "8A5733", Rope = "C2A878" },
+	Remains = {
+		Wood = "6B4A2E 4B3828 8A7C62 7D6B4C",
+		Rust = "8A4B24",
+		Shingles = "4A4650 57525E",
+		Rock = "8F8B7E 7D7A6E",
+		Burlap = "5A2E2A 3A3A5C",
+	},
 	Hills = { Grass = "58B24A 4BA244" },
 	Base = {
 		Gravel = "F0E2C0 E5CF9C",

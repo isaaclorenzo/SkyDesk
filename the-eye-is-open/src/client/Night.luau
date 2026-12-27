@@ -207,6 +207,49 @@ local function millwork()
 	end)
 end
 
+---------------------------------------------------------------- El columpio
+-- Uno está quieto. El otro lleva sesenta años con alguien encima. Cuando el Ojo se abre, también se para.
+local function swings()
+	local scenery = Workspace:WaitForChild("Map"):WaitForChild("Scenery")
+	scenery:WaitForChild("SwingSet", 30)
+	local parts: { BasePart }, rest: { CFrame }, frames: { CFrame } = {}, {}, {}
+	local axis: CFrame? = nil
+	for _, swing in scenery:GetChildren() do
+		local hub = swing.Name == "Swing" and swing:GetAttribute("Sways") and swing:FindFirstChild("Hub")
+		if hub then
+			axis = (hub :: BasePart).CFrame
+			for _, part in swing:GetChildren() do
+				if part:IsA("BasePart") then
+					table.insert(parts, part)
+					table.insert(rest, (axis :: CFrame):Inverse() * part.CFrame)
+				end
+			end
+		end
+	end
+	if not axis then
+		return
+	end
+	local home: CFrame = axis
+	local swung, high, clock = 0, 0, 0
+	RunService.Heartbeat:Connect(function(dt)
+		clock += dt
+		if clock < 0.05 or not State.storm then
+			return
+		end
+		if State.eye.state ~= "open" then
+			local goal = if World.phase().ef > 0 then 30 else 5
+			high += (goal - high) * math.min(1, clock * 0.4)
+			swung += clock * 1.9
+			local turned = home * CFrame.Angles(math.rad(math.sin(swung) * high), 0, 0)
+			for i, offset in rest do
+				frames[i] = turned * offset
+			end
+			Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+		clock = 0
+	end)
+end
+
 ---------------------------------------------------------------- Tus cosas se giran a mirar
 local turned: { [Model]: CFrame } = {}
 local function stare(on: boolean)
@@ -245,6 +288,7 @@ function Night.start()
 	task.spawn(findLamps)
 	task.spawn(drain)
 	task.spawn(millwork)
+	task.spawn(swings)
 
 	State.on("eye", function(state: string)
 		if state == "open" then

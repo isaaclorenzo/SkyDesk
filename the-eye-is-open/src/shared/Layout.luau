@@ -47,6 +47,9 @@ function Layout.between(index: number, radius: number): CFrame
 	return CFrame.lookAt(Vector3.new(math.sin(angle) * radius, 0, math.cos(angle) * radius), Vector3.zero)
 end
 
+-- El recreo: donde jugaban los ocho. En el borde del campo, entre las parcelas 4 y 5.
+Layout.Playground = Layout.between(5, 160)
+
 -- Dónde hay que ponerse para los encargos de medianoche. Las tumbas tienen tres sitios.
 Layout.Places = {
 	Barn = { Layout.between(2, 206).Position },

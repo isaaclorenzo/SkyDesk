@@ -767,6 +767,7 @@ for patch = 1, 8 do
 		for crow = 1, 3 do
 			post = post or (Vector3.new(x, 0, z) - Layout.crowPost(crow).Position).Magnitude < 7
 		end
+		post = post or (Vector3.new(x, 0, z) - Layout.Playground.Position).Magnitude < 21
 		if not post then
 			local k = Kit.new("Corn")
 			for stalk = 0, 2 do
@@ -865,6 +866,9 @@ for i, info in { { "BoardIncome", "TOP EARNERS", 0.5, "purple" }, { "BoardStreak
 		label.TextXAlignment = Enum.TextXAlignment.Left
 	end
 end
+
+-- Lo que hay por el campo
+print("campo: " .. require("./field")(Kit, Layout, map, fields, scenery, place, surface, textLabel) .. " piezas")
 
 -- El desván, bajo tierra
 print("desván: " .. require("./house")(Kit, Layout, map, solid, surface, textLabel) .. " piezas")
