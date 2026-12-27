@@ -232,14 +232,14 @@ Todos los números del terror están juntos en `src/shared/Horror.luau` (en Stud
 
 **Cada noche que sobrevives es más difícil que la anterior.** Todo sale de un número, el peligro, y de `Horror.heat`, que lo convierte en algo entre 0 y 1. Si lo quieres más suave, sube el 9 de esa fórmula; si lo quieres más duro, bájalo. En grupo, lo que comparten todos (tornado, Ojo, criaturas) usa la media de los presentes; la cuota y la paga son de cada uno.
 
-Cuántos robots prudentes llegan al amanecer, con las doce noches y cuatro jugadores por partida:
+Cuántos robots prudentes llegan al amanecer, con las trece noches y cuatro jugadores por partida:
 
 | Peligro | Llegan |
 |---|---|
-| 1 | 42 de 48 |
-| 5 | 32 de 48 |
-| 10 | 27 de 48 |
-| 20 | 19 de 48 |
+| 1 | 49 de 52 |
+| 5 | 36 de 52 |
+| 10 | 22 de 52 |
+| 20 | 21 de 52 |
 
 Los robots juegan siempre con el equipo del primer día, así que en los peligros altos una persona con mejores cuerdas debería irles por delante. Con gente de verdad puede cambiar: míralo en tus primeras partidas.
 
