@@ -187,7 +187,18 @@ Que se haga viral no lo puede garantizar nadie. Lo que sí tiene es una regla qu
 
 Todos los números del terror están juntos en `src/shared/Horror.luau` (en Studio, `ReplicatedStorage > Shared > Horror`): cuánto ruido hace un tirón, cuánto dura el Ojo abierto, lo rápido que van los espantapájaros, cuántos impostores salen. Los de las criaturas nuevas, los encargos y las noches están en `src/shared/Almanac.luau`.
 
-En las pruebas con robots se jugó una noche de cada tipo: llegaron al amanecer 44 de 48 jugadores prudentes, de los que leen la regla y la cumplen (con algún fallo). Con cada una de las ocho sorpresas de la una, 29 de 32. Las noches más duras fueron la de Miss Noon, la del farol y la de los tres espantapájaros. Con personas de verdad puede cambiar: míralo en tus primeras partidas.
+**Cada noche que sobrevives es más difícil que la anterior.** Todo sale de un número, el peligro, y de `Horror.heat`, que lo convierte en algo entre 0 y 1. Si lo quieres más suave, sube el 9 de esa fórmula; si lo quieres más duro, bájalo. En grupo, lo que comparten todos (tornado, Ojo, criaturas) usa la media de los presentes; la cuota y la paga son de cada uno.
+
+Cuántos robots prudentes llegan al amanecer, con las doce noches y cuatro jugadores por partida:
+
+| Peligro | Llegan |
+|---|---|
+| 1 | 42 de 48 |
+| 5 | 32 de 48 |
+| 10 | 27 de 48 |
+| 20 | 19 de 48 |
+
+Los robots juegan siempre con el equipo del primer día, así que en los peligros altos una persona con mejores cuerdas debería irles por delante. Con gente de verdad puede cambiar: míralo en tus primeras partidas.
 
 ## 7. Para programadores
 
@@ -203,6 +214,7 @@ lune run tests/survive 4 1 Supper      # ¿se puede ganar esa noche? 4 jugadores
 lune run tests/survive 4 1 Plain Toys  # la noche normal con una sorpresa concreta a la una
 lune run tests/survive 4 1 Plain - 8   # la noche normal con peligro 8
 lune run tests/noches 800              # cuántas noches pasan hasta que se repite una mezcla
+lune run tests/peligro_shots carpeta 15  # el tornado y el amanecer con peligro 15
 lune run tests/almanac_shots carpeta mundo   # capturas de las criaturas (o "libro": la interfaz; "papeles": los colores y temas)
 lune run tests/scenarios               # situaciones límite (guardado, compras, tramposos…)
 lune run tests/play 7                  # partida de 7 minutos con jugadores robot
