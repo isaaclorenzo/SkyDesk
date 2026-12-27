@@ -97,7 +97,7 @@ local function pick(point: Vector2, maxPixels: number, onlyReachable: boolean): 
 end
 
 function Hook.updateTarget()
-	if State.tug or State.flying then
+	if State.tug or State.flying or State.indoors then
 		State.target = nil
 	else
 		local camera = Workspace.CurrentCamera

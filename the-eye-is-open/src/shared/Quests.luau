@@ -18,6 +18,7 @@ Quests.Pool = {
 	{ id = "rain", text = "Pick up 3 things at dawn", goal = 3, minutes = 4 },
 	{ id = "chore", text = "Finish 2 night chores", goal = 2, minutes = 6 },
 	{ id = "page", text = "Find an almanac page", goal = 1, minutes = 5 },
+	{ id = "drawer", text = "Search 6 drawers in the old house", goal = 6, minutes = 5 },
 	{ id = "giant", text = "Catch something Giant", goal = 1, minutes = 6 },
 } :: { Quest }
 

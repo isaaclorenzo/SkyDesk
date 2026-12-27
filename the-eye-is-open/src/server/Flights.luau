@@ -16,6 +16,8 @@ local GRAB_COOLDOWN = 45
 Flights.onBegin = function(_session: Sessions.Session) end
 -- Lo rellena el arranque: gastar una vela.
 Flights.onTaken = function(_session: Sessions.Session, _reason: string) end
+-- Lo rellena House: sacarlo de la casa antes de que el viento se lo lleve.
+Flights.fromHouse = function(_session: Sessions.Session) end
 -- Algo cogido al vuelo también cuenta para la noche.
 Flights.onGrab = function(_session: Sessions.Session) end
 
@@ -24,6 +26,9 @@ function Flights.begin(session: Sessions.Session, reason: string)
 	local character = session.player.Character
 	if session.flight or not root or not character then
 		return
+	end
+	if session.indoors then
+		Flights.fromHouse(session)
 	end
 	Flights.onBegin(session)
 	local now = Storm.now()
@@ -65,7 +70,7 @@ function Flights.step(calm: boolean)
 			if now - flight.t0 > StormMath.FlightSpin + LANDING then
 				Flights.finish(session)
 			end
-		elseif Storm.ef > 0 and not calm and now > session.flightImmune then
+		elseif Storm.ef > 0 and not calm and now > session.flightImmune and not session.indoors then
 			local root = Sessions.root(session)
 			if root then
 				local d = root.Position - center

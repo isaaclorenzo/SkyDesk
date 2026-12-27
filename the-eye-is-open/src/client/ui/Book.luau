@@ -53,10 +53,11 @@ local showing: Frame? = nil
 local closeAt = 0
 
 local function busy(): boolean
-	if State.eye.state ~= "asleep" or State.flying then
+	if State.flying or Book.asking or Book.full then
 		return true
 	end
-	return Book.asking or Book.full
+	-- En la casa el peligro es otro.
+	return if State.indoors then State.mother ~= "gone" else State.eye.state ~= "asleep"
 end
 
 local function closeCard()
@@ -173,6 +174,54 @@ local function read(edition: number, page: number, cash: number)
 			if page == Almanac.PageCount then
 				State.fire("hint", "📕 The last page is ready. Open the ALMANAC to finish it")
 			end
+		end,
+	})
+end
+
+-- Un dibujo encontrado en la casa: qué era y lo que Ada escribió detrás.
+local function sheet(child: string, found: number)
+	local info: Almanac.Sheet? = nil
+	for _, other in Almanac.Sheets do
+		if other.child == child then
+			info = other
+		end
+	end
+	if not info then
+		return
+	end
+	local it = info :: Almanac.Sheet
+	table.insert(queue, {
+		life = 9,
+		width = 620,
+		height = 200,
+		build = function(frame)
+			Fx.play("Page")
+			Theme.creature(it.creature, {
+				Position = UDim2.fromOffset(16, 16),
+				Size = UDim2.fromOffset(142, 164),
+				Parent = frame,
+			})
+			line(
+				string.upper(child) .. "'S DRAWING   •   " .. found .. " of " .. #Almanac.Sheets,
+				16,
+				176,
+				14,
+				20,
+				frame,
+				FADED
+			)
+			line('"' .. it.title .. '"', 28, 176, 34, 34, frame)
+			line("On the back, in Ada's handwriting:", 15, 176, 70, 20, frame, FADED)
+			typewrite(line("", 20, 176, 91, 74, frame), it.note, 44)
+			line(
+				string.format("+%d%% cash, forever", math.floor(Almanac.SheetBonus * 100 + 0.5)),
+				17,
+				176,
+				168,
+				22,
+				frame,
+				Color3.fromHex("5E7F42")
+			)
 		end,
 	})
 end
@@ -359,7 +408,7 @@ local shoutUntil, shout, shoutSub, shoutRed = 0, "", "", true
 
 -- Qué hay que hacer AHORA MISMO con las criaturas. Una sola cosa cada vez.
 local function warning(): (string?, string?, boolean)
-	if State.flying or State.eye.state ~= "asleep" or Book.full then
+	if State.flying or State.indoors or State.eye.state ~= "asleep" or Book.full then
 		return nil, nil, false
 	end
 	if os.clock() < shoutUntil then
@@ -677,6 +726,7 @@ function Book.start()
 
 	Net.on("meet", meet)
 	Net.on("read", read)
+	State.on("sheet", sheet)
 	Net.on("question", question)
 	Net.on("ending", ending)
 	Net.on("omen", function(id: string, haul: string, paper: string)

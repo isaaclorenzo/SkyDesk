@@ -4,7 +4,8 @@
 -- LA HISTORIA. Lo que se escribe en el almanaque, ocurre. Hace sesenta años, los ocho niños de las ocho parcelas
 -- dibujaron un ojo para que alguien los cuidara de noche, y debajo escribieron: «Si algo se mueve de noche,
 -- ponlo a salvo». El Ojo no caza: obedece. Todas las criaturas son dibujos de aquellos niños, y la regla
--- de cada una sale de la frase, mal escrita, que le pusieron debajo.
+-- de cada una sale de la frase, mal escrita, que le pusieron debajo. Todas menos una: a Ella no la dibujó nadie.
+-- Volvió de la cosecha, encontró las camas vacías, y desde entonces cuenta.
 local Almanac = {}
 
 ---------------------------------------------------------------- Criaturas
@@ -126,6 +127,18 @@ Almanac.Creatures = {
 		taken = "THE HOLLOW TOOK YOU",
 		tip = "Get everyone on a rope at the same time",
 	},
+	{
+		id = "Mother",
+		name = "Mother",
+		icon = "🕯️",
+		model = "Mother",
+		by = "Nobody drew her",
+		wrote = "Seven. Seven. Seven.",
+		rule = "STEPS ON THE STAIRS? GET IN A BED",
+		how = "She lives in the old house and counts the beds all night. Anyone out of bed is not one of hers.",
+		taken = "SHE PUT YOU OUT",
+		tip = "In the old house, when you hear steps, get in a bed and stay there",
+	},
 } :: { Creature }
 
 Almanac.ById = {} :: { [string]: Creature }
@@ -142,6 +155,7 @@ Almanac.Alias = {
 	doll = "Doll",
 	noon = "Noon",
 	hollow = "Hollow",
+	mother = "Mother",
 } :: { [string]: string }
 
 ---------------------------------------------------------------- Noches
@@ -327,6 +341,86 @@ Almanac.Margins = {
 } :: { string }
 Almanac.PageCount = 12
 
+---------------------------------------------------------------- La casa abandonada
+-- Los ocho dibujos originales, uno por cama y en el orden de las camas. Los pinta cada jugador en su pared.
+-- creature: lo que salió de ese papel. note: lo que Ada escribió detrás.
+export type Sheet = { child: string, creature: string, title: string, note: string }
+Almanac.Sheets = {
+	{
+		child = "Tom",
+		creature = "Scarecrow",
+		title = "A man made of straw",
+		note = "Tom walks in his sleep. He wanted somebody else to do the walking for a while.",
+	},
+	{
+		child = "June",
+		creature = "Goat",
+		title = "Biscuit",
+		note = "Biscuit was our real goat. She had four legs. June got tired.",
+	},
+	{
+		child = "Pearl",
+		creature = "Dog",
+		title = "Good boy",
+		note = "Pearl drew him the night after Rose went, so he could go and find her. He did find her.",
+	},
+	{
+		child = "Sam",
+		creature = "Doll",
+		title = "Don't let go",
+		note = "Sam is four. He thinks if you hold somebody hard enough they have to stay.",
+	},
+	{
+		child = "Walt",
+		creature = "Mimic",
+		title = "Moor toys",
+		note = "There were eight of us and three toys. Walt was only trying to be fair.",
+	},
+	{
+		child = "Etta",
+		creature = "Lantern",
+		title = "A light for everybody",
+		note = "Etta was scared of the dark. Now there is a light in it, and we are scared of the light.",
+	},
+	{
+		child = "Ada",
+		creature = "Hollow",
+		title = "Somewhere big enough",
+		note = "I drew a place with room for all of us. I forgot to draw a door.",
+	},
+	{
+		child = "Rose",
+		creature = "Noon",
+		title = "School",
+		note = "This one wasn't here yesterday. The paper is still wet. It smells like rain.",
+	},
+} :: { Sheet }
+Almanac.SheetBonus = 0.02 -- +2% de dinero para siempre por cada dibujo
+
+-- Ella. Away: lo que tarda en volver a subir. Steps: el aviso. Hurry: cada cajón que abres, sube antes.
+Almanac.Mother = {
+	First = 24,
+	Away = 19,
+	Least = 9,
+	Sooner = 1.5, -- cada visita de la noche tarda un poco menos que la anterior
+	Hurry = 1.4,
+	Steps = 5.5,
+	Walk = 15,
+	Rush = 27, -- más que tú: cuando te ha visto, ya no hay carrera
+	Reach = 6,
+	Longest = 26,
+}
+Almanac.Counting = { "One.", "Two.", "Three.", "Four.", "Five.", "Six.", "Seven.", "Eight." }
+-- Lo que dice al llegar a la ventana, según cuántos haya contado.
+function Almanac.verdict(count: number): string
+	if count >= 8 then
+		return "Eight. All eight. Goodnight, my loves."
+	elseif count == 7 then
+		return "Seven. There should be one more."
+	end
+	return "That isn't everyone."
+end
+
 ---------------------------------------------------------------- Finales
 export type Ending = { id: string, button: string, title: string, lines: { string } }
 Almanac.Endings = {
@@ -509,6 +603,7 @@ Almanac.Lessons = {
 	{ "What color was the crayon?", "Red", "Blue", "I don't remember", 4 },
 	{ "How do you treat a shy dog?", "I don't stare", "I stare", "I run at it", "Dog" },
 	{ "It is dark in your yard. Is it safe?", "No", "Yes", "Only on Sundays" },
+	{ "Who did nobody draw?", "Mother", "The dog", "The doll", "Mother" },
 } :: { { any } }
 
 ---------------------------------------------------------------- Números de las criaturas

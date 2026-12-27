@@ -62,6 +62,34 @@ Layout.Places = {
 Layout.PlaceReach = 10
 Layout.Well = Layout.between(6, 190).Position
 
+-- La casa abandonada por dentro. El desván no cabría en la casa que se ve desde fuera: está debajo de ella, bajo tierra,
+-- y se entra y se sale por la puerta. Eje -Z: la ventana redonda. Eje +Z: la escalera, por donde sube Ella.
+local HOUSE = Layout.between(7, 236)
+Layout.House = {
+	Door = (HOUSE * CFrame.new(0, 5, -12)).Position,
+	Porch = HOUSE * CFrame.new(0, 3.4, -25),
+	Inside = HOUSE.Rotation + HOUSE.Position * Vector3.new(1, 0, 1) + Vector3.new(0, -90, 0),
+	Width = 46,
+	Height = 24,
+	Length = 98,
+	Stairs = Vector3.new(0, 0, 43), -- por donde entráis vosotros y por donde sube Ella
+	Window = -37, -- hasta dónde llega contando
+}
+-- Ocho camas, dos filas de cuatro. La última pareja, junto a la ventana, es la de las dos hermanas.
+function Layout.bed(index: number): Vector3
+	local row, side = (index - 1) // 2, (index - 1) % 2 * 2 - 1
+	return Vector3.new(side * 15.5, 0, 30 - row * 20)
+end
+-- Ocho muebles: seis entre cama y cama, y dos en las esquinas de la ventana.
+function Layout.drawer(index: number): Vector3
+	local row, side = (index - 1) // 2, (index - 1) % 2 * 2 - 1
+	return if row < 3 then Vector3.new(side * 19.4, 0, 20 - row * 20) else Vector3.new(side * 12.5, 0, -45)
+end
+function Layout.indoors(position: Vector3): boolean
+	local p = Layout.House.Inside:PointToObjectSpace(position)
+	return math.abs(p.X) < 27 and math.abs(p.Z) < 54 and p.Y > -8 and p.Y < 30
+end
+
 -- Los jugadores nuevos aparecen ya en el campo, frente al tornado.
 function Layout.firstSpawn(index: number): CFrame
 	local yard = Layout.yardCFrame(index)

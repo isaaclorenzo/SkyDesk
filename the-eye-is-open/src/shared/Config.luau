@@ -215,6 +215,10 @@ Config.Sounds = {
 	Tick = 0,
 	Lullaby = 0,
 	Buzz = 0,
+	-- La casa
+	Creak = 0,
+	Stair = 0,
+	Tally = 0,
 }
 
 -- Mundo (studs)

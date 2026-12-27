@@ -40,7 +40,14 @@ export type Session = {
 	danger: number, -- lo difícil que es esta noche para él
 	nightKnown: number, -- último ciclo apuntado en su cuaderno de noches
 	pageTonight: boolean, -- ya ha recogido la página de esta noche
+	-- La casa
+	indoors: boolean,
+	movedAt: number, -- cuándo se le llevó de un sitio a otro: su cliente tarda un momento en enterarse
+	bed: number?,
+	house: House,
 }
+-- Lo que le espera en los cajones esta noche, y los que ya ha abierto.
+export type House = { opened: { [number]: boolean }, sheet: number, candle: number, visited: boolean }
 
 local Sessions = {}
 local all: { [Player]: Session } = {}
@@ -78,6 +85,10 @@ function Sessions.create(player: Player, data: Data.Profile, yard: number): Sess
 		danger = data.stats.danger,
 		nightKnown = -1,
 		pageTonight = false,
+		indoors = false,
+		movedAt = 0,
+		bed = nil,
+		house = { opened = {}, sheet = 1, candle = 2, visited = false },
 	}
 	all[player] = session
 	return session
@@ -105,6 +116,14 @@ function Sessions.endings(data: Data.Profile): number
 	return math.clamp(data.story.edition - 1, 0, 2)
 end
 
+function Sessions.sheets(data: Data.Profile): number
+	local n = 0
+	for _ in data.sheets do
+		n += 1
+	end
+	return n
+end
+
 -- ¿Lleva puesto ese recuerdo?
 function Sessions.carries(session: Session, id: string): boolean
 	return session.data.story.keepsake == id
@@ -120,6 +139,7 @@ function Sessions.mult(session: Session): number
 		streak = session.data.streak,
 		endings = Sessions.endings(session.data),
 		crayon = Sessions.carries(session, "Crayon"),
+		sheets = Sessions.sheets(session.data),
 	})
 end
 
@@ -234,6 +254,10 @@ function Sessions.push(session: Session)
 	for uid in session.lifted do
 		table.insert(lifted, uid)
 	end
+	local opened = {}
+	for i in session.house.opened do
+		table.insert(opened, i)
+	end
 	Net.to(session.player, "profile", {
 		cash = d.cash,
 		jar = d.jar,
@@ -267,6 +291,9 @@ function Sessions.push(session: Session)
 		story = d.story,
 		met = d.met,
 		pageTonight = session.pageTonight,
+		sheets = d.sheets,
+		opened = opened,
+		visited = session.house.visited,
 		intro = d.flags.intro == true,
 	})
 	-- Datos que ve todo el mundo.

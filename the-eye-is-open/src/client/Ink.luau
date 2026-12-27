@@ -14,6 +14,7 @@ Ink.Black = rgb("17120F")
 Ink.Paper = rgb("F2E6C9")
 Ink.Red = rgb("E5322D")
 Ink.Butter = rgb("F2B632")
+Ink.indoors = false -- lo pone Attic: dentro de la casa no entra ni el sol ni la bruma
 Ink.fog = 0 -- 0..1, lo pone Vibe en las noches de niebla
 
 -- Las cuatro tintas de la noche, de la más oscura al papel.
@@ -89,7 +90,11 @@ local REACH, SPREAD = 460, 5 -- studs y segundos
 local SKIP = { Lamp = true, Eye = true, Pupil = true, Glint = true, Spawn = true }
 
 local function gather(map: Instance)
+	local inside = map:FindFirstChild("Inside") -- el desván se viste solo (Attic)
 	for _, part in map:GetDescendants() do
+		if inside and part:IsDescendantOf(inside) then
+			continue
+		end
 		if part:IsA("BasePart") and part.Transparency < 1 and not SKIP[part.Name] and part.Name:sub(1, 3) ~= "Pad" then
 			local night = Ink.tone(part.Color)
 			if part.Material == Enum.Material.Neon then
@@ -307,6 +312,17 @@ function Ink.step(dark: number, red: number, storm: string, paper: string, t: nu
 		grade.TintColor = Color3.new(1, 1, 1):Lerp(night.sun, dark * 0.35):Lerp(rgb("FFEDE6"), red)
 		grade.Saturation = 0
 		grade.Contrast = 0.05 + dark * 0.08
+	end
+	if Ink.indoors then
+		Lighting.Brightness = 0
+		Lighting.Ambient, Lighting.OutdoorAmbient = rgb("5E5344"), rgb("5E5344")
+		if atmosphere then
+			atmosphere.Density = 0
+		end
+		if grade then
+			grade.TintColor = rgb("FFF1DC")
+			grade.Contrast = 0.14
+		end
 	end
 	spread(dark > 0.12, dt)
 end

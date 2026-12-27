@@ -282,6 +282,87 @@ return function(Kit, finish)
 		finish(k, 12.4, 4.6)
 	end
 
+	---------------------------------------------------------------- ELLA: no es un dibujo. Es la única que está bien proporcionada, y es peor
+	do
+		local k = Kit.new("Mother")
+		local dress, fold, apron, skin, shawl = "3E3A40", "2E2A30", "E4D9C2", "D8CBB0", "6E655C"
+		-- Falda larga hasta el suelo, un poco echada hacia delante
+		for i = 0, 6 do
+			k.ball({ 4.4 - i * 0.42, 3.2, 3.9 - i * 0.36 }, { 0, 1.3 + i * 0.98, 0.25 - i * 0.05 }, i % 2 == 0 and dress or fold)
+		end
+		for i = 0, 11 do
+			local a = i / 12 * 6.28
+			k.plank({ cos(a) * 0.9, 7, sin(a) * 0.8 }, { cos(a) * 2.3, 0.15 + (i % 3) * 0.2, 0.2 + sin(a) * 2.05 }, 0.42, 0.24, i % 2 == 0 and fold or "4A4650", { d = i % 4 == 1 })
+		end
+		-- Delantal, con el bolsillo lleno de botones que no son suyos
+		k.plank({ 0, 7.4, -0.98 }, { 0, 1.1, -2.2 }, 0.16, 2.3, apron)
+		k.box({ 1.3, 1, 0.2 }, { 0.3, 4.2, -1.72 }, "CDBC94", { rot = { 10, 0, 0 } })
+		for i = 0, 2 do
+			k.ball(0.26, { -0.05 + i * 0.32, 4.8, -1.72 + (i % 2) * 0.05 }, i == 1 and "yellow" or "82B8C6")
+		end
+		k.cyl(2.05, 0.35, { 0, 7.3, 0 }, apron)
+		k.plank({ 0.4, 7.2, 1 }, { 1.2, 3.8, 1.9 }, 0.12, 0.5, apron)
+		k.plank({ -0.4, 7.2, 1 }, { -1, 4.4, 1.9 }, 0.12, 0.5, apron)
+		-- Talle y toquilla de lana
+		k.limb({ { 0, 7.2, 0 }, { 0, 9.2, -0.1 }, { 0, 10.6, -0.7 } }, 1.7, 2, dress)
+		k.ball({ 4.3, 2.2, 2.6 }, { 0, 10.4, -0.5 }, shawl)
+		for i = 0, 8 do
+			local a = (i / 8 - 0.5) * 4.6
+			k.horn({ sin(a) * 1.9, 10, -0.5 - cos(a) * 1.05 }, { sin(a) * 2.1, 8.3 + (i % 2) * 0.3, -0.5 - cos(a) * 1.35 }, 0.5, 0.14, i % 2 == 0 and shawl or "7D6C54", { n = 3 })
+		end
+		for s = -1, 1, 2 do
+			k.joint(s > 0 and "ArmR" or "ArmL", { s * 1.9, 10.4, -0.6 }, function()
+				local elbow = { s * 2.7, 7.7, -0.3 }
+				local wrist = s > 0 and { 2.3, 8.1, -3.1 } or { -2.2, 6.6, -2.7 }
+				k.ball({ 1.5, 1.7, 1.5 }, { s * 1.95, 10.1, -0.6 }, dress)
+				k.limb({ { s * 1.95, 10.1, -0.6 }, elbow, wrist }, 1, 0.75, dress)
+				k.ball({ 0.9, 0.7, 0.9 }, wrist, apron)
+				if s > 0 then
+					-- La palmatoria: con esa luz os ve las caras
+					k.ball({ 0.8, 0.7, 1 }, { 2.3, 8.1, -3.6 }, skin)
+					k.cyl(1.7, 0.2, { 2.3, 8.5, -3.8 }, "C79A3C")
+					k.cyl(0.6, 1.5, { 2.3, 9.3, -3.8 }, "F2E6C9")
+					k.horn({ 2.3, 10, -3.8 }, { 2.36, 11, -3.8 }, 0.55, 0.12, "FFC46B", { n = 3, name = "Lamp" })
+				else
+					-- La mano de contar: dedos larguísimos, el índice por delante
+					k.ball({ 0.9, 0.7, 1 }, { -2.2, 6.5, -3.1 }, skin)
+					for i = 0, 3 do
+						local long = ({ 3, 1.9, 1.7, 1.4 })[i + 1]
+						local x = -1.9 - i * 0.24
+						k.horn({ x, 6.5, -3.4 }, { x - 0.05 * i, 6.5 - (i == 0 and -0.1 or 0.9 + i * 0.1), -3.4 - long * (i == 0 and 1 or 0.55) }, 0.3, 0.1, skin, { n = 5, bend = { 0, 0.25, 0 } })
+					end
+					k.horn({ -1.8, 6.4, -3 }, { -1.3, 6, -3.8 }, 0.3, 0.12, skin, { n = 3 })
+				end
+			end)
+		end
+		k.joint("Head", { 0, 11, -1 }, function()
+			k.limb({ { 0, 10.8, -0.8 }, { 0, 12, -1.5 } }, 0.85, 0.75, skin)
+			k.at({ 0, 12.9, -1.9 }, { 14, 0, 9 }, function()
+				k.ball({ 2, 2.6, 2.1 }, { 0, 0, 0 }, skin)
+				k.ball({ 1.5, 1.2, 1.2 }, { 0, -0.9, -0.3 }, skin)
+				-- Sesenta años sin dormir
+				k.pair("ball", { 0.74, 0.8, 0.4 }, { 0.46, 0.12, -0.84 }, "8C7D68")
+				k.pair("ball", { 0.44, 0.5, 0.3 }, { 0.46, 0.14, -0.98 }, "FFF4DA", { name = "Eye" })
+				k.pair("ball", { 0.12, 0.14, 0.1 }, { 0.44, 0.1, -1.13 }, HOLE)
+				k.pair("ball", { 0.8, 0.3, 0.34 }, { 0.46, 0.42, -0.94 }, skin, { rot = { 0, 0, -14 } })
+				k.horn({ 0, 0.1, -1 }, { 0, -0.35, -1.3 }, 0.3, 0.36, skin, { n = 3 })
+				-- La boca, a medio decir un número
+				k.ball({ 0.5, 0.66, 0.3 }, { 0, -0.95, -0.82 }, HOLE)
+				k.plank({ 0.42, -0.5, -0.92 }, { 0.62, -1.1, -0.66 }, 0.06, 0.06, "8C7D68", D)
+				k.plank({ -0.42, -0.5, -0.92 }, { -0.62, -1.1, -0.66 }, 0.06, 0.06, "8C7D68", D)
+				-- Pelo recogido, con mechones sueltos
+				k.ball({ 2.4, 2.2, 2.1 }, { 0, 0.6, 0.45 }, "A79F8E")
+				k.ball({ 2.1, 0.8, 1.1 }, { 0, 1.15, -0.4 }, "B5AD9C")
+				k.ball({ 1.5, 1.4, 1.4 }, { 0, 1.5, 1 }, "A79F8E")
+				k.rod({ -1, 1.9, 1.1 }, { 1.1, 1.3, 1.2 }, 0.12, "C79A3C")
+				for s = -1, 1, 2 do
+					k.horn({ s * 0.95, 0.9, -0.3 }, { s * 1.15, -1.5 - s * 0.3, -0.5 }, 0.34, 0.08, "A79F8E", { n = 5, bend = { s * 0.3, 0, 0 } })
+				end
+			end)
+		end)
+		finish(k, 12.9, 4.4)
+	end
+
 	---------------------------------------------------------------- ROSE: papel blanco y una cera roja
 	do
 		local k = Kit.new("Rose")

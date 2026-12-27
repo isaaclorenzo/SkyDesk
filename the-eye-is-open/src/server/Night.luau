@@ -31,8 +31,12 @@ function Night.lightsOut(index: number, seconds: number)
 	mark(index, true)
 end
 
--- Dentro de cualquier parcela con luz no te pasa nada.
+-- Dentro de cualquier parcela con luz no te pasa nada. A la casa abandonada tampoco llega nada de fuera:
+-- allí manda otra regla (House).
 function Night.safe(position: Vector3): boolean
+	if Layout.indoors(position) then
+		return true
+	end
 	for index = 1, Config.MaxPlayers do
 		if not darkUntil[index] and Layout.inYard(index, position) then
 			return true

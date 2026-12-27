@@ -105,6 +105,16 @@ local function drawPage(at: Vector3?)
 		* CFrame.Angles(0, t * 0.8, 0)
 end
 
+-- ¿Le queda algún dibujo por encontrar en la casa?
+local function missing(p: any): boolean
+	for _, sheet in Almanac.Sheets do
+		if not p.sheets[sheet.child] then
+			return true
+		end
+	end
+	return false
+end
+
 function Tasks.start()
 	local canvas = Theme.canvas("Tasks", 1)
 	local strip = new("Frame", {
@@ -185,7 +195,7 @@ function Tasks.start()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		used = 0
 		strip.Visible = false
-		if p and root and State.storm then
+		if p and root and State.storm and not State.indoors then
 			local phase = World.phase()
 			local now = World.now()
 			local chore = State.chore
@@ -241,6 +251,19 @@ function Tasks.start()
 							else string.format("You have %d of %d", p.story.pages, Almanac.PageCount)
 						say("page", "📜", "FIND TONIGHT'S PAGE", lead, "", nil)
 					end
+				elseif not strip.Visible and not p.visited and p.stats.seen >= 1 and not State.tug then
+					-- Ya no queda nada que buscar en el campo: la casa está abierta.
+					show("🏚️", Layout.House.Door, root, 0)
+					say(
+						"house",
+						"🏚️",
+						"THE OLD HOUSE IS OPEN",
+						if missing(p)
+							then "There's a drawing of theirs in one of the drawers"
+							else "She's still counting. Go and see",
+						"",
+						nil
+					)
 				end
 			end
 			if State.bigOne or State.reading then

@@ -207,8 +207,13 @@ end
 
 ---------------------------------------------------------------- Almanaque
 local chapter = "Tonight"
-local CHAPTERS =
-	{ { "Tonight", "TONIGHT" }, { "Drawings", "DRAWINGS" }, { "Pages", "PAGES" }, { "Keepsakes", "KEEPSAKES" } }
+local CHAPTERS = {
+	{ "Tonight", "TONIGHT" },
+	{ "Drawings", "DRAWINGS" },
+	{ "House", "HOUSE" },
+	{ "Pages", "PAGES" },
+	{ "Keepsakes", "KEEPSAKES" },
+}
 
 local function words(
 	message: string,
@@ -322,6 +327,7 @@ function chapters.Tonight(p)
 			{ "🎣", "PULL YOUR SHARE", "Hiding doesn't count. The number you need is at the top of your screen." },
 			{ "☠️", "IT GETS WORSE", "Every night you survive makes the next one harder, and pay better." },
 			{ "📜", "FIND THE PAGE", "One falls every night. Twelve of them tell you why all this happens." },
+			{ "🏚️", "THE OLD HOUSE", "It opens after dark. Search the drawers. If you hear steps, get in a bed." },
 		}
 	do
 		local frame = card(4 + i, 62)
@@ -332,7 +338,7 @@ function chapters.Tonight(p)
 end
 
 function chapters.Drawings(p)
-	heading(2, "Eight children drew them. Each one does exactly what they wrote.")
+	heading(2, "Eight children drew them. Each one does exactly what they wrote. All but one.")
 	for i, creature in Almanac.Creatures do
 		local known = p.met[creature.id] == true
 		local frame = card(2 + i, 150)
@@ -349,6 +355,70 @@ function chapters.Drawings(p)
 		else
 			words("You haven't met this one yet. You will.", 17, 140, 42, 16, 40, frame, FADED)
 		end
+	end
+end
+
+function chapters.House(p)
+	local found = 0
+	for _ in p.sheets do
+		found += 1
+	end
+	heading(
+		2,
+		string.format(
+			"The old house opens after dark. Drawings found: %d of %d   (+%d%% cash)",
+			found,
+			#Almanac.Sheets,
+			math.floor(found * Almanac.SheetBonus * 100 + 0.5)
+		)
+	)
+	for i, row in
+		{
+			{ "🗄️", "SEARCH", "Cash, a candle, and one of the children's drawings every night. Drawers creak." },
+			{
+				"🛏️",
+				"STEPS? GET IN A BED",
+				"She counts the beds. Anyone who isn't in one gets put out into the storm.",
+			},
+			{
+				"🕯️",
+				"SHE NEVER GETS TO EIGHT",
+				"Carry things in and put them to bed. Seven will do. The last one has to be one of you.",
+			},
+		}
+	do
+		local frame = card(2 + i, 62)
+		text(row[1], 32, { Size = UDim2.fromOffset(66, 62), Parent = frame }, 0)
+		words(row[2], 20, 70, 7, 16, 24, frame)
+		words(row[3], 16, 70, 32, 16, 24, frame, FADED)
+	end
+	for i, sheet in Almanac.Sheets do
+		local known = p.sheets[sheet.child] == true
+		local frame = card(10 + i, 96)
+		Theme.creature(sheet.creature, {
+			Position = UDim2.fromOffset(8, 6),
+			Size = UDim2.fromOffset(84, 84),
+			Parent = frame,
+		}, not known)
+		words(
+			if known then sheet.child .. ': "' .. sheet.title .. '"' else sheet.child .. "'s drawing",
+			21,
+			106,
+			10,
+			16,
+			28,
+			frame
+		)
+		words(
+			if known then sheet.note else "Still in a drawer somewhere.",
+			17,
+			106,
+			40,
+			16,
+			48,
+			frame,
+			if known then nil else FADED
+		)
 	end
 end
 
@@ -424,8 +494,8 @@ function builders.Almanac(p)
 		Theme.button(info[2], if chapter == info[1] then Theme.Ink else Color3.fromHex("A98B5F"), {
 			Name = "Tab" .. info[1],
 			LayoutOrder = i,
-			Size = UDim2.new(0.25, -6, 1, -4),
-			TextSize = 19,
+			Size = UDim2.new(1 / #CHAPTERS, -7, 1, -4),
+			TextSize = 17,
 			Parent = tabs,
 		}, function()
 			chapter = info[1]
@@ -953,6 +1023,10 @@ local function makeSignature(p: any): string
 	for _ in p.met do
 		met += 1
 	end
+	local sheets = 0
+	for _ in p.sheets do
+		sheets += 1
+	end
 	return table.concat({
 		current or "",
 		p.launcher,
@@ -977,6 +1051,7 @@ local function makeSignature(p: any): string
 		p.story.keepsake,
 		met,
 		p.danger,
+		sheets,
 		if State.omen then State.omen.id else "",
 		if State.haul then State.haul.id else "",
 	}, "/")

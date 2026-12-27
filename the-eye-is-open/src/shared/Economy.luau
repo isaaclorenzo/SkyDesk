@@ -44,6 +44,7 @@ export type MultInfo = {
 	streak: number?,
 	endings: number?,
 	crayon: boolean?,
+	sheets: number?, -- dibujos encontrados en la casa
 }
 function Economy.cashMult(info: MultInfo): number
 	local mult = 1 + 0.5 * info.rank
@@ -51,6 +52,7 @@ function Economy.cashMult(info: MultInfo): number
 	mult *= 1 + math.min(Config.MaxFriendBonus, info.friends * Config.FriendBonus)
 	mult *= Horror.streakMult(info.streak or 0)
 	mult *= 1 + Almanac.EndingBonus * (info.endings or 0)
+	mult *= 1 + Almanac.SheetBonus * (info.sheets or 0)
 	if info.crayon then
 		mult *= 1.2
 	end

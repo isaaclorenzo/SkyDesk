@@ -151,7 +151,7 @@ function Vibe.start()
 		if os.clock() < nextAt or not root or phase.ef == 0 then
 			return
 		end
-		if State.eye.state ~= "asleep" or State.danger > 0.2 or State.flying then
+		if State.eye.state ~= "asleep" or State.danger > 0.2 or State.flying or State.indoors then
 			nextAt = os.clock() + 6
 			return
 		end

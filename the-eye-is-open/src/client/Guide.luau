@@ -124,7 +124,7 @@ function Guide.start()
 		end
 		local phase = World.phase()
 		local yard = Layout.yardCFrame(p.yard)
-		if State.flying then
+		if State.flying or State.indoors then
 			point(nil, nil, root)
 		elseif ((player:GetAttribute("Carrying") :: any) or 0) > 0 and not State.tug then
 			point(
@@ -200,7 +200,7 @@ function Guide.start()
 				end
 			end
 		end
-		radar.Enabled = mark ~= nil
+		radar.Enabled = mark ~= nil and not State.indoors
 		if mark then
 			radar.Adornee = mark.root
 			radarText.Text = tag

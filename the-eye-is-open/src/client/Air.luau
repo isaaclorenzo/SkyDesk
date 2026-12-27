@@ -181,7 +181,7 @@ function Air.start()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		-- Polvo al correr
-		if root and not State.flying then
+		if root and not State.flying and not State.indoors then
 			local moved = (root.Position - last) * Vector3.new(1, 0, 1)
 			last = root.Position
 			if moved.Magnitude < 8 then
@@ -202,6 +202,15 @@ function Air.start()
 		end
 		slow = 0
 		local phase = World.phase()
+		if State.indoors then
+			-- En el desván no corre el aire.
+			for _, entry in current do
+				Vfx.power(entry.hold, 0)
+			end
+			Vfx.power(mist, 0)
+			Vfx.power(gust, 0)
+			return
+		end
 		local night = phase.ef > 0
 		local open = State.eye.state == "open"
 		fill(if night then storm.type else "Day")

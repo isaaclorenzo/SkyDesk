@@ -149,7 +149,7 @@ local function hook(player: Player, itemId: any)
 		return
 	end
 	local root = Sessions.root(session)
-	if not root then
+	if not root or session.indoors then
 		return
 	end
 	-- La luz protege, pero desde ella no se roba: para llevarte algo hay que salir al campo.

@@ -367,7 +367,30 @@ def almanac():
     save("Buzz", y, 0.45, loop=True)
 
 
+def house():
+    x = t(1.1)  # Bisagra: madera que se queja, a tirones que se frenan
+    f = 330 + 190 * np.sin(np.pi * x / 1.1) + 40 * np.sin(2 * np.pi * 7 * x)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    grip = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * np.cumsum(38 - 20 * x / 1.1) / SR))
+    y = sum(np.sin(k * ph) / k ** 1.2 for k in range(1, 9)) * grip
+    save("Creak", band(y, 250, 3600) * np.sin(np.pi * x / 1.1) ** 0.6 + band(noise(1.1), 600, 2500) * 0.12 * grip * np.exp(-x / 0.4), 0.55)
+
+    y = np.zeros(int(0.9 * SR))  # Peldaño: el pie, y luego la tabla que cede
+    z = t(0.35)
+    place(y, np.sin(2 * np.pi * np.cumsum(92 - 90 * z) / SR) * np.exp(-z / 0.07) + band(noise(0.35), 60, 500) * np.exp(-z / 0.04) * 0.8, 0.0)
+    z = t(0.5)
+    ph = 2 * np.pi * np.cumsum(210 + 70 * z) / SR
+    place(y, band(sum(np.sin(k * ph) / k for k in range(1, 7)), 180, 1800) * np.sin(np.pi * z / 0.5) ** 2, 0.22, 0.22)
+    save("Stair", y, 0.8)
+
+    y = np.zeros(int(1.4 * SR))  # Cada cama contada: una campanilla de cuna y un aliento
+    place(y, pluck(note(67), 1.2, 0.35), 0.0, 0.8)
+    z = t(0.7)
+    place(y, band(noise(0.7), 500, 2600) * np.sin(np.pi * z / 0.7) ** 2, 0.05, 0.25)
+    save("Tally", y, 0.5)
+
+
 os.makedirs(OUT, exist_ok=True)
-which = sys.argv[1:] or ["effects", "wind", "music", "horror", "night", "almanac"]
+which = sys.argv[1:] or ["effects", "wind", "music", "horror", "night", "almanac", "house"]
 for part in which:
     globals()[part]()

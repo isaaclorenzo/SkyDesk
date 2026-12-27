@@ -28,6 +28,7 @@ local Creatures = require(script.Parent.Creatures)
 local Omens = require(script.Parent.Omens)
 local Chores = require(script.Parent.Chores)
 local Hours = require(script.Parent.Hours)
+local House = require(script.Parent.House)
 
 Players.CharacterAutoLoads = false
 
@@ -48,6 +49,7 @@ local function onCharacter(session: Sessions.Session, character: Model)
 	if not humanoid or not root then
 		return
 	end
+	House.leave(session, false)
 	humanoid.WalkSpeed = Config.WalkSpeed
 	humanoid.BreakJointsOnDeath = false
 	local fresh = session.data.stats.pulls == 0
@@ -88,6 +90,7 @@ local function onJoin(player: Player)
 	Shop.loadPlayer(session)
 	Yards.setup(session)
 	Night.join(session)
+	House.join(session)
 	Sessions.push(session)
 	Sessions.funnel(session, 1, "Joined")
 	player.CharacterAdded:Connect(function(character)
@@ -158,6 +161,7 @@ Scarecrows.start()
 Mimics.start()
 Story.start()
 Creatures.start()
+House.start()
 Flights.onTaken = Night.taken
 Flights.onGrab = Night.pulled
 Storm.onBigOne = function()
@@ -168,6 +172,7 @@ Storm.onPhase = function(name: string)
 	Omens.phase(name)
 	Story.phase(name)
 	Chores.phase(name)
+	House.phase(name)
 end
 
 Players.PlayerAdded:Connect(onJoin)
@@ -217,6 +222,7 @@ RunService.Heartbeat:Connect(function(dt)
 		Hours.step()
 		Creatures.step(slowClock)
 		Chores.step(slowClock)
+		House.step(slowClock)
 		Story.step()
 		for _, session in Sessions.all do
 			yardZones(session, slowClock)

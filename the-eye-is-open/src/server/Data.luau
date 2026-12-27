@@ -32,6 +32,7 @@ export type Profile = {
 	-- Almanaque: páginas de esta edición, criaturas conocidas, final escrito y recuerdo que llevas.
 	story: { pages: number, edition: number, ending: string, keepsake: string },
 	met: { [string]: boolean },
+	sheets: { [string]: boolean }, -- dibujos encontrados en la casa, por el nombre de quien lo hizo
 	nights: Nights.Book, -- qué noches ha vivido, para no repetirlas
 	lastSeen: number,
 }
@@ -75,6 +76,8 @@ local function template(): Profile
 			spotted = 0,
 			seen = 0,
 			chores = 0,
+			drawers = 0,
+			eights = 0, -- veces que ha estado en la casa cuando salió la cuenta
 		},
 		quests = { day = 0, progress = { 0, 0, 0 }, claimed = { false, false, false } },
 		gifts = { day = 0, seconds = 0, claimed = 0 },
@@ -85,6 +88,7 @@ local function template(): Profile
 		settings = { music = true, sfx = true, scares = true },
 		story = { pages = 0, edition = 1, ending = "", keepsake = "" },
 		met = {},
+		sheets = {},
 		nights = Nights.blank(),
 		lastSeen = 0,
 	}

@@ -35,6 +35,9 @@ local BUILTIN: { [string]: { any } } = {
 	Page = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 0.5 },
 	Goat = { "rbxasset://sounds/electronicpingshort.wav", 0.45, 0.9 },
 	Growl = { "rbxasset://sounds/bass.wav", 0.5, 0.9 },
+	Creak = { "rbxasset://sounds/switch.wav", 0.35, 0.8 },
+	Stair = { "rbxasset://sounds/collide.wav", 0.5, 0.8 },
+	Tally = { "rbxasset://sounds/electronicpingshort.wav", 0.6, 0.45 },
 	Giggle = { "rbxasset://sounds/electronicpingshort.wav", 2, 0.5 },
 }
 

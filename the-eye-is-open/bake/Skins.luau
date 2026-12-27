@@ -159,6 +159,23 @@ local S = {
 		Brick = "7A4A42 5E3832",
 		Fur = "14141C",
 	},
+	Room = {
+		Planks = "8C8577 7E776A 6B5A3E",
+		Wood = "4B3828 5A2E2A 6E3B34",
+		Burlap = "9C8E72 8A7C62 4A4650 6E655C",
+		Iron = "2A2A35",
+	},
+	Nursery = {
+		Wood = WOOD,
+		Iron = "4A4640",
+		Burlap = "yellow D9A02E E4D9C2 82B8C6 B4D3B4",
+		Fur = "F2E6C9",
+		Paint = "4C7CA8 35466B 5B8DB8",
+		Straw = "C79A3C A87D2C",
+		Shingles = "4A4650",
+		Plaster = "A79F8E",
+		Paper = "F6EFDC",
+	},
 	Wreck = { Rust = "8A4B24 7A5A3A 5E6064 444B5C 3A2A22", Straw = "8C7A4A 8FA04A", Fur = "14141C" },
 	Well = {
 		Rock = "6E7479 8A9398 7F888D",

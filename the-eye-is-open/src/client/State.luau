@@ -20,6 +20,10 @@ State.chore = nil :: { id: string, ends: number, done: { number } }?
 State.page = nil :: Vector3? -- dónde ha caído la página de hoy
 State.reading = false -- hay una ficha, la radio o un título en pantalla: lo demás espera
 State.doll = false -- la llevas tú
+State.indoors = false -- en el desván de la casa
+State.bed = nil :: number? -- en qué cama estás
+State.mother = "gone" -- "gone" | "steps" | "count" | "eight"
+State.motherEnds = 0
 State.target = nil :: any -- objeto apuntado
 
 local listeners: { [string]: { (...any) -> () } } = {}

@@ -264,7 +264,7 @@ Crows.step = crowStep
 advance(0.2)
 Crows.step = function() end
 untilPhase("Rain") advance(0.2)
-check("de día no queda ninguna criatura", #Creatures.actors == 0 and #E.service("Workspace"):FindFirstChild("Creatures"):GetChildren() == 0)
+check("de día no queda ninguna criatura", #Creatures.actors == 0 and #E.service("Workspace"):FindFirstChild("Creatures"):GetChildren() == 1) -- queda el punto de Ella, sin vestir
 
 ---------------------------------------------------------------- Encargos
 Chores.step = choreStep

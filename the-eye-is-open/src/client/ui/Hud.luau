@@ -576,7 +576,7 @@ function Hud.start(openPanel: (string) -> ())
 			if child.Name == "Carried" and index < 2 then
 				index += 1
 				local label = child:FindFirstChildWhichIsA("TextLabel", true)
-				drops[index].frame.Visible = not State.tug and not State.flying
+				drops[index].frame.Visible = not State.tug and not State.flying and not State.bed
 				drops[index].name.Text = if label then string.split(label.Text, "\n")[1] else ""
 			end
 		end
@@ -596,7 +596,7 @@ function Hud.start(openPanel: (string) -> ())
 				end
 			end
 		end
-		local watched = eye.state ~= "asleep" and phase.ef > 0 and not State.flying
+		local watched = eye.state ~= "asleep" and phase.ef > 0 and not State.flying and not State.indoors
 		alarm.Visible = watched
 		alarmSub.Visible = watched
 		if watched then
@@ -642,6 +642,7 @@ function Hud.start(openPanel: (string) -> ())
 
 		-- Botón y avisos según el momento
 		local tug, target = State.tug, State.target
+		hook.Visible = not State.indoors
 		local input = UserInputService.PreferredInput
 		keyHint.Text = if input == Enum.PreferredInput.KeyboardAndMouse
 			then "CLICK / E"

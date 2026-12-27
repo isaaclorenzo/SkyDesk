@@ -866,6 +866,9 @@ for i, info in { { "BoardIncome", "TOP EARNERS", 0.5, "purple" }, { "BoardStreak
 	end
 end
 
+-- El desván, bajo tierra
+print("desván: " .. require("./house")(Kit, Layout, map, solid, surface, textLabel) .. " piezas")
+
 local spawn = Instance.new("SpawnLocation")
 spawn.Size = Vector3.new(8, 1, 8)
 Kit.finish(spawn, { 0, 0, -125 }, "white", { tr = 1, name = "Spawn" })

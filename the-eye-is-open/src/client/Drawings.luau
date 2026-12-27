@@ -112,7 +112,7 @@ local function add(part: Instance)
 		eyes = nil,
 	}
 	eyes(drawing, PAPER)
-	if id == "Lantern" then
+	if id == "Lantern" or id == "Mother" then
 		local lamp = model:FindFirstChild("Lamp") :: BasePart
 		local light = Instance.new("PointLight")
 		light.Color = rgb("FFCB66")
@@ -129,7 +129,7 @@ local function add(part: Instance)
 		Vfx.hold("Drip", root, 9, { scale = 1.5 })
 	elseif id == "Goat" or id == "Noon" then
 		Vfx.hold("Drip", root, 3)
-	elseif id == "Lantern" then
+	elseif id == "Lantern" or id == "Mother" then
 		Vfx.hold("Ember", model:FindFirstChild("Lamp") :: BasePart, 5)
 	end
 end
@@ -280,6 +280,30 @@ function animate.Noon(drawing, now, dt)
 	Fx.loop("Tick", if drawing.state == "asking" then loudness(drawing.at.Position, 80) else 0, 1, 0.4)
 end
 
+-- Ella no tiembla ni salta: anda despacio, y gira la cabeza hacia cada cama.
+function animate.Mother(drawing, now, dt)
+	local angry = ((drawing.part:GetAttribute("Target") :: number?) or 0) ~= 0
+	local calm = drawing.state == "eight"
+	local sway = math.sin(drawing.stride * 0.42)
+	turn(
+		drawing,
+		"Head",
+		if angry then -12 elseif calm then 16 else 6,
+		if angry or calm then 0 else math.sin(drawing.stride * 0.314) * 34,
+		if angry then math.sin(now * 19) * 5 else sway * 4
+	)
+	-- El dedo sube y baja con cada cama
+	turn(drawing, "ArmL", if angry then 46 else math.sin(drawing.stride * 0.628) * 16 + 8, 0, if angry then 10 else 0)
+	turn(drawing, "ArmR", if angry then 24 else sway * 3, 0, 0)
+	eyes(drawing, if angry then Ink.Red else PAPER)
+	local light = drawing.light
+	if light then
+		light.Enabled = drawing.rise > 0
+		light.Color = if angry then Ink.Red else rgb("FFCB66")
+		light.Brightness = (if calm then 3 else 2.2) + math.noise(now * 6, 9) * 0.9
+	end
+end
+
 local function holder(drawing: Drawing): BasePart?
 	local who = Players:GetPlayerByUserId((drawing.part:GetAttribute("Target") :: number?) or 0)
 	local character = who and who.Character
@@ -297,6 +321,16 @@ local function step(drawing: Drawing, now: number, dt: number)
 			drawing.rise = 1
 		else
 			drawing.rise = 0
+		end
+	elseif drawing.id == "Mother" then
+		-- Entra y sale por la puerta de la escalera, no de la tierra.
+		local before = drawing.at.Position
+		if drawing.state == "count" or drawing.state == "eight" then
+			drawing.at = if drawing.rise == 0 then goal else drawing.at:Lerp(goal, math.min(1, dt * 9))
+			drawing.rise = 1
+			drawing.stride += (drawing.at.Position - before).Magnitude
+		else
+			drawing.at, drawing.rise, drawing.stride = goal, 0, 0
 		end
 	else
 		-- Al reaparecer en otro sitio no cruza el campo resbalando: sale de la tierra donde toca.
