@@ -120,6 +120,8 @@ Config.Codes = {
 	DONTMOVE = { minutes = 10, floor = 250 },
 	NINEPM = { minutes = 20, floor = 500 },
 	DCUK = { minutes = 15, floor = 400 },
+	-- Secreto: la primera letra de cada página del almanaque. No lo publiques, deja que lo descubran.
+	WEDREWTHEEYE = { minutes = 45, floor = 5000 },
 }
 
 -- Sonidos propios: sube los archivos de la carpeta "audio" y pega aquí su número. Mientras valgan 0,
@@ -148,6 +150,15 @@ Config.Sounds = {
 	Scare = 0,
 	LightsOut = 0,
 	Dawn = 0,
+	-- Almanaque
+	Radio = 0,
+	Page = 0,
+	Goat = 0,
+	Growl = 0,
+	Giggle = 0,
+	Tick = 0,
+	Lullaby = 0,
+	Buzz = 0,
 }
 
 -- Mundo (studs)

@@ -28,6 +28,9 @@ export type Profile = {
 	receipts: { string },
 	flags: { [string]: boolean },
 	settings: { [string]: boolean },
+	-- Almanaque: páginas de esta edición, criaturas conocidas, final escrito y recuerdo que llevas.
+	story: { pages: number, edition: number, ending: string, keepsake: string },
+	met: { [string]: boolean },
 	lastSeen: number,
 }
 
@@ -67,6 +70,8 @@ local function template(): Profile
 			wakes = 0,
 			fooled = 0,
 			spotted = 0,
+			seen = 0,
+			chores = 0,
 		},
 		quests = { day = 0, progress = { 0, 0, 0 }, claimed = { false, false, false } },
 		gifts = { day = 0, seconds = 0, claimed = 0 },
@@ -75,6 +80,8 @@ local function template(): Profile
 		receipts = {},
 		flags = {},
 		settings = { music = true, sfx = true, scares = true },
+		story = { pages = 0, edition = 1, ending = "", keepsake = "" },
+		met = {},
 		lastSeen = 0,
 	}
 end

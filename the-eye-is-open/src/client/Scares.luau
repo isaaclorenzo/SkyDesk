@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Almanac = require(Shared.Almanac)
 local Horror = require(Shared.Horror)
 local ItemVisual = require(Shared.ItemVisual)
 local Layout = require(Shared.Layout)
@@ -141,6 +142,19 @@ function Scares.scarecrow()
 	end, template:GetAttribute("Face") :: number, template:GetAttribute("Reach") :: number)
 end
 
+-- Los demás dibujos: el que te ha llevado, de cerca.
+function Scares.drawing(id: string)
+	local template = ReplicatedStorage:WaitForChild("Monsters"):FindFirstChild(id) :: Model?
+	if not template then
+		return
+	end
+	Scares.jump(function()
+		local model = template:Clone()
+		ItemVisual.glow(model, RED)
+		return model
+	end, template:GetAttribute("Face") :: number, template:GetAttribute("Reach") :: number)
+end
+
 local function nightmare(item: any): Model
 	local model = ItemVisual.create(item.k, item.v, 1, 1)
 	ItemVisual.hollow(model, World.MimicColor, BLACK)
@@ -211,6 +225,8 @@ function Scares.start()
 	State.on("flight", function(reason: string)
 		if reason == "scarecrow" then
 			Scares.scarecrow()
+		elseif Almanac.Alias[reason] and reason ~= "eye" then
+			Scares.drawing(Almanac.Alias[reason])
 		end
 	end)
 	Net.on("mimicHome", function(userId: number, yard: number, item: any, seconds: number, eaten: number)
@@ -280,7 +296,9 @@ function Scares.start()
 		local mimic = carriedMimic()
 		Fx.loop("Whisper", if mimic then 0.5 else 0)
 		if mimic then
-			local now = (World.now() + (mimic:GetAttribute("Mimic") :: number)) % 3.6 < 0.6
+			-- Con las gafas de Walt se les nota mucho más.
+			local every = if State.profile and State.profile.story.keepsake == "Glasses" then 1.4 else 3.6
+			local now = (World.now() + (mimic:GetAttribute("Mimic") :: number)) % every < 0.6
 			if now ~= glance then
 				glance = now
 				ItemVisual.glow(mimic, if now then World.MimicColor else nil)

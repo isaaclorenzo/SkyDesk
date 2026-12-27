@@ -3,6 +3,7 @@
 local Items = require(script.Parent.Items)
 local Config = require(script.Parent.Config)
 local Horror = require(script.Parent.Horror)
+local Almanac = require(script.Parent.Almanac)
 
 local Economy = {}
 
@@ -34,12 +35,25 @@ function Economy.powerGain(weight: number, power: number, rank: number): number
 	return math.max(0.2, weight * 0.09 * ease) * (1 + 0.5 * rank)
 end
 
-export type MultInfo = { rank: number, index: number, friends: number, double: boolean, vip: boolean, streak: number? }
+export type MultInfo = {
+	rank: number,
+	index: number,
+	friends: number,
+	double: boolean,
+	vip: boolean,
+	streak: number?,
+	endings: number?,
+	crayon: boolean?,
+}
 function Economy.cashMult(info: MultInfo): number
 	local mult = 1 + 0.5 * info.rank
 	mult *= 1 + Economy.indexBonus(info.index)
 	mult *= 1 + math.min(Config.MaxFriendBonus, info.friends * Config.FriendBonus)
 	mult *= Horror.streakMult(info.streak or 0)
+	mult *= 1 + Almanac.EndingBonus * (info.endings or 0)
+	if info.crayon then
+		mult *= 1.2
+	end
 	if info.vip then
 		mult *= 1.25
 	end

@@ -41,6 +41,27 @@ function Layout.crowPost(index: number): CFrame
 	return CFrame.lookAt(pos, Vector3.zero)
 end
 
+-- Entre la parcela i-1 y la i, a cierta distancia del centro, mirando al campo.
+function Layout.between(index: number, radius: number): CFrame
+	local angle = math.rad((index - 0.5) * 45)
+	return CFrame.lookAt(Vector3.new(math.sin(angle) * radius, 0, math.cos(angle) * radius), Vector3.zero)
+end
+
+-- Dónde hay que ponerse para los encargos de medianoche. Las tumbas tienen tres sitios.
+Layout.Places = {
+	Barn = { Layout.between(2, 206).Position },
+	Mill = { Layout.between(3, 212).Position },
+	Well = { Layout.between(6, 182).Position },
+	House = { Layout.between(7, 212).Position },
+	Graves = {
+		Layout.between(8, 197).Position,
+		(Layout.between(8, 206) * CFrame.new(-20, 0, 0)).Position,
+		(Layout.between(8, 206) * CFrame.new(20, 0, 0)).Position,
+	},
+} :: { [string]: { Vector3 } }
+Layout.PlaceReach = 10
+Layout.Well = Layout.between(6, 190).Position
+
 -- Los jugadores nuevos aparecen ya en el campo, frente al tornado.
 function Layout.firstSpawn(index: number): CFrame
 	local yard = Layout.yardCFrame(index)

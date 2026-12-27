@@ -37,6 +37,7 @@ export type Session = {
 	eyeAt: Vector3?,
 	exposure: number,
 	inSight: boolean,
+	pageTonight: boolean, -- ya ha recogido la página de esta noche
 }
 
 local Sessions = {}
@@ -72,6 +73,7 @@ function Sessions.create(player: Player, data: Data.Profile, yard: number): Sess
 		eyeAt = nil,
 		exposure = 0,
 		inSight = false,
+		pageTonight = false,
 	}
 	all[player] = session
 	return session
@@ -94,6 +96,16 @@ function Sessions.countIndex(data: Data.Profile): number
 	return n
 end
 
+-- Finales escritos: el de la primera edición y el de Rose.
+function Sessions.endings(data: Data.Profile): number
+	return math.clamp(data.story.edition - 1, 0, 2)
+end
+
+-- ¿Lleva puesto ese recuerdo?
+function Sessions.carries(session: Session, id: string): boolean
+	return session.data.story.keepsake == id
+end
+
 function Sessions.mult(session: Session): number
 	return Economy.cashMult({
 		rank = session.data.rank,
@@ -102,6 +114,8 @@ function Sessions.mult(session: Session): number
 		double = session.passes.DoubleCash == true,
 		vip = session.passes.VIP == true,
 		streak = session.data.streak,
+		endings = Sessions.endings(session.data),
+		crayon = Sessions.carries(session, "Crayon"),
 	})
 end
 
@@ -244,6 +258,10 @@ function Sessions.push(session: Session)
 		carryCap = if session.passes.BigBackpack then 2 else 1,
 		streak = d.streak,
 		candles = session.candles,
+		story = d.story,
+		met = d.met,
+		pageTonight = session.pageTonight,
+		intro = d.flags.intro == true,
 	})
 	-- Datos que ve todo el mundo.
 	session.player:SetAttribute("Launcher", d.launcher)

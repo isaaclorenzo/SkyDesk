@@ -11,6 +11,11 @@ State.flightStart = 0
 State.bigOne = nil :: { id: number, ends: number }?
 State.eye = { state = "asleep", ends = 0, noise = 0, culprit = 0 }
 State.danger = 0 -- 0..1, lo cerca que está el espantapájaros que te sigue
+-- Almanaque
+State.omen = nil :: any -- qué noche toca (Almanac.Omen)
+State.chore = nil :: { id: string, ends: number, done: { number } }?
+State.page = nil :: Vector3? -- dónde ha caído la página de hoy
+State.doll = false -- la llevas tú
 State.target = nil :: any -- objeto apuntado
 
 local listeners: { [string]: { (...any) -> () } } = {}

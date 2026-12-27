@@ -285,4 +285,6 @@ do
 	finish(k, 10.6, 6.8)
 end
 
+require("./creatures")(Kit, finish)
+
 fs.writeFile("assets/Monsters.rbxm", roblox.serializeModel({ folder }))

@@ -1,5 +1,5 @@
 """Sintetiza todos los sonidos del juego (originales, sin derechos de nadie).
-Partes: effects, wind, music, horror, night.
+Partes: effects, wind, music, horror, night, almanac.
 Uso: python3 tools/audio.py   ->  audio/*.ogg   (necesita numpy y ffmpeg)"""
 import os, subprocess, sys
 import numpy as np
@@ -287,7 +287,87 @@ def night():
     save("Night", y, 0.6, loop=True)
 
 
+# ------------------------------------------------------------------ Almanaque
+def almanac():
+    x = t(2.2)  # Radio: sintonía, voces que no se entienden y un pitido
+    y = band(noise(2.2), 900, 3800) * (0.25 + 0.75 * np.abs(np.sin(2 * np.pi * 1.3 * x)) ** 3) * np.exp(-x / 1.1)
+    y += np.sin(2 * np.pi * np.cumsum(1400 + 900 * np.sin(2 * np.pi * 0.9 * x)) / SR) * 0.18 * np.exp(-x / 0.5)
+    for at in (0.9, 1.05, 1.2):
+        z = t(0.09)
+        place(y, np.sin(2 * np.pi * 1000 * z) * np.sin(np.pi * z / 0.09), at, 0.35)
+    save("Radio", band(y, 350, 3400), 0.5)
+
+    y = np.zeros(int(0.9 * SR))  # Página: papel que se despliega y dos notas de caja de música
+    for at, d, g in ((0.0, 0.16, 1), (0.13, 0.1, 0.6), (0.24, 0.2, 0.8)):
+        z = t(d)
+        place(y, band(noise(d), 1800, 9000) * np.sin(np.pi * z / d) ** 2, at, g * 0.5)
+    place(y, pluck(note(84), 0.5, 0.5), 0.2, 0.6)
+    place(y, pluck(note(83), 0.45, 0.5), 0.38, 0.5)
+    save("Page", y, 0.6)
+
+    y = np.zeros(int(3.4 * SR))  # La cabra: tres campanadas de cencerro y un balido que casi dice algo
+    for at in (0.0, 0.34, 0.68):
+        z = t(0.9)
+        bell = sum(np.sin(2 * np.pi * f * z) * np.exp(-z / d) for f, d in ((587, 0.35), (845, 0.22), (1310, 0.12), (1996, 0.07)))
+        place(y, bell, at, 0.5)
+    z = t(1.7)
+    f = 310 * (1 - 0.16 * z / 1.7) * (1 + 0.05 * np.sign(np.sin(2 * np.pi * 9.5 * z)))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    v = sum(np.sin(k * ph) / k for k in range(1, 14))
+    v = band(v, 600, 1100) * 1.4 + band(v, 1900, 2700) * 0.9 + v * 0.12
+    v *= (0.55 + 0.45 * np.sin(2 * np.pi * 9.5 * z)) * np.minimum(1, z / 0.08) * np.minimum(1, (1.7 - z) / 0.5)
+    place(y, v, 1.45, 1.2)
+    save("Goat", y, 0.75)
+
+    x = t(2.0)  # El perro: gruñido con la garganta mojada
+    f = 52 + 6 * np.sin(2 * np.pi * 1.1 * x)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = sum(np.sin(k * ph + 0.3 * k * k) / k ** 0.7 for k in range(1, 18))
+    y = band(y, 60, 1100) * (0.45 + 0.55 * np.abs(np.sin(2 * np.pi * 13 * x + 2 * np.sin(2 * np.pi * 2 * x)))) + band(noise(2.0), 200, 900) * 0.5
+    save("Growl", y * np.minimum(1, x / 0.25) * np.minimum(1, (2.0 - x) / 0.4), 0.8)
+
+    y = np.zeros(int(1.5 * SR))  # La muñeca: una risita de cinco sílabas
+    for i, (n, d) in enumerate(((79, 0.13), (81, 0.12), (79, 0.12), (76, 0.13), (72, 0.3))):
+        z = t(d)
+        f = note(n) * (1 + 0.09 * np.sin(np.pi * z / d))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        v = np.sin(ph) + 0.45 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph) + band(noise(d), 2500, 6000) * 0.12
+        place(y, v * np.sin(np.pi * z / d) ** 0.8, 0.02 + i * 0.19, 0.8)
+    echo = np.roll(y, int(0.13 * SR)) * 0.3
+    echo[: int(0.13 * SR)] = 0
+    save("Giggle", y + echo, 0.6)
+
+    y = np.zeros(SR)  # Miss Noon: un reloj de aula, en bucle
+    for at, f in ((0.0, 2300), (0.5, 1750)):
+        z = t(0.07)
+        place(y, np.sin(2 * np.pi * f * z) * np.exp(-z / 0.008) + band(noise(0.07), 1500, 6000) * np.exp(-z / 0.004), at, 0.9)
+        place(y, np.sin(2 * np.pi * 190 * z) * np.exp(-z / 0.02), at, 0.5)
+    save("Tick", y, 0.6, loop=True)
+
+    beat = 0.62  # Nana de los ocho: melodía propia en tres por cuatro, para caja de música que se queda sin cuerda
+    tune = [(76, 2), (79, 1), (77, 2), (74, 1), (76, 1), (74, 1), (72, 1), (71, 3),
+            (72, 2), (76, 1), (74, 2), (69, 1), (71, 1), (72, 1), (68, 1), (69, 3)]
+    total = sum(d for _, d in tune) * beat
+    y = np.zeros(int((total + 1.2) * SR))
+    at = 0.1
+    for i, (n, d) in enumerate(tune):
+        late = (i / len(tune)) ** 3 * 0.35  # se va quedando sin cuerda
+        place(y, pluck(note(n) * (1 - 0.012 * (i / len(tune)) ** 2), 1.3, 0.55), at, 0.75)
+        if d >= 2:
+            place(y, pluck(note(n - 16), 1.3, 0.3), at + beat, 0.3)
+        at += d * beat * (1 + late * 0.12)
+    save("Lullaby", y, 0.55)
+
+    x = t(1.0)  # El farol: zumbido de bombilla con polillas
+    y = np.sign(np.sin(2 * np.pi * 100 * x)) * 0.3 + np.sin(2 * np.pi * 200 * x) * 0.5 + np.sin(2 * np.pi * 600 * x) * 0.15
+    y = band(y, 80, 3000) * (0.85 + 0.15 * np.sin(2 * np.pi * 3 * x))
+    for at in (0.21, 0.27, 0.66):
+        z = t(0.03)
+        place(y, band(noise(0.03), 2000, 7000) * np.exp(-z / 0.006), at, 0.6)
+    save("Buzz", y, 0.45, loop=True)
+
+
 os.makedirs(OUT, exist_ok=True)
-which = sys.argv[1:] or ["effects", "wind", "music", "horror", "night"]
+which = sys.argv[1:] or ["effects", "wind", "music", "horror", "night", "almanac"]
 for part in which:
     globals()[part]()

@@ -1,0 +1,538 @@
+--!strict
+-- El almanaque: la historia, las criaturas y lo que promete cada noche. Solo datos y funciones puras.
+--
+-- LA HISTORIA. Lo que se escribe en el almanaque, ocurre. Hace sesenta años, los ocho niños de las ocho parcelas
+-- dibujaron un ojo para que alguien los cuidara de noche, y debajo escribieron: «Si algo se mueve de noche,
+-- ponlo a salvo». El Ojo no caza: obedece. Todas las criaturas son dibujos de aquellos niños, y la regla
+-- de cada una sale de la frase, mal escrita, que le pusieron debajo.
+local Almanac = {}
+
+---------------------------------------------------------------- Criaturas
+export type Creature = {
+	id: string,
+	name: string,
+	icon: string,
+	model: string?, -- plantilla de ReplicatedStorage.Monsters
+	by: string, -- quién la dibujó
+	wrote: string, -- lo que escribió debajo
+	rule: string, -- qué hacer, en una frase corta y en mayúsculas
+	how: string, -- por qué, para quien quiera leer más
+	taken: string, -- titular cuando te lleva
+	tip: string, -- y cómo evitarlo la próxima vez
+}
+Almanac.Creatures = {
+	{
+		id = "Eye",
+		name = "The Eye",
+		icon = "👁️",
+		by = "Drawn by all eight of us",
+		wrote = "If anything moves at night, keep it safe.",
+		rule = "WHEN IT OPENS, DON'T MOVE",
+		how = "Pulling makes noise. Noise wakes it. It can only see things that move.",
+		taken = "IT SAW YOU MOVE",
+		tip = "When the Eye opens: stop, let go, wait",
+	},
+	{
+		id = "Scarecrow",
+		name = "Tom's Scarecrows",
+		icon = "🌾",
+		model = "Scarecrow",
+		by = "Drawn by Tom, age 9",
+		wrote = "Guard the field. Don't let anyone see you walk.",
+		rule = "DON'T LOOK AWAY",
+		how = "They only walk while nobody is watching. Keep them on your screen.",
+		taken = "YOU LOOKED AWAY",
+		tip = "Keep the scarecrow on your screen",
+	},
+	{
+		id = "Mimic",
+		name = "Walt's Toys",
+		icon = "🎁",
+		by = "Drawn by Walt, age 6",
+		wrote = "Make moor toys. Spell there names nice.",
+		rule = "NAME SPELLED WRONG? DROP IT",
+		how = "Read the name of what you carry. Walt could not spell, so his toys can't either.",
+		taken = "THAT WAS NOT REAL",
+		tip = "Read the name before you take it home",
+	},
+	{
+		id = "Goat",
+		name = "June's Goat",
+		icon = "🐐",
+		model = "Goat",
+		by = "Drawn by June, age 7",
+		wrote = "Call us in for supper. If we answer, come and get us.",
+		rule = "WHEN IT CALLS, LET GO OF THE ROPE",
+		how = "It rings its bell and calls your name. Anyone still pulling has answered.",
+		taken = "YOU ANSWERED THE GOAT",
+		tip = "When the bell rings, stop pulling until it's quiet",
+	},
+	{
+		id = "Lantern",
+		name = "Etta's Night Light",
+		icon = "🏮",
+		model = "Lantern",
+		by = "Drawn by Etta, age 5",
+		wrote = "A light so no one is alone. Give them presents.",
+		rule = "TAKE THE GIFT WHILE THE LIGHT IS OUT",
+		how = "Real lamps never move. This one leaves a gift underneath and waits. Go in when it goes dark.",
+		taken = "THAT WAS NOT YOUR LAMP",
+		tip = "Only go near it while its light is out",
+	},
+	{
+		id = "Dog",
+		name = "Pearl's Dog",
+		icon = "🐕",
+		model = "Dog",
+		by = "Drawn by Pearl, age 8",
+		wrote = "A dog for Rose. He is shy. Don't stare at him.",
+		rule = "DON'T STARE AT IT",
+		how = "It sits between you and the storm. Look up, look past it, but never look at it for long.",
+		taken = "YOU STARED TOO LONG",
+		tip = "Turn your camera away from the dog",
+	},
+	{
+		id = "Doll",
+		name = "Sam's Doll",
+		icon = "🪆",
+		model = "Doll",
+		by = "Drawn by Sam, age 4",
+		wrote = "She never wants to be put down.",
+		rule = "GIVE HER TO SOMEONE, OR TO THE WELL",
+		how = "Touch another player to pass her on. The well will take her too. Your yard won't help.",
+		taken = "SHE WANTED TO BE HELD",
+		tip = "Touch a friend or run to the well before time runs out",
+	},
+	{
+		id = "Noon",
+		name = "Miss Noon",
+		icon = "🕛",
+		model = "Noon",
+		by = "Drawn by Rose, age 8",
+		wrote = "Our teacher. It's rude to walk away from her.",
+		rule = "ANSWER HER. DON'T WALK AWAY",
+		how = "She asks one question. Everything you need to know is on your screen or in this book.",
+		taken = "WRONG ANSWER",
+		tip = "Take your time, read all three answers, and stay close",
+	},
+	{
+		id = "Hollow",
+		name = "The Hollow",
+		icon = "💀",
+		by = "Drawn by Ada, age 10",
+		wrote = "Somewhere big enough for everyone it keeps.",
+		rule = "EVERYONE PULLS TOGETHER",
+		how = "It comes near 5 AM. One rope is not enough. If it gets away, it takes you all.",
+		taken = "THE HOLLOW TOOK YOU",
+		tip = "Get everyone on a rope at the same time",
+	},
+} :: { Creature }
+
+Almanac.ById = {} :: { [string]: Creature }
+for _, creature in Almanac.Creatures do
+	Almanac.ById[creature.id] = creature
+end
+-- Los tres espantapájaros son el mismo dibujo.
+Almanac.Alias = {
+	eye = "Eye",
+	scarecrow = "Scarecrow",
+	goat = "Goat",
+	lantern = "Lantern",
+	dog = "Dog",
+	doll = "Doll",
+	noon = "Noon",
+	hollow = "Hollow",
+} :: { [string]: string }
+
+---------------------------------------------------------------- Noches
+-- Qué cambia respecto a una noche normal. Todo es opcional.
+export type Mood = {
+	noise: number?, -- multiplica el ruido que hacéis
+	crows: string?, -- "none" (ninguno) o "all" (los tres desde el principio)
+	crowSpeed: number?,
+	golden: number?, -- probabilidad de que algo salga dorado
+	fog: boolean?,
+	blackout: boolean?, -- las parcelas se van quedando sin luz por turnos
+	pay: number?, -- multiplica lo que pagas por sobrevivir
+}
+export type Omen = {
+	id: string,
+	name: string,
+	icon: string,
+	seen: number, -- noches vividas a partir de las que puede salir
+	creatures: { string },
+	mood: Mood,
+	radio: string, -- lo que dice la radio al atardecer
+	rule: string, -- y lo que hay que saber, en una línea
+}
+Almanac.Omens = {
+	{
+		id = "Plain",
+		name = "An Ordinary Night",
+		icon = "🌙",
+		seen = 0,
+		creatures = {},
+		mood = {},
+		radio = "Clear until nine. Then wind. Nothing else is expected.",
+		rule = "Pull quietly. If the Eye opens, don't move.",
+	},
+	{
+		id = "Supper",
+		name = "Suppertime",
+		icon = "🐐",
+		seen = 1,
+		creatures = { "Goat" },
+		mood = { pay = 1.25 },
+		radio = "You may hear a bell tonight. You may hear your name. Do not answer.",
+		rule = "When the bell rings, let go of the rope.",
+	},
+	{
+		id = "Lamps",
+		name = "Borrowed Light",
+		icon = "🏮",
+		seen = 1,
+		creatures = { "Lantern" },
+		mood = { pay = 1.25 },
+		radio = "Count the lamps on your porch. If there is one more in the field, it is not yours.",
+		rule = "Take the gift only while the light is out.",
+	},
+	{
+		id = "Fog",
+		name = "Low Cloud",
+		icon = "🌫️",
+		seen = 1,
+		creatures = {},
+		mood = { fog = true, noise = 0.6, golden = 0.08, pay = 1.25 },
+		radio = "Fog, down to the ground. You won't see it. The good news is, it can hardly hear you.",
+		rule = "It's hard to see, but you make less noise.",
+	},
+	{
+		id = "Doll",
+		name = "Somebody's Doll",
+		icon = "🪆",
+		seen = 2,
+		creatures = { "Doll" },
+		mood = { pay = 1.5 },
+		radio = "A child has lost her doll. If you find it, please. Please do not keep it.",
+		rule = "Pass her to someone, or throw her in the well.",
+	},
+	{
+		id = "Dog",
+		name = "The Dog Is Out",
+		icon = "🐕",
+		seen = 2,
+		creatures = { "Dog" },
+		mood = { crows = "none", pay = 1.5 },
+		radio = "The scarecrows are staying on their posts tonight. They're afraid of the dog.",
+		rule = "Don't stare at the dog. Tonight the scarecrows don't walk.",
+	},
+	{
+		id = "Gold",
+		name = "Light Sleeper",
+		icon = "✨",
+		seen = 2,
+		creatures = {},
+		mood = { noise = 1.5, golden = 0.16 },
+		radio = "Gold in the wind tonight. And a very light sleeper. Tread softly.",
+		rule = "Much more gold, but it wakes up easily.",
+	},
+	{
+		id = "Blackout",
+		name = "Power Cut",
+		icon = "🔌",
+		seen = 3,
+		creatures = {},
+		mood = { blackout = true, pay = 1.5 },
+		radio = "The power company apologises. Lights will go out yard by yard. Go where the light is.",
+		rule = "Dark yards are not safe. Run to a lit one.",
+	},
+	{
+		id = "School",
+		name = "School Night",
+		icon = "🕛",
+		seen = 3,
+		creatures = { "Noon" },
+		mood = { pay = 1.5 },
+		radio = "It is a school night. She will ask one question. She is very patient. She is not kind.",
+		rule = "Answer her question and don't walk away.",
+	},
+	{
+		id = "Harvest",
+		name = "Harvest Crew",
+		icon = "🌾",
+		seen = 4,
+		creatures = {},
+		mood = { crows = "all", crowSpeed = 1.15, pay = 1.6 },
+		radio = "All hands in the field tonight. All three pairs of them.",
+		rule = "All three scarecrows walk from nine o'clock.",
+	},
+	{
+		id = "BadPage",
+		name = "A Bad Page",
+		icon = "📕",
+		seen = 5,
+		creatures = { "Goat", "Doll" },
+		mood = { pay = 2 },
+		radio = "Two drawings on one page. The children were tired. We're sorry.",
+		rule = "The goat AND the doll. Let go when it calls.",
+	},
+	{
+		id = "Recess",
+		name = "Recess",
+		icon = "🔔",
+		seen = 6,
+		creatures = { "Noon", "Lantern" },
+		mood = { golden = 0.06, pay = 2 },
+		radio = "The teacher is in the field. So is the lamp. Class is outside tonight.",
+		rule = "Answer the teacher. Mind the lamp.",
+	},
+} :: { Omen }
+Almanac.OmenById = {} :: { [string]: Omen }
+for _, omen in Almanac.Omens do
+	Almanac.OmenById[omen.id] = omen
+end
+
+-- Elige la noche siguiente. seen: noches vividas por quien más lleva jugando; recent: las últimas que han salido;
+-- met: criaturas que ya conoce. Primero se presentan las nuevas, de una en una; luego, sin repetir.
+function Almanac.choose(seen: number, recent: { string }, met: { [string]: boolean }, roll: number): Omen
+	local fresh: { Omen }, pool: { Omen } = {}, {}
+	for _, omen in Almanac.Omens do
+		-- La noche normal solo es para empezar: después, siempre pasa algo.
+		if omen.seen > seen or (omen.id == "Plain" and seen > 0) or table.find(recent, omen.id) then
+			continue
+		end
+		table.insert(pool, omen)
+		for _, id in omen.creatures do
+			if not met[id] and #omen.creatures == 1 then
+				table.insert(fresh, omen)
+				break
+			end
+		end
+	end
+	local from = if #fresh > 0 then fresh else pool
+	if #from == 0 then
+		return Almanac.Omens[1]
+	end
+	return from[math.clamp(math.floor(roll * #from) + 1, 1, #from)]
+end
+
+---------------------------------------------------------------- Las páginas de Ada
+-- La primera letra de cada página, en orden, forma WE DREW THE EYE. No lo cambies sin rehacer el código secreto.
+Almanac.Pages = {
+	"Wind took the barn roof last night. Papa printed that storm in the almanac a week ago. He is never wrong.",
+	"Every forecast he prints comes true. I asked him how he knows. He said he doesn't. He writes it first.",
+	"Dark is the worst part. Eight houses, eight of us, and all the grown-ups out with the harvest.",
+	"Rose had a red crayon. So we opened tomorrow's page and drew somebody to watch over us.",
+	"Eight children, one big eye. Under it we wrote: IF ANYTHING MOVES AT NIGHT, KEEP IT SAFE.",
+	"We slept so well. In the morning Rose's bed was empty, and her window was open.",
+	"Tom drew scarecrows to guard the field. He forgot to write down who to guard it from.",
+	"He wasn't the only one. June drew a goat. Pearl drew a dog. Sam drew his doll. We couldn't stop.",
+	"Every drawing did just what we wrote. That's the awful thing. We were little. We wrote it badly.",
+	"Every night for sixty years I've watched it work. It isn't angry. It takes what moves because we asked it to.",
+	"You live in my old yard now. It couldn't keep you. Only somebody it couldn't keep can finish this book.",
+	"Every almanac ends on the last day of December. The last page is blank. Here is the red crayon.",
+} :: { string }
+Almanac.Chapters = { "I. The Forecast", "II. The Drawing", "III. The Others", "IV. The Last Page" }
+-- Segunda vuelta: lo que Rose ha ido escribiendo en los márgenes, desde dentro.
+Almanac.Margins = {
+	"its loud up here but you get used to it",
+	"the cows are fine. everybody is fine. we just go round and round",
+	"ada still leaves her lamp on for me. i can see it from here",
+	"it has my crayon colour. did you notice",
+	"it counts us every night. it likes when the number goes up",
+	"i only went to the window to say thank you",
+	"toms scarecrows cant see us. thats why they look at you",
+	"the dog found me! good dog",
+	"the hollow one is where we sleep",
+	"when it opens its not hunting. its checking on us",
+	"you have a rope",
+	"dont draw the line yet. not until were all down",
+} :: { string }
+Almanac.PageCount = 12
+
+---------------------------------------------------------------- Finales
+export type Ending = { id: string, button: string, title: string, lines: { string } }
+Almanac.Endings = {
+	Close = {
+		id = "Close",
+		button = "DRAW ITS EYELID SHUT",
+		title = "Closed the Eye",
+		lines = {
+			"You draw one long line across the Eye.",
+			"It closes, the way you close a door on a sleeping child.",
+			"For the first time in sixty years, there is no wind.",
+			"And then, very far up, somebody knocks.",
+			"There is writing in the margins now. It wasn't there before.",
+		},
+	},
+	Open = {
+		id = "Open",
+		button = "PUT THE CRAYON DOWN",
+		title = "Kept the Rope",
+		lines = {
+			"You put the red crayon down.",
+			"You pick up the rope.",
+			"If it won't let go of them, then neither will you.",
+			"The Eye looks at you for a long time. It does not take you.",
+			"There is writing in the margins now. It wasn't there before.",
+		},
+	},
+	Rose = {
+		id = "Rose",
+		button = "PULL",
+		title = "Brought Rose Home",
+		lines = {
+			"You don't draw anything. You throw the rope as high as it goes.",
+			"Something small takes hold of the other end.",
+			"She weighs almost nothing. She is still eight years old.",
+			"She has a red crayon in her hand, and it is worn down to the paper.",
+			'"Is it morning?" says Rose.',
+		},
+	},
+} :: { [string]: Ending }
+Almanac.EndingBonus = 0.15 -- +15% de dinero para siempre por cada final (hay dos: el tuyo y el de Rose)
+
+-- Qué final se puede escribir ahora mismo.
+function Almanac.canEnd(story: { pages: number, edition: number }, id: string): boolean
+	if story.pages < Almanac.PageCount then
+		return false
+	end
+	if story.edition == 1 then
+		return id == "Close" or id == "Open"
+	end
+	return story.edition == 2 and id == "Rose"
+end
+
+---------------------------------------------------------------- Recuerdos
+-- Se consiguen leyendo. Solo se puede llevar uno: cada cual elige cómo jugar.
+export type Keepsake = { id: string, name: string, icon: string, pages: number, text: string }
+Almanac.Keepsakes = {
+	{ id = "Socks", name = "Wool Socks", icon = "🧦", pages = 3, text = "Your rope makes 30% less noise" },
+	{
+		id = "Glasses",
+		name = "Walt's Glasses",
+		icon = "👓",
+		pages = 6,
+		text = "Mimics you carry blink much more often",
+	},
+	{
+		id = "Feather",
+		name = "Crow Feather",
+		icon = "🪶",
+		pages = 9,
+		text = "Everything that chases you is 20% slower",
+	},
+	{ id = "Key", name = "Brass Key", icon = "🗝️", pages = 12, text = "You do night chores twice as fast" },
+	{ id = "Crayon", name = "Red Crayon", icon = "🖍️", pages = 24, text = "+20% cash while you carry it" },
+} :: { Keepsake }
+
+-- Páginas leídas en total, contando ediciones.
+function Almanac.read(story: { pages: number, edition: number }): number
+	return (math.min(story.edition, 3) - 1) * Almanac.PageCount + (if story.edition > 2 then 0 else story.pages)
+end
+function Almanac.hasKeepsake(story: { pages: number, edition: number }, id: string): boolean
+	for _, keepsake in Almanac.Keepsakes do
+		if keepsake.id == id then
+			return Almanac.read(story) >= keepsake.pages
+		end
+	end
+	return false
+end
+
+---------------------------------------------------------------- Encargos de medianoche
+export type Chore = {
+	id: string,
+	icon: string,
+	name: string,
+	place: string, -- clave de Layout.Places
+	seconds: number, -- segundos de una persona; dos personas, la mitad
+	how: string,
+	reward: string,
+}
+Almanac.Chores = {
+	{
+		id = "Mill",
+		icon = "🌬️",
+		name = "TURN THE WINDMILL",
+		place = "Mill",
+		seconds = 10,
+		how = "Stand by the windmill. More people, faster.",
+		reward = "The Eye can't hear anyone for 40 seconds",
+	},
+	{
+		id = "Bell",
+		icon = "🔔",
+		name = "RING THE BARN BELL",
+		place = "Barn",
+		seconds = 9,
+		how = "Stand by the barn. More people, faster.",
+		reward = "Everything that walks goes home for 40 seconds",
+	},
+	{
+		id = "Graves",
+		icon = "🕯️",
+		name = "LIGHT THE GRAVES",
+		place = "Graves",
+		seconds = 12,
+		how = "Three graves, three candles. Stand at each one.",
+		reward = "Everyone who helped gets a candle back",
+	},
+	{
+		id = "Well",
+		icon = "🪣",
+		name = "FEED THE WELL",
+		place = "Well",
+		seconds = 1,
+		how = "Bring it something you pulled out of the storm.",
+		reward = "It pays double, and the wind fills with gold",
+	},
+	{
+		id = "Phone",
+		icon = "☎️",
+		name = "THE PHONE IS RINGING",
+		place = "House",
+		seconds = 3,
+		how = "Somebody should pick it up.",
+		reward = "Whoever answers gets paid. And hears it",
+	},
+} :: { Chore }
+Almanac.ChoreById = {} :: { [string]: Chore }
+for _, chore in Almanac.Chores do
+	Almanac.ChoreById[chore.id] = chore
+end
+Almanac.ChoreTimes = { 78, 172 } -- segundo del ciclo en que toca cada encargo
+Almanac.ChoreLength = 62
+Almanac.Phone = {
+	'"Hello? Is it morning yet?"',
+	'"Tell Ada I\'m not cold."',
+	'"There\'s a cow next to me. Her name is Susan now."',
+	'"You\'re very loud. I like it. I can tell where you are."',
+	'"Don\'t let Sam have the scissors."',
+	'"We can see your light from up here."',
+	'"The number you have dialled is still in the storm."',
+	'"Which one are you? Wave. No. Don\'t wave."',
+} :: { string }
+
+---------------------------------------------------------------- Las preguntas de Miss Noon
+export type Question = { text: string, answers: { string }, right: number }
+-- La respuesta correcta va siempre la primera; el servidor las baraja antes de enviarlas.
+Almanac.Lessons = {
+	{ "The Eye opens. What do you do?", "I stand still", "I run home", "I wave" },
+	{ "How many scarecrows are on this farm?", "Three", "Four", "There is one behind me" },
+	{ "The goat calls your name. What do you do?", "I let go of the rope", "I answer it", "I pull harder" },
+	{ "What do you do with a doll you find at night?", "Give it to the well", "Take it home", "Name it" },
+	{ "Which light is safe?", "The one in my yard", "The one that moves", "The one with a gift" },
+	{ "What color was the crayon?", "Red", "Blue", "I don't remember" },
+	{ "How do you treat a shy dog?", "I don't stare", "I stare", "I run at it" },
+	{ "It is dark in your yard. Is it safe?", "No", "Yes", "Only on Sundays" },
+} :: { { string } }
+
+---------------------------------------------------------------- Números de las criaturas
+Almanac.Goat = { Every = 27, Warn = 1.3, Listen = 3.4, Patience = 0.45, Speed = 33, Chase = 5.5, Reach = 6.5 }
+Almanac.Lantern = { Lit = 6, Flicker = 0.9, Out = 3, Danger = 14, Take = 7, Patience = 0.35, Move = 14 }
+Almanac.Dog =
+	{ Sight = 95, Cone = 0.93, Patience = 2, Warn = 0.45, Speed = 36, Chase = 4, Reach = 6.5, Walk = 15, Sit = 11 }
+Almanac.Doll = { Hold = 42, Rest = 24, Touch = 8, Well = 13, Back = 4 }
+Almanac.Noon = { Every = 32, Answer = 16, Leave = 30, Gap = 11 }
+
+return Almanac

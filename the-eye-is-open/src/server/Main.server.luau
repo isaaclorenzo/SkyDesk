@@ -23,6 +23,10 @@ local Night = require(script.Parent.Night)
 local Eye = require(script.Parent.Eye)
 local Scarecrows = require(script.Parent.Scarecrows)
 local Mimics = require(script.Parent.Mimics)
+local Story = require(script.Parent.Story)
+local Creatures = require(script.Parent.Creatures)
+local Omens = require(script.Parent.Omens)
+local Chores = require(script.Parent.Chores)
 
 Players.CharacterAutoLoads = false
 
@@ -51,9 +55,11 @@ local function onCharacter(session: Sessions.Session, character: Model)
 		else Layout.yardCFrame(session.yard) * CFrame.new(Layout.SpawnOffset + Vector3.new(0, 4, 0))
 	character:PivotTo(spawn)
 	session.flight = nil
-	session.flightImmune = Storm.now() + 6
+	-- La primera vez, tiempo de sobra para leer las cuatro láminas del principio.
+	session.flightImmune = Storm.now() + (if session.data.flags.intro then 6 else 26)
 	Carry.respawned(session)
 	LauncherVisual.apply(session)
+	Story.dress(session)
 	humanoid.Died:Once(function()
 		Tugs.release(session)
 		session.flight = nil
@@ -95,6 +101,9 @@ end
 Net.on("ready", function(player: Player)
 	Storm.sendAll(player)
 	Eye.send(player)
+	Omens.send(player)
+	Story.send(player)
+	Chores.send(player)
 	local session = Sessions.get(player)
 	if session then
 		session.dirty = true
@@ -130,6 +139,7 @@ Players.PlayerRemoving:Connect(function(player)
 		Carry.forget(player)
 		Eye.forget(player)
 		Mimics.forget(player)
+		Creatures.forget(player)
 		Sessions.remove(player)
 		Rewards.queueFriends()
 	end
@@ -144,8 +154,18 @@ Rewards.start()
 Boards.start()
 Scarecrows.start()
 Mimics.start()
+Story.start()
+Creatures.start()
 Flights.onTaken = Night.taken
-Storm.onPhase = Night.phase
+Storm.onBigOne = function()
+	Story.meetAll("Hollow")
+end
+Storm.onPhase = function(name: string)
+	Night.phase(name)
+	Omens.phase(name)
+	Story.phase(name)
+	Chores.phase(name)
+end
 
 Players.PlayerAdded:Connect(onJoin)
 for _, player in Players:GetPlayers() do
@@ -190,6 +210,10 @@ RunService.Heartbeat:Connect(function(dt)
 		Eye.step(slowClock)
 		Flights.step(Eye.state == "open")
 		Scarecrows.step(slowClock)
+		Omens.step()
+		Creatures.step(slowClock)
+		Chores.step(slowClock)
+		Story.step()
 		for _, session in Sessions.all do
 			yardZones(session, slowClock)
 		end

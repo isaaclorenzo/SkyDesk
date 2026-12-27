@@ -14,6 +14,7 @@ Ink.Black = rgb("17120F")
 Ink.Paper = rgb("F2E6C9")
 Ink.Red = rgb("E5322D")
 Ink.Butter = rgb("F2B632")
+Ink.fog = 0 -- 0..1, lo pone Vibe en las noches de niebla
 
 -- Las cuatro tintas de la noche, de la más oscura al papel.
 local TONES = { rgb("17120F"), rgb("3B3028"), rgb("7D6C54"), rgb("CDBC94") }
@@ -289,8 +290,9 @@ function Ink.step(dark: number, red: number, storm: string, t: number, dt: numbe
 		-- El mismo papel que la cúpula: si un aparato flojo no la dibuja, el cielo sigue siendo de papel.
 		atmosphere.Color = mixed[2]
 		atmosphere.Decay = mixed[2]
-		atmosphere.Density = 0.1 + dark * 0.05 -- poca: la cúpula tiene que verse nítida
-		atmosphere.Haze = 2
+		-- Poca, para que la cúpula se vea nítida. Salvo las noches de niebla.
+		atmosphere.Density = 0.1 + dark * 0.05 + Ink.fog * 0.4
+		atmosphere.Haze = 2 + Ink.fog * 7
 	end
 	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	if grade then

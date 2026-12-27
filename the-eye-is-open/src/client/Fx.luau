@@ -29,6 +29,11 @@ local BUILTIN: { [string]: { any } } = {
 	Scare = { "rbxasset://sounds/collide.wav", 1.7, 1 },
 	LightsOut = { "rbxasset://sounds/switch.wav", 0.5, 0.9 },
 	Dawn = { "rbxasset://sounds/victory.wav", 0.85, 0.5 },
+	Radio = { "rbxasset://sounds/clickfast.wav", 0.6, 0.4 },
+	Page = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 0.5 },
+	Goat = { "rbxasset://sounds/electronicpingshort.wav", 0.45, 0.9 },
+	Growl = { "rbxasset://sounds/bass.wav", 0.5, 0.9 },
+	Giggle = { "rbxasset://sounds/electronicpingshort.wav", 2, 0.5 },
 }
 
 local sfx = Instance.new("SoundGroup")

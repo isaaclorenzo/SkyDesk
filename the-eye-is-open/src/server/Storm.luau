@@ -9,6 +9,7 @@ local StormMath = require(Shared.StormMath)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.Layout)
 local Horror = require(Shared.Horror)
+local Almanac = require(Shared.Almanac)
 local Net = require(Shared.Net)
 local Sessions = require(script.Parent.Sessions)
 local Yards = require(script.Parent.Yards)
@@ -56,6 +57,10 @@ Storm.bigOne = nil :: { id: number, ends: number }?
 Storm.onRemoved = function(_item: StormItem, _reason: string) end
 Storm.onBigOneFailed = function(_item: StormItem) end
 Storm.onPhase = function(_name: string) end
+Storm.onBigOne = function() end
+-- Lo que tiene de especial esta noche (lo rellena Omens).
+Storm.mood = {} :: Almanac.Mood
+Storm.goldUntil = 0 -- el pozo ha pagado: hasta entonces sale mucho dorado
 
 -- Cuántos objetos hay de cada altura según la intensidad.
 local DENSITY = {
@@ -166,7 +171,7 @@ function Storm.rollSize(): number
 end
 
 function Storm.rollVariant(): string?
-	if rng:NextNumber() < 0.02 then
+	if rng:NextNumber() < math.max(0.02, Storm.mood.golden or 0, if Storm.now() < Storm.goldUntil then 0.3 else 0) then
 		return "Golden"
 	end
 	local storm = Storms.Types[Storm.type]
@@ -423,6 +428,7 @@ local function bigOne(now: number, t: number)
 		})
 		Storm.bigOne = { id = item.id, ends = now + Storms.BigOneLength }
 		Net.all("bigone", item.id, now + Storms.BigOneLength)
+		Storm.onBigOne()
 	end
 	local big = Storm.bigOne
 	if big and now >= big.ends then

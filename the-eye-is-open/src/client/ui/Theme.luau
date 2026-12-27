@@ -2,8 +2,9 @@
 -- Piezas de interfaz reutilizables: mismo trazo grueso y mismos colores en todo el juego.
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Fx = require(script.Parent.Parent.Fx)
-local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ItemVisual = require(Shared.ItemVisual)
 
 local Theme = {}
@@ -195,6 +196,88 @@ function Theme.portrait(kind: string, variant: string?, size: number, props: Pro
 	frame.CurrentCamera = camera
 	for key, value in props do
 		(frame :: any)[key] = value
+	end
+	return frame
+end
+
+-- Un ojo dibujado: párpado, blanco, iris y pupila. Devuelve el marco y una función para abrirlo (0..1).
+function Theme.eye(props: Props): (Frame, (number) -> ())
+	local frame = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(120, 120) })
+	local function disc(color: Color3, width: number, height: number, parent: Instance, z: number): Frame
+		return new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(width, height),
+			BackgroundColor3 = color,
+			ZIndex = z,
+			Parent = parent,
+		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	end
+	local lid = disc(Theme.Ink, 1, 0.66, frame, 1)
+	local white = disc(Color3.fromHex("F2E6C9"), 0.9, 0.56, frame, 2)
+	local iris = disc(Color3.fromHex("E5322D"), 0.4, 0.4, frame, 3)
+	local pupil = disc(Color3.fromHex("17120F"), 0.09, 0.32, frame, 4)
+	for key, value in props do
+		(frame :: any)[key] = value
+	end
+	return frame,
+		function(open: number)
+			open = math.clamp(open, 0, 1)
+			lid.Size = UDim2.fromScale(1, 0.05 + 0.61 * open)
+			white.Size = UDim2.fromScale(0.9, 0.56 * open)
+			iris.Size = UDim2.fromScale(0.4, math.min(0.4, 0.6 * open))
+			pupil.Size = UDim2.fromScale(0.09, math.min(0.32, 0.5 * open))
+			white.Visible, iris.Visible, pupil.Visible = open > 0.03, open > 0.03, open > 0.03
+		end
+end
+
+-- Retrato de una criatura del almanaque. shadow = silueta de lo que aún no has visto.
+function Theme.creature(id: string, props: Props, shadow: boolean?): GuiObject
+	if id == "Eye" then
+		local holder = new("Frame", { BackgroundTransparency = 1 })
+		Theme.eye({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.86, 0.86),
+			Parent = holder,
+		})
+		new("UIAspectRatioConstraint", { Parent = holder:FindFirstChildOfClass("Frame") })
+		for key, value in props do
+			holder[key] = value
+		end
+		return holder
+	end
+	local frame = new("ViewportFrame", {
+		BackgroundTransparency = 1,
+		Ambient = if shadow then Color3.new() else Color3.fromHex("CFC6B2"),
+		LightColor = if shadow then Color3.new() else Color3.fromHex("FFF4DC"),
+		LightDirection = Vector3.new(0.4, -1, 0.7),
+	})
+	if shadow then
+		frame.ImageColor3 = Color3.fromHex("3B3028")
+	end
+	local model: Model
+	local extent: Vector3
+	if id == "Mimic" or id == "Hollow" then
+		model = ItemVisual.create(if id == "Mimic" then "Duck" else "Cow", nil, 1, 1)
+		ItemVisual.hollow(model, Color3.fromHex("E5322D"), Color3.fromHex("2B211C"))
+		ItemVisual.jaws(model, Color3.fromHex("E5322D"))
+		extent = model:GetAttribute("Extent") :: Vector3
+	else
+		local source = ReplicatedStorage:WaitForChild("Monsters"):WaitForChild(id) :: Model
+		model = source:Clone()
+		if id ~= "Rose" and id ~= "Page" then
+			ItemVisual.glow(model, Color3.fromHex("E5322D"))
+		end
+		extent = model:GetAttribute("Size") :: Vector3
+	end
+	model:PivotTo(CFrame.new())
+	model.Parent = frame
+	local camera = new("Camera", { FieldOfView = 30, Parent = frame })
+	camera.CFrame = CFrame.lookAt(Vector3.new(-0.42, 0.12, -1).Unit * extent.Magnitude * 1.75, Vector3.zero)
+	frame.CurrentCamera = camera
+	for key, value in props do
+		frame[key] = value
 	end
 	return frame
 end

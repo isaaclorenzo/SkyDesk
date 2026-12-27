@@ -12,6 +12,7 @@ local Storm = require(script.Parent.Storm)
 local Night = require(script.Parent.Night)
 local Flights = require(script.Parent.Flights)
 local Eye = require(script.Parent.Eye)
+local Story = require(script.Parent.Story)
 
 export type Crow = {
 	model: Model,
@@ -95,7 +96,13 @@ local function hunt(crow: Crow, now: number, dt: number)
 		Flights.begin(target, "scarecrow")
 		return
 	end
-	local goal = crow.position + flat.Unit * math.min(flat.Magnitude, Horror.crowSpeed(Storm.ef) * dt)
+	if flat.Magnitude < 60 then
+		Story.meet(target, "Scarecrow")
+	end
+	local speed = Horror.crowSpeed(Storm.ef)
+		* (Storm.mood.crowSpeed or 1)
+		* (if Sessions.carries(target, "Feather") then 0.8 else 1)
+	local goal = crow.position + flat.Unit * math.min(flat.Magnitude, speed * dt)
 	if not Night.safe(goal + Vector3.new(0, 3, 0)) then
 		put(crow, CFrame.lookAt(goal, Vector3.new(prey.X, goal.Y, prey.Z)))
 	end
@@ -103,7 +110,11 @@ end
 
 function Scarecrows.step(dt: number)
 	local now = Storm.now()
-	local awake = if Storm.ef > 0 then Horror.crows(Storm.ef, Sessions.countPlayers()) else 0
+	local mood = Storm.mood
+	local awake = if Storm.ef == 0 or mood.crows == "none"
+		then 0
+		elseif mood.crows == "all" then Horror.CrowPosts
+		else Horror.crows(Storm.ef, Sessions.countPlayers())
 	for i, crow in crows do
 		if i > awake then
 			if crow.position ~= crow.post.Position then
@@ -114,6 +125,14 @@ function Scarecrows.step(dt: number)
 			-- Cuando el Ojo mira, hasta ellos se quedan quietos.
 			hunt(crow, now, dt)
 		end
+	end
+end
+
+-- La campana del granero los manda a su poste.
+function Scarecrows.banish(seconds: number)
+	for _, crow in crows do
+		goHome(crow, seconds)
+		crow.model:SetAttribute("Target", 0)
 	end
 end
 

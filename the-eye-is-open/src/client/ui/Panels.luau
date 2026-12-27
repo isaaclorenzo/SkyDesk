@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local SocialService = game:GetService("SocialService")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Almanac = require(Shared.Almanac)
 local Items = require(Shared.Items)
 local Storms = require(Shared.Storms)
 local Gear = require(Shared.Gear)
@@ -20,6 +21,7 @@ local Panels = {}
 local new, text = Theme.new, Theme.text
 
 local COLORS = {
+	Almanac = Color3.fromHex("8A5F3A"),
 	Gear = Theme.Blue,
 	Yard = Theme.Green,
 	Album = Theme.Purple,
@@ -28,6 +30,7 @@ local COLORS = {
 	Shop = Theme.Yellow,
 } :: { [string]: Color3 }
 local TITLES = {
+	Almanac = "📜 THE ALMANAC",
 	Gear = "🛠️ GEAR",
 	Yard = "🏡 MY YARD",
 	Album = "📖 STORM ALBUM",
@@ -199,6 +202,203 @@ local function gridHolder(order: number, cellX: number, cellY: number, count: nu
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+end
+
+---------------------------------------------------------------- Almanaque
+local chapter = "Tonight"
+local CHAPTERS =
+	{ { "Tonight", "TONIGHT" }, { "Drawings", "DRAWINGS" }, { "Pages", "PAGES" }, { "Keepsakes", "KEEPSAKES" } }
+
+local function words(
+	message: string,
+	size: number,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	parent: Instance,
+	color: Color3?
+): TextLabel
+	return text(message, size, {
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.new(1, -x - width, 0, height),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextWrapped = true,
+		TextColor3 = color or Theme.Ink,
+		Parent = parent,
+	}, 0)
+end
+local FADED = Color3.fromHex("6E5F4C")
+
+local function lastPage(order: number, p: any)
+	if not Almanac.canEnd(p.story, "Close") and not Almanac.canEnd(p.story, "Rose") then
+		return
+	end
+	local rose = p.story.edition == 2
+	local frame = card(order, 170, { BackgroundColor3 = Color3.fromHex("F6EFDC") })
+	words("THE LAST PAGE IS BLANK", 28, 20, 14, 20, 34, frame)
+	words(
+		if rose
+			then "Someone has written, very small, in red: you have a rope."
+			else "Whatever you draw here will come true. There is one red crayon, and one of you.",
+		18,
+		20,
+		52,
+		20,
+		44,
+		frame,
+		FADED
+	)
+	local options = if rose then { "Rose" } else { "Close", "Open" }
+	for i, id in options do
+		Theme.button(Almanac.Endings[id].button, if id == "Close" then Theme.Red else Theme.Green, {
+			Name = "Ending" .. id,
+			Position = UDim2.new((i - 1) / #options, 16, 1, -66),
+			Size = UDim2.new(1 / #options, -32, 0, 50),
+			TextSize = 21,
+			Parent = frame,
+		}, function()
+			Panels.close()
+			Net.toServer("ending", id)
+		end)
+	end
+end
+
+local chapters: { [string]: (any) -> () } = {}
+function chapters.Tonight(p)
+	lastPage(2, p)
+	local omen = State.omen
+	if omen then
+		local frame = card(3, 128)
+		text(omen.icon, 58, { Size = UDim2.fromOffset(96, 128), Parent = frame }, 0)
+		words(string.upper(omen.name), 27, 100, 10, 16, 32, frame)
+		words('📻 "' .. omen.radio .. '"', 17, 100, 44, 16, 44, frame, FADED)
+		words(omen.rule, 19, 100, 94, 16, 26, frame, Theme.Red)
+	end
+	heading(4, "How a night works")
+	for i, row in
+		{
+			{ "🎣", "PULL", "Hook things in the storm. Hold to pull, let go when the bar turns pink." },
+			{ "🏡", "BRING IT HOME", "Your yard earns cash with everything you save. Lit yards are safe." },
+			{ "👁️", "FREEZE", "Pulling makes noise. When the Eye opens, don't move." },
+			{ "🕯️", "KEEP A CANDLE", "You have two. Keep one lit until 6 AM to grow your streak." },
+			{ "📜", "FIND THE PAGE", "One falls every night. Twelve of them tell you why all this happens." },
+		}
+	do
+		local frame = card(4 + i, 62)
+		text(row[1], 32, { Size = UDim2.fromOffset(66, 62), Parent = frame }, 0)
+		words(row[2], 20, 70, 7, 16, 24, frame)
+		words(row[3], 16, 70, 32, 16, 24, frame, FADED)
+	end
+end
+
+function chapters.Drawings(p)
+	heading(2, "Eight children drew them. Each one does exactly what they wrote.")
+	for i, creature in Almanac.Creatures do
+		local known = p.met[creature.id] == true
+		local frame = card(2 + i, 150)
+		Theme.creature(creature.id, {
+			Position = UDim2.fromOffset(8, 8),
+			Size = UDim2.fromOffset(120, 134),
+			Parent = frame,
+		}, not known)
+		words(if known then string.upper(creature.name) else "? ? ?", 24, 140, 8, 16, 30, frame)
+		if known then
+			words(creature.by .. '. "' .. creature.wrote .. '"', 16, 140, 38, 16, 38, frame, FADED)
+			words(creature.rule, 19, 140, 78, 16, 24, frame, Theme.Red)
+			words(creature.how, 16, 140, 103, 16, 40, frame)
+		else
+			words("You haven't met this one yet. You will.", 17, 140, 42, 16, 40, frame, FADED)
+		end
+	end
+end
+
+function chapters.Pages(p)
+	lastPage(2, p)
+	local story = p.story
+	local pages = if story.edition > 2 then Almanac.PageCount else story.pages
+	heading(
+		3,
+		string.format(
+			"%s   %d of %d",
+			if story.edition == 1 then "Ada's pages" else "Ada's pages, and what Rose wrote on them",
+			pages,
+			Almanac.PageCount
+		)
+	)
+	for i, body in Almanac.Pages do
+		-- En la segunda vuelta ya te sabes el texto; lo que falta son los márgenes.
+		local known = story.edition > 1 or i <= pages
+		local note = if story.edition > 1 and i <= pages then Almanac.Margins[i] else nil
+		if (i - 1) % 3 == 0 then
+			heading(i * 3 + 1, Almanac.Chapters[(i - 1) // 3 + 1])
+		end
+		local frame = card(i * 3 + 2, if not known then 46 elseif note then 116 else 84)
+		words(tostring(i), 24, 16, 10, 16, 30, frame, FADED)
+		words(
+			if known then body else "This page is still in the storm.",
+			18,
+			54,
+			12,
+			16,
+			62,
+			frame,
+			if known then nil else FADED
+		)
+		if note then
+			local margin = words(note, 26, 54, 78, 16, 32, frame, Theme.Red)
+			margin.FontFace = Font.new(Font.fromEnum(Enum.Font.IndieFlower).Family, Enum.FontWeight.Bold)
+		end
+	end
+	heading(40, "Ada always did hide things in first letters.")
+end
+
+function chapters.Keepsakes(p)
+	heading(2, "Carry one. Read more pages to find more.")
+	for i, keepsake in Almanac.Keepsakes do
+		local owned = Almanac.hasKeepsake(p.story, keepsake.id)
+		local worn = p.story.keepsake == keepsake.id
+		buyRow(
+			2 + i,
+			if owned then keepsake.icon else "❔",
+			if owned then keepsake.name else "Page " .. keepsake.pages,
+			if owned
+				then keepsake.text
+				else string.format("Read %d pages (you have %d)", keepsake.pages, Almanac.read(p.story)),
+			if worn then "CARRYING" elseif owned then "CARRY" else "LOCKED",
+			owned and not worn,
+			function()
+				Net.toServer("keepsake", keepsake.id)
+			end
+		)
+	end
+end
+
+function builders.Almanac(p)
+	local tabs = new("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, -8, 0, 46),
+		LayoutOrder = 1,
+		Parent = body,
+	}, { Theme.list(8, true) })
+	for i, info in CHAPTERS do
+		Theme.button(info[2], if chapter == info[1] then Theme.Ink else Color3.fromHex("A98B5F"), {
+			Name = "Tab" .. info[1],
+			LayoutOrder = i,
+			Size = UDim2.new(0.25, -6, 1, -4),
+			TextSize = 19,
+			Parent = tabs,
+		}, function()
+			chapter = info[1]
+			body.CanvasPosition = Vector2.zero
+			Panels.rebuild()
+		end)
+	end
+	chapters[chapter](p)
+end
+function Panels.chapter(name: string)
+	chapter = name
 end
 
 function builders.Yard(p)
@@ -711,6 +911,10 @@ local function makeSignature(p: any): string
 	for _ in p.index do
 		found += 1
 	end
+	local met = 0
+	for _ in p.met do
+		met += 1
+	end
 	return table.concat({
 		current or "",
 		p.launcher,
@@ -730,6 +934,11 @@ local function makeSignature(p: any): string
 		found,
 		p.friends,
 		tostring(p.restricted),
+		p.story.pages,
+		p.story.edition,
+		p.story.keepsake,
+		met,
+		if State.omen then State.omen.id else "",
 	}, "/")
 end
 

@@ -20,7 +20,7 @@ function Guide.start()
 	local rootFrame = Theme.canvas("Guide", 0)
 	local banner = Theme.text("", 34, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 122),
+		Position = UDim2.new(0.5, 0, 0, 170),
 		Size = UDim2.fromOffset(900, 44),
 		Visible = false,
 		Parent = rootFrame,

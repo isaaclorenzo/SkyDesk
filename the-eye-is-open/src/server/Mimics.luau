@@ -8,6 +8,7 @@ local Sessions = require(script.Parent.Sessions)
 local Carry = require(script.Parent.Carry)
 local Storm = require(script.Parent.Storm)
 local Night = require(script.Parent.Night)
+local Story = require(script.Parent.Story)
 
 local Mimics = {}
 local lastDrop: { [Player]: number } = {}
@@ -18,6 +19,7 @@ local function home(session: Sessions.Session, carried: Sessions.Carried)
 	session.dirty = true
 	Night.lightsOut(session.yard, Horror.DarkTime)
 	Sessions.stat(session, "fooled", 1)
+	Story.meet(session, "Mimic")
 	Net.all(
 		"mimicHome",
 		session.player.UserId,
@@ -45,6 +47,7 @@ local function drop(player: Player, index: any)
 		local cash = Sessions.minutes(session, 1, 60)
 		Sessions.addCash(session, cash, "SpottedMimic")
 		Sessions.stat(session, "spotted", 1)
+		Story.meet(session, "Mimic")
 		Sessions.quest(session, "mimic", 1)
 		Net.to(player, "mimicSpotted", cash, { k = item.k, v = item.v, s = item.s })
 	elseif Storm.ef > 0 then

@@ -4,6 +4,7 @@ local CaptureService = game:GetService("CaptureService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Almanac = require(Shared.Almanac)
 local Items = require(Shared.Items)
 local Economy = require(Shared.Economy)
 local Gear = require(Shared.Gear)
@@ -28,18 +29,14 @@ local STYLE = {
 } :: { [string]: Color3 }
 
 -- Siempre se explica por qué ha pasado: un susto que no se entiende solo enfada.
-local TAKEN = {
-	eye = "IT SAW YOU MOVE",
-	scarecrow = "YOU LOOKED AWAY",
-	yank = "IT PULLED YOU IN",
-	sucked = "TOO CLOSE",
-} :: { [string]: string }
+local TAKEN = { yank = "IT PULLED YOU IN", sucked = "TOO CLOSE" } :: { [string]: string }
 local TAKEN_TIP = {
-	eye = "When the Eye opens: stop, let go, wait",
-	scarecrow = "Keep the scarecrow on your screen",
 	yank = "That was way too heavy. Get more POWER first",
 	sucked = "Stay outside the dust ring",
 } :: { [string]: string }
+for reason, id in Almanac.Alias do
+	TAKEN[reason], TAKEN_TIP[reason] = Almanac.ById[id].taken, Almanac.ById[id].tip
+end
 
 local root: Frame
 local toastList: Frame
@@ -336,7 +333,7 @@ function Popups.start()
 	toastList:FindFirstChildOfClass("UIListLayout").VerticalAlignment = Enum.VerticalAlignment.Bottom
 	announceList = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 188),
+		Position = UDim2.new(0.5, 0, 0, 214),
 		Size = UDim2.fromOffset(620, 130),
 		BackgroundTransparency = 1,
 		Parent = root,
@@ -411,6 +408,17 @@ function Popups.start()
 	-- Con el Ojo despierto solo importa una cosa: se callan los demás avisos.
 	State.on("eye", function(state: string)
 		announceList.Visible = state == "asleep"
+	end)
+	State.on("praise", function(words: string, cash: number)
+		floating(words, Color3.fromHex("C9DE86"), 40)
+		if cash > 0 then
+			Popups.toast("+" .. Format.cash(cash), "cash")
+			Fx.play("Cash", 1.1)
+		end
+	end)
+	State.on("chore", function(chore: any)
+		Fx.play("Upgrade", 1.1)
+		Popups.announce(chore.icon .. " Done! " .. chore.reward, "gold")
 	end)
 	State.on("behind", function()
 		floating("BEHIND YOU", Theme.Red, 58)

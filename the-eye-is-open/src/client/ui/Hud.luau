@@ -6,6 +6,7 @@ local SocialService = game:GetService("SocialService")
 local Workspace = game:GetService("Workspace") :: any
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Almanac = require(Shared.Almanac)
 local Items = require(Shared.Items)
 local Storms = require(Shared.Storms)
 local Gear = require(Shared.Gear)
@@ -44,6 +45,21 @@ function Hud.questReady(): number
 		end
 	end
 	return ready
+end
+
+-- Lo que había en el almanaque la última vez que lo abriste.
+local seenPages: number? = nil
+local function amount(p: any): number
+	local count = Almanac.read(p.story)
+	for _ in p.met do
+		count += 1
+	end
+	return count
+end
+function Hud.unread(p: any): boolean
+	local now = amount(p)
+	seenPages = seenPages or now
+	return now > (seenPages :: number) or Almanac.canEnd(p.story, "Close") or Almanac.canEnd(p.story, "Rose")
 end
 
 function Hud.start(openPanel: (string) -> ())
@@ -234,7 +250,7 @@ function Hud.start(openPanel: (string) -> ())
 	end)
 	local grid = new(
 		"Frame",
-		{ Size = UDim2.fromOffset(230, 158), BackgroundTransparency = 1, LayoutOrder = 5, Parent = left },
+		{ Size = UDim2.fromOffset(302, 158), BackgroundTransparency = 1, LayoutOrder = 5, Parent = left },
 		{
 			new("UIGridLayout", {
 				CellSize = UDim2.fromOffset(68, 68),
@@ -247,6 +263,7 @@ function Hud.start(openPanel: (string) -> ())
 	local badges: { [string]: TextLabel } = {}
 	for i, info: any in
 		{
+			{ "Almanac", "📜", "ALMANAC", Color3.fromHex("8A5F3A") },
 			{ "Gear", "🛠️", "GEAR", Theme.Blue },
 			{ "Yard", "🏡", "YARD", Theme.Green },
 			{ "Album", "📖", "ALBUM", Theme.Purple },
@@ -257,6 +274,10 @@ function Hud.start(openPanel: (string) -> ())
 	do
 		local button = Theme.button("", info[4], { Name = info[1], LayoutOrder = i, Parent = grid }, function()
 			openPanel(info[1])
+			if info[1] == "Almanac" and State.profile then
+				seenPages = amount(State.profile)
+				badges.Almanac.Visible = Hud.unread(State.profile)
+			end
 		end)
 		text(info[2], 30, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 3), Parent = button }, 0)
 		text(info[3], 15, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -21), Parent = button }, 2)
@@ -411,6 +432,8 @@ function Hud.start(openPanel: (string) -> ())
 	---------------------------------------------------------------- Actualización
 	local shownCash, shownPower = 0, 0
 	State.on("profile", function(p)
+		-- Hay algo que leer: una página sin abrir, una criatura nueva o el final.
+		badges.Almanac.Visible = Hud.unread(p)
 		badges.Gear.Visible = false
 		local nextGear, nextTrainer = Gear.Launchers[p.launcher + 1], Gear.Trainers[p.trainer + 1]
 		if
@@ -475,7 +498,12 @@ function Hud.start(openPanel: (string) -> ())
 		local phase, remaining, t = World.phase()
 		local def = Storms.Types[storm.type]
 		if phase.ef > 0 then
-			stormName.Text = string.format("%s %s   •   %s", def.icon, Horror.clock(t), string.upper(def.name))
+			stormName.Text = string.format(
+				"%s %s   •   %s",
+				def.icon,
+				Horror.clock(t),
+				string.upper(if State.omen then State.omen.name else def.name)
+			)
 		elseif phase.name == "Rain" then
 			stormName.Text = "🌅 DAWN! GRAB EVERYTHING!"
 		else
@@ -498,6 +526,9 @@ function Hud.start(openPanel: (string) -> ())
 		barFill.BackgroundColor3 = def.funnel2
 		local first = Storms.Types[storm.upcoming[1]]
 		local upcoming = first.icon .. " " .. first.name .. " in " .. Format.time(Storms.CycleLength - t)
+		if phase.ef == 0 and State.omen and phase.name ~= "Rain" then
+			upcoming = "Tonight: " .. State.omen.icon .. " " .. State.omen.name
+		end
 		if phase.ef > 0 and phase.ef < 5 then
 			upcoming = string.format("Survive until 6:00 AM   •   EF%d in %s", phase.ef + 1, Format.time(remaining))
 		end

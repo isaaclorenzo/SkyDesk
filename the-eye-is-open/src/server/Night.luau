@@ -94,6 +94,9 @@ local function dawn()
 	for _, session in Sessions.all do
 		local data = session.data
 		local info: { [string]: any } = { streak = data.streak, nights = data.stats.nights }
+		if session.counts then
+			data.stats.seen += 1
+		end
 		if session.candles <= 0 then
 			info.result = "taken"
 		elseif not session.counts then
@@ -104,7 +107,10 @@ local function dawn()
 			data.streak += 1
 			data.stats.nights += 1
 			data.stats.bestStreak = math.max(data.stats.bestStreak, data.streak)
-			local cash = Sessions.minutes(session, 1.5 + 0.25 * math.min(Horror.MaxStreak, data.streak), 80)
+			local cash = math.floor(
+				Sessions.minutes(session, 1.5 + 0.25 * math.min(Horror.MaxStreak, data.streak), 80)
+					* (Storm.mood.pay or 1)
+			)
 			Sessions.addCash(session, cash, "NightSurvived")
 			Sessions.quest(session, "night", 1)
 			info.result, info.streak, info.nights, info.cash = "survived", data.streak, data.stats.nights, cash

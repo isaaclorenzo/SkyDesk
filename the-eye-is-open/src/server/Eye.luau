@@ -9,6 +9,7 @@ local Sessions = require(script.Parent.Sessions)
 local Storm = require(script.Parent.Storm)
 local Night = require(script.Parent.Night)
 local Flights = require(script.Parent.Flights)
+local Story = require(script.Parent.Story)
 
 local Eye = {}
 Eye.state = "asleep" -- "asleep" | "stirring" | "open"
@@ -39,7 +40,7 @@ function Eye.add(player: Player, amount: number)
 	end
 end
 
-local function isPulling(session: Sessions.Session): (boolean, number)
+function Eye.isPulling(session: Sessions.Session): (boolean, number)
 	local puller = session.tug and session.tug.state.pullers[session.player]
 	if puller and puller.pulling then
 		return true, puller.tension
@@ -54,15 +55,17 @@ local function listen(now: number, dt: number)
 	local players = Sessions.countPlayers()
 	local rise = Horror.baseNoise(Storm.ef, now - closedAt)
 	for player, session in Sessions.all do
-		local pulling, tension = isPulling(session)
+		local pulling, tension = Eye.isPulling(session)
 		if pulling then
 			-- Contra THE HOLLOW hay que tirar todos: el Ojo está más ocupado y oye la mitad.
-			local mine = Horror.pullNoise(tension, players) * (if Storm.bigOne then 0.5 else 1)
+			local mine = Horror.pullNoise(tension, players)
+				* (if Storm.bigOne then 0.5 else 1)
+				* (if Sessions.carries(session, "Socks") then 0.7 else 1)
 			rise += mine
 			blame[player] = (blame[player] or 0) + mine * dt
 		end
 	end
-	Eye.noise = math.min(1, Eye.noise + rise * dt)
+	Eye.noise = math.min(1, Eye.noise + rise * dt * (Storm.mood.noise or 1))
 	if Eye.noise >= 1 then
 		local culprit: Player?, most = nil, 0
 		for player, amount in blame do
@@ -77,6 +80,7 @@ local function listen(now: number, dt: number)
 			end
 		end
 		change("stirring", Horror.Stir, culprit)
+		Story.meetAll("Eye")
 	end
 end
 
@@ -100,7 +104,7 @@ local function watch(now: number, dt: number)
 			continue
 		end
 		local speed = ((position - last) * Vector3.new(1, 0, 1)).Magnitude / dt
-		if speed > Horror.StillSpeed or isPulling(session) then
+		if speed > Horror.StillSpeed or Eye.isPulling(session) then
 			session.exposure += dt
 			if session.exposure >= Horror.Exposure then
 				session.inSight = false
@@ -137,6 +141,14 @@ local function close(reward: boolean)
 	closedAt = Storm.now()
 	table.clear(blame)
 	change("asleep", 0)
+end
+
+-- Durante unos segundos no oye nada (el molino la adormece).
+function Eye.lull(seconds: number)
+	if Eye.state == "asleep" then
+		Eye.noise = 0
+		closedAt = math.max(closedAt, Storm.now() + seconds - Horror.Rest)
+	end
 end
 
 local sendClock = 0
