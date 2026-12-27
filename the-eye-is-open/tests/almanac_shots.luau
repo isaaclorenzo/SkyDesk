@@ -9,8 +9,10 @@ local function server(name) return E.require(E.server, E.service("ServerScriptSe
 local function shared(name) return E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild(name)) end
 local Sessions, Storm, Eye, Crows, Creatures, Chores, Story, Yards, Omens = server("Sessions"), server("Storm"), server("Eye"), server("Scarecrows"), server("Creatures"), server("Chores"), server("Story"), server("Yards"), server("Omens")
 local Almanac, Layout, Net = shared("Almanac"), shared("Layout"), shared("Net")
-local tonight = "Supper"
-Almanac.choose = function() return Almanac.OmenById[tonight] end
+local Nights, Hours = shared("Nights"), server("Hours")
+Nights.forced = "Supper"
+local hoursStep = Hours.step
+Hours.step = function() end
 Crows.step, Eye.step, Chores.step = function() end, function() end, function() end
 E.traffic = {}
 table.insert(Storm.queue, { storm = "Normal", by = "" })
@@ -109,7 +111,21 @@ if part == "mundo" then
 	E.inside(a.c, function() a:client("Scares").drawing("Dog") end) run(0.35) shot(a, "d3_susto_perro") run(1)
 	E.inside(a.c, function() a:client("Scares").drawing("Doll") end) run(0.35) shot(a, "d4_susto_muneca")
 	E.inside(a.c, function() a:client("Scares").drawing("Lantern") end) run(0.35) shot(a, "d5_susto_farol")
-	tonight = "Fog" inServer(function() Omens.set(Almanac.OmenById.Fog) end) hold(8) shot(a, "e1_niebla")
+	Nights.forced = "Fog" inServer(Omens.redo) hold(8) shot(a, "e1_niebla")
+elseif part == "papeles" then
+	-- La misma granja, impresa en cada papel, con lo que se ha tragado cada noche
+	waitPhase("Rain") waitPhase("EF1")
+	for i, id in { "Fair", "Zoo", "Bathroom", "Coast", "Sky" } do
+		inServer(function()
+			Storm.type = "Normal"
+			Net.all("storm", Storm.packState())
+			Storm.haul = Nights.HaulById[id]
+			Storm.refill()
+			Net.all("omen", "Plain", id, Nights.Papers[i])
+		end)
+		hold(5, function() aim(a, V(-70, 0, 70), storm(60)) end) shot(a, "p" .. i .. "_" .. id)
+	end
+	inServer(function() Hours.begin("Toys") end) hold(1.5) shot(a, "p6_hora") shot(m, "p6_hora_movil")
 else
 	waitPhase("Rain") waitPhase("Calm") hold(4.5) shot(a, "f1_radio") shot(m, "f1_radio_movil")
 	waitPhase("EF1") hold(2) shot(a, "f2_titulo") shot(m, "f2_titulo_movil") hold(5)

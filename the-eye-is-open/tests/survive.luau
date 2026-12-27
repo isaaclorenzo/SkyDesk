@@ -8,8 +8,9 @@ E.boot()
 local function server(name) return E.require(E.server, E.service("ServerScriptService"):FindFirstChild("Server"):FindFirstChild(name)) end
 local Sessions, Storm, Night, Flights = server("Sessions"), server("Storm"), server("Night"), server("Flights")
 local omen = process.args[3]
-local Almanac = E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild("Almanac"))
-Almanac.choose = function() return Almanac.OmenById[omen or "Plain"] end
+local Nights = E.require(E.server, E.service("ReplicatedStorage"):FindFirstChild("Shared"):FindFirstChild("Nights"))
+Nights.forced = omen or "Plain"
+if process.args[4] then Nights.Hours = { Nights.HourById[process.args[4]] } Nights.Hours[1].gentle = true end
 E.noonRight = function() for _, x in server("Creatures").actors do if x.id == "Noon" and x.extra.question then return x.extra.question.right end end end
 E.step(0.05)
 Storm.seed = seed * 37 % 100

@@ -13,6 +13,9 @@ State.eye = { state = "asleep", ends = 0, noise = 0, culprit = 0 }
 State.danger = 0 -- 0..1, lo cerca que está el espantapájaros que te sigue
 -- Almanaque
 State.omen = nil :: any -- qué noche toca (Almanac.Omen)
+State.haul = nil :: any -- de qué va lleno el tornado (Nights.Haul)
+State.paper = "Sepia" -- en qué papel se imprime la noche
+State.hour = nil :: { hour: any, ends: number }? -- la sorpresa de la una
 State.chore = nil :: { id: string, ends: number, done: { number } }?
 State.page = nil :: Vector3? -- dónde ha caído la página de hoy
 State.reading = false -- hay una ficha, la radio o un título en pantalla: lo demás espera

@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
+local Nights = require(Shared.Nights)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local Storms = require(Shared.Storms)
@@ -201,16 +202,21 @@ end
 local function forecast()
 	local omen = State.omen
 	if omen then
-		Book.radio("📻  TONIGHT: " .. string.upper(omen.name) .. " " .. omen.icon, omen.radio, omen.rule, 12)
+		local message = omen.radio .. (if State.haul then " " .. State.haul.radio else "")
+		Book.radio("📻  TONIGHT: " .. string.upper(omen.name) .. " " .. omen.icon, message, omen.rule, 13)
 	end
 end
 
 local titleUntil = 0
+local titled: Frame? = nil
 -- El nombre de la noche, como el título de un capítulo.
 local function title()
 	local omen, p = State.omen, State.profile
 	if not omen or not p or Book.full then
 		return
+	end
+	if titled then
+		titled:Destroy()
 	end
 	local def = Storms.Types[State.storm.type]
 	local holder = new("Frame", {
@@ -221,7 +227,12 @@ local function title()
 		Parent = root,
 	})
 	local top = text(
-		string.format("NIGHT %d   •   %s %s", (p.stats.seen or 0) + 1, def.icon, string.upper(def.name)),
+		string.format(
+			"NIGHT %d   •   %s   •   %s",
+			(p.stats.seen or 0) + 1,
+			def.icon .. " " .. string.upper(def.name),
+			if State.haul then State.haul.icon .. " " .. State.haul.title else ""
+		),
 		20,
 		{ Size = UDim2.new(1, 0, 0, 26), Parent = holder },
 		2.5
@@ -251,6 +262,7 @@ local function title()
 			end
 		end
 	end)
+	titled = holder
 	titleUntil = os.clock() + 5.2
 	Debris:AddItem(holder, 5.2)
 end
@@ -343,7 +355,7 @@ end
 local alarm: TextLabel
 local alarmSub: TextLabel
 local caller = ""
-local shoutUntil, shout, shoutSub = 0, "", ""
+local shoutUntil, shout, shoutSub, shoutRed = 0, "", "", true
 
 -- Qué hay que hacer AHORA MISMO con las criaturas. Una sola cosa cada vez.
 local function warning(): (string?, string?, boolean)
@@ -351,7 +363,7 @@ local function warning(): (string?, string?, boolean)
 		return nil, nil, false
 	end
 	if os.clock() < shoutUntil then
-		return shout, shoutSub, true
+		return shout, shoutSub, shoutRed
 	end
 	local goat = Drawings.all.Goat
 	if goat and (goat.state == "warn" or goat.state == "listen") then
@@ -621,7 +633,7 @@ function Book.start()
 		Name = "Radio",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 118),
-		Size = UDim2.fromOffset(680, 128),
+		Size = UDim2.fromOffset(680, 154),
 		BackgroundColor3 = Theme.Ink,
 		BackgroundTransparency = 0.12,
 		Visible = false,
@@ -630,7 +642,7 @@ function Book.start()
 	radioTitle = text("", 25, { Position = UDim2.fromOffset(0, 8), Parent = radio, TextColor3 = Theme.Yellow }, 0)
 	radioLine = text("", 21, {
 		Position = UDim2.fromOffset(24, 40),
-		Size = UDim2.new(1, -48, 0, 54),
+		Size = UDim2.new(1, -48, 0, 80),
 		TextWrapped = true,
 		TextColor3 = PAPER,
 		Parent = radio,
@@ -660,20 +672,28 @@ function Book.start()
 	Net.on("read", read)
 	Net.on("question", question)
 	Net.on("ending", ending)
-	Net.on("omen", function(id: string)
-		State.omen = Almanac.OmenById[id]
+	Net.on("omen", function(id: string, haul: string, paper: string)
+		State.omen, State.haul, State.paper = Almanac.OmenById[id], Nights.HaulById[haul], paper
 		State.fire("omen")
 		-- Quien llega a mitad de la noche también tiene que saber en qué se mete.
 		if State.storm and World.phase().ef > 0 then
 			task.delay(1.5, title)
 		end
 	end)
+	-- La sorpresa de la una: el aviso, cinco segundos; la cuenta atrás se queda en el marcador.
+	Net.on("hour", function(id: string, ends: number)
+		local hour = Nights.HourById[id]
+		State.hour = { hour = hour, ends = ends }
+		shoutUntil, shoutRed = os.clock() + 5, not hour.gentle
+		shout, shoutSub = hour.icon .. " " .. hour.title, hour.rule
+		Fx.play(if hour.gentle then "Perfect" else "LightsOut")
+	end)
 	Net.on("goat", function(name: string)
 		caller = name
 		Fx.play("Goat")
 	end)
 	Net.on("hunted", function(id: string)
-		shoutUntil = os.clock() + 2.6
+		shoutUntil, shoutRed = os.clock() + 2.6, true
 		shout = "RUN TO A LIT YARD!"
 		shoutSub = if id == "Goat" then "You answered. It's coming to get you" else "You stared too long"
 		Fx.shake(1.2)
@@ -714,6 +734,9 @@ function Book.start()
 		State.reading = showing ~= nil or radio.Visible or Book.asking or os.clock() < titleUntil
 		local message, sub, urgent = warning()
 		alarm.Visible, alarmSub.Visible = message ~= nil, sub ~= nil
+		if titled then
+			titled.Visible = message == nil -- lo urgente manda sobre el título
+		end
 		if message and sub then
 			alarm.Text, alarmSub.Text = message, sub
 			alarm.TextColor3 = if urgent then Theme.Red else Theme.White

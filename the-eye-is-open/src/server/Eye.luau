@@ -151,6 +151,14 @@ function Eye.lull(seconds: number)
 	end
 end
 
+-- Una pesadilla: se despierta sin que nadie haya hecho ruido.
+function Eye.dream()
+	if Eye.state == "asleep" and Storm.ef > 0 then
+		change("stirring", Horror.Stir)
+		Story.meetAll("Eye")
+	end
+end
+
 local sendClock = 0
 function Eye.step(dt: number)
 	local now = Storm.now()

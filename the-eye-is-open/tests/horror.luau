@@ -11,7 +11,8 @@ local function shared(name) return E.require(E.server, E.service("ReplicatedStor
 local Sessions, Storm, Carry, Night, Eye, Crows, Yards = server("Sessions"), server("Storm"), server("Carry"), server("Night"), server("Eye"), server("Scarecrows"), server("Yards")
 local Config, Items, Horror, Layout = shared("Config"), shared("Items"), shared("Horror"), shared("Layout")
 -- Aquí solo se prueban el Ojo y compañía: todas las noches son la normal y sin encargos (lo demás, en tests/almanac)
-shared("Almanac").choose = function() return shared("Almanac").Omens[1] end
+shared("Nights").forced = "Plain"
+server("Hours").step = function() end
 server("Chores").step = function() end
 local passed, failed = 0, 0
 local function check(name, ok, extra)

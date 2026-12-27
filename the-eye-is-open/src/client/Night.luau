@@ -31,7 +31,7 @@ local function sky(dark: number, t: number, dt: number)
 	red += (goal - red) * math.min(1, dt * (if goal > red then 9 else 3))
 	-- Al despertar, el papel se enrojece a pulsos: es el aviso.
 	local pulse = if State.eye.state == "stirring" then 0.22 + 0.16 * math.sin(os.clock() * 7) else 0
-	Ink.step(dark, math.max(red, pulse), State.storm.type, t, dt)
+	Ink.step(dark, math.max(red, pulse), State.storm.type, State.paper, t, dt)
 end
 
 ---------------------------------------------------------------- Faroles

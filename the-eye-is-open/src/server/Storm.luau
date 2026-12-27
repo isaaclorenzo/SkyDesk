@@ -11,6 +11,7 @@ local Layout = require(Shared.Layout)
 local Horror = require(Shared.Horror)
 local Almanac = require(Shared.Almanac)
 local Net = require(Shared.Net)
+local Nights = require(Shared.Nights)
 local Sessions = require(script.Parent.Sessions)
 local Yards = require(script.Parent.Yards)
 local Carry = require(script.Parent.Carry)
@@ -60,6 +61,8 @@ Storm.onPhase = function(_name: string) end
 Storm.onBigOne = function() end
 -- Lo que tiene de especial esta noche (lo rellena Omens).
 Storm.mood = {} :: Almanac.Mood
+Storm.haul = nil :: Nights.Haul? -- de qué va lleno esta noche
+Storm.thunderUntil = 0
 Storm.goldUntil = 0 -- el pozo ha pagado: hasta entonces sale mucho dorado
 
 -- Cuántos objetos hay de cada altura según la intensidad.
@@ -149,15 +152,15 @@ function Storm.remove(item: StormItem, reason: string, byUserId: number?)
 	Storm.onRemoved(item, reason)
 end
 
-local function rollKind(band: number): Items.ItemDef
+function Storm.rollKind(band: number): Items.ItemDef
 	local pool = Items.ByBand[band]
 	local total = 0
 	for _, def in pool do
-		total += def.chance
+		total += def.chance * Nights.boost(Storm.haul, def)
 	end
 	local roll = rng:NextNumber() * total
 	for _, def in pool do
-		roll -= def.chance
+		roll -= def.chance * Nights.boost(Storm.haul, def)
 		if roll <= 0 then
 			return def
 		end
@@ -235,7 +238,7 @@ local function populate()
 	local now = Storm.now()
 	for band = 1, Items.BandCount do
 		if count[band] < density[band] and now >= (respawnAt[band] or 0) then
-			local def = rollKind(band)
+			local def = Storm.rollKind(band)
 			local size, variant = Storm.rollSize(), Storm.rollVariant()
 			local mimic: number? = nil
 			if rng:NextNumber() < Horror.mimicChance(Storm.ef) then
@@ -259,6 +262,16 @@ local function populate()
 	end
 end
 
+-- Vacía el tornado para llenarlo con otra cosa (solo cuando no hay nadie tirando).
+function Storm.refill()
+	for _, item in table.clone(items) do
+		if not item.ground and not item.boss and not item.rescue and not item.tug then
+			Storm.remove(item, "home")
+		end
+	end
+	table.clear(respawnAt)
+end
+
 -- Un objeto que alguien soltó vuelve a girar abajo, reservado un rato para él.
 function Storm.giveBack(item: any, userId: number)
 	if Storm.ef == 0 then
@@ -270,10 +283,13 @@ end
 ---------------------------------------------------------------- Rayos
 local nextZap = 0
 local function lightning(now: number)
+	if now < Storm.thunderUntil then
+		nextZap = math.min(nextZap, now + 1)
+	end
 	if Storm.ef < 2 or now < nextZap then
 		return
 	end
-	nextZap = now + rng:NextNumber(12, 20)
+	nextZap = now + (if now < Storm.thunderUntil then rng:NextNumber(1, 2) else rng:NextNumber(12, 20))
 	local pool: { StormItem } = {}
 	for _, item in items do
 		if not item.v and not item.tug and not item.boss and not item.rescue and not item.ground then
@@ -409,6 +425,18 @@ end
 
 ---------------------------------------------------------------- THE BIG ONE
 local bigDone = false
+-- The Hollow se disfraza de algo que pegue con la noche, si lo hay.
+local function bigKind(): string
+	local pool = {}
+	local haul = Storm.haul
+	for _, id in BIG_ONES do
+		if haul and table.find(haul.items, id) then
+			table.insert(pool, id)
+		end
+	end
+	local from = if #pool > 0 then pool else BIG_ONES
+	return from[rng:NextInteger(1, #from)]
+end
 local function bigOne(now: number, t: number)
 	if t >= Storms.BigOneStart and not bigDone and Storm.ef == 5 then
 		bigDone = true
@@ -417,7 +445,7 @@ local function bigOne(now: number, t: number)
 			total += session.data.power
 		end
 		local item = Storm.spawn({
-			k = BIG_ONES[rng:NextInteger(1, #BIG_ONES)],
+			k = bigKind(),
 			v = Storms.Types[Storm.type].variant,
 			s = 1,
 			band = 3,

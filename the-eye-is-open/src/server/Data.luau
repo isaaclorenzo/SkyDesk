@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Nights = require(Shared.Nights)
 local Items = require(Shared.Items)
 
 export type Profile = {
@@ -31,6 +32,7 @@ export type Profile = {
 	-- Almanaque: páginas de esta edición, criaturas conocidas, final escrito y recuerdo que llevas.
 	story: { pages: number, edition: number, ending: string, keepsake: string },
 	met: { [string]: boolean },
+	nights: Nights.Book, -- qué noches ha vivido, para no repetirlas
 	lastSeen: number,
 }
 
@@ -82,6 +84,7 @@ local function template(): Profile
 		settings = { music = true, sfx = true, scares = true },
 		story = { pages = 0, edition = 1, ending = "", keepsake = "" },
 		met = {},
+		nights = Nights.blank(),
 		lastSeen = 0,
 	}
 end

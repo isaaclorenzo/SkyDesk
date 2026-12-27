@@ -229,6 +229,10 @@ function Tasks.start()
 						total / def.seconds
 					)
 				end
+				local hour = State.hour
+				if hour and hour.hour.id == "RollCall" and now < hour.ends then
+					show("🪣", Layout.Well, root, 26)
+				end
 				if wanted then
 					show("📜", State.page :: Vector3, root, 0)
 					if not strip.Visible then

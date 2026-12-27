@@ -11,7 +11,6 @@ export type StormDef = {
 	funnel: Color3,
 	funnel2: Color3,
 	sky: Color3,
-	weight: number,
 }
 
 local Storms = {}
@@ -28,7 +27,6 @@ Storms.Types = {
 		funnel = Color3.fromHex("3B3028"),
 		funnel2 = Color3.fromHex("B8A47C"),
 		sky = Color3.fromHex("2A3454"),
-		weight = 46,
 	},
 	Fire = {
 		id = "Fire",
@@ -39,7 +37,6 @@ Storms.Types = {
 		funnel = Color3.fromHex("2A100C"),
 		funnel2 = Color3.fromHex("E88A2E"),
 		sky = Color3.fromHex("5A2A22"),
-		weight = 20,
 	},
 	Ice = {
 		id = "Ice",
@@ -50,7 +47,6 @@ Storms.Types = {
 		funnel = Color3.fromHex("2B4A66"),
 		funnel2 = Color3.fromHex("B9DDF2"),
 		sky = Color3.fromHex("3C5872"),
-		weight = 20,
 	},
 	Candy = {
 		id = "Candy",
@@ -61,7 +57,6 @@ Storms.Types = {
 		funnel = Color3.fromHex("5A1440"),
 		funnel2 = Color3.fromHex("E8D8B0"),
 		sky = Color3.fromHex("4A2850"),
-		weight = 14,
 	},
 	Galaxy = {
 		id = "Galaxy",
@@ -72,10 +67,8 @@ Storms.Types = {
 		funnel = Color3.fromHex("120A2E"),
 		funnel2 = Color3.fromHex("7A3CF0"),
 		sky = Color3.fromHex("24184E"),
-		weight = 0,
 	},
 } :: { [string]: StormDef }
-Storms.Rolled = { "Normal", "Fire", "Ice", "Candy" }
 
 -- Fases dentro del ciclo de 6 minutos. ef = intensidad.
 export type Phase = { name: string, start: number, ef: number }
@@ -112,23 +105,28 @@ function Storms.phaseAt(cycleTime: number): (Phase, number)
 	return current, nextStart - cycleTime
 end
 
+local HOUR = { "Normal", "Normal", "Normal", "Normal", "Fire", "Fire", "Ice", "Ice", "Candy" }
 function Storms.typeFor(cycleIndex: number): string
 	-- 10 ciclos de 6 minutos = 1 hora: el primero de cada hora es Galaxia.
 	if cycleIndex % 10 == 0 then
 		return "Galaxy"
 	end
-	local total = 0
-	for _, id in Storms.Rolled do
-		total += Storms.Types[id].weight
-	end
-	local roll = Random.new(cycleIndex * 7919 + 13):NextNumber() * total
-	for _, id in Storms.Rolled do
-		roll -= Storms.Types[id].weight
-		if roll <= 0 then
-			return id
+	-- Las otras nueve se barajan cada hora, sin poner nunca dos especiales iguales seguidas.
+	local dice = Random.new(math.floor(cycleIndex / 10) * 7919 + 13)
+	while true do
+		local hour = table.clone(HOUR)
+		for i = #hour, 2, -1 do
+			local j = dice:NextInteger(1, i)
+			hour[i], hour[j] = hour[j], hour[i]
+		end
+		local good = true
+		for i = 2, #hour do
+			good = good and (hour[i] == "Normal" or hour[i] ~= hour[i - 1])
+		end
+		if good then
+			return hour[cycleIndex % 10]
 		end
 	end
-	return "Normal"
 end
 
 function Storms.secondsToGalaxy(now: number): number

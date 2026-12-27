@@ -21,9 +21,24 @@ Hace sesenta años, ocho niños pasaban las noches solos en esta granja. Su alma
 - **Hay un código secreto** escondido en las páginas (la primera letra de cada una). No lo anuncies: que lo descubra la gente.
 - Leer da **recuerdos** que cambian cómo juegas, como calcetines que hacen menos ruido o unas gafas que delatan a los impostores. Solo se lleva uno.
 
-### Doce noches distintas
+### Ninguna noche igual a otra
 
-Al atardecer, la radio dice qué toca. Primero salen las criaturas que aún no conoces, de una en una, y nunca se repite una noche reciente.
+Cada noche se monta con cuatro capas, y cada jugador lleva en su partida guardada un cuaderno con las que ya ha vivido:
+
+| Capa | Opciones | Ejemplo |
+|---|---|---|
+| Qué anda suelto | 12 noches del almanaque | *Suppertime*: la cabra |
+| Qué se ha tragado el tornado | 9 temas | *It ate every bathroom*: dos de cada tres cosas de la parte baja son de baño |
+| Qué pasa a la una de la madrugada | 8 sorpresas de medio minuto | El Ojo tiene una pesadilla, llueven cosas, hay que pasar lista en el pozo… |
+| En qué papel se imprime | 5 colores, más las 4 tormentas especiales | Verde musgo, lila, gris de periódico… |
+
+Jugando solo, en la simulación, la primera mezcla repetida de las tres primeras capas llega hacia la noche 770 (unas 77 horas de juego). En grupo se elige mirando los cuadernos de todos. Lo único que no se puede evitar: si entras a un servidor con la noche ya empezada, te toca la que estén jugando los demás.
+
+Todo está en `src/shared/Nights.luau`. Para añadir un tema basta con una línea en `Nights.Hauls`.
+
+### Las doce noches del almanaque
+
+Al atardecer, la radio dice qué toca. Primero salen las criaturas que aún no conoces, de una en una; después vuelve siempre la que hace más tiempo que no ves.
 
 | Criatura | La regla |
 |---|---|
@@ -72,6 +87,7 @@ El juego está probado en un simulador que imita a Roblox, no en Roblox de verda
 - [ ] En un **móvil** va fluido en plena noche. El juego ya quita adornos en pantallas táctiles (`World.lite` y `ItemVisual.strip`); si aún va justo, sube el `0.105` de `ItemVisual.strip` a `0.13`.
 - [ ] Al entrar por primera vez salen cuatro láminas con la historia. Se pasan tocando, y **SKIP** las quita.
 - [ ] Al atardecer suena la radio y dice qué noche toca. En la noche 2 sale la primera criatura nueva.
+- [ ] Dos noches seguidas se ven y se juegan distintas: otro color, otras cosas en el tornado y otra sorpresa a la 1:00 AM.
 - [ ] El botón **ALMANAC** abre el libro: esta noche, dibujos, páginas y recuerdos.
 - [ ] Las criaturas caminan sin temblar, y la muñeca va bien colocada en la espalda.
 - [ ] En una noche de niebla (*Low Cloud*) aún se ve lo justo para jugar. Si es demasiado, baja el `0.4` de `Ink.fog` en `src/client/Ink.luau`.
@@ -169,7 +185,7 @@ Que se haga viral no lo puede garantizar nadie. Lo que sí tiene es una regla qu
 
 Todos los números del terror están juntos en `src/shared/Horror.luau` (en Studio, `ReplicatedStorage > Shared > Horror`): cuánto ruido hace un tirón, cuánto dura el Ojo abierto, lo rápido que van los espantapájaros, cuántos impostores salen. Los de las criaturas nuevas, los encargos y las noches están en `src/shared/Almanac.luau`.
 
-En las pruebas con robots se jugó una noche de cada tipo: llegaron al amanecer 44 de 48 jugadores prudentes, de los que leen la regla y la cumplen (con algún fallo). Las más duras fueron la de Miss Noon, la del farol y la de los tres espantapájaros. Con personas de verdad puede cambiar: míralo en tus primeras partidas.
+En las pruebas con robots se jugó una noche de cada tipo: llegaron al amanecer 44 de 48 jugadores prudentes, de los que leen la regla y la cumplen (con algún fallo). Con cada una de las ocho sorpresas de la una, 29 de 32. Las noches más duras fueron la de Miss Noon, la del farol y la de los tres espantapájaros. Con personas de verdad puede cambiar: míralo en tus primeras partidas.
 
 ## 7. Para programadores
 
@@ -180,9 +196,11 @@ rojo build -o TheEyeIsOpen.rbxlx       # reconstruir el archivo de Studio
 lune run bake/items|launchers|map|monsters   # regenerar modelos y mapa
 python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night, almanac
 lune run tests/horror                  # reglas de la noche, una por una
-lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia)
+lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia, sorpresas)
 lune run tests/survive 4 1 Supper      # ¿se puede ganar esa noche? 4 jugadores prudentes, semilla 1
-lune run tests/almanac_shots carpeta mundo   # capturas de las criaturas (o "libro": la interfaz)
+lune run tests/survive 4 1 Plain Toys  # la noche normal con una sorpresa concreta a la una
+lune run tests/noches 800              # cuántas noches pasan hasta que se repite una mezcla
+lune run tests/almanac_shots carpeta mundo   # capturas de las criaturas (o "libro": la interfaz; "papeles": los colores y temas)
 lune run tests/scenarios               # situaciones límite (guardado, compras, tramposos…)
 lune run tests/play 7                  # partida de 7 minutos con jugadores robot
 lune run tests/arrival 0 100 330 352   # cuánto tarda alguien nuevo en conseguir algo

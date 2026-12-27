@@ -529,6 +529,18 @@ function Hud.start(openPanel: (string) -> ())
 		if phase.ef > 0 and phase.ef < 5 then
 			upcoming = string.format("Survive until 6:00 AM   •   EF%d in %s", phase.ef + 1, Format.time(remaining))
 		end
+		local special = State.hour
+		if special and (phase.ef == 0 or World.now() >= special.ends) then
+			State.hour, special = nil, nil
+		end
+		if special then
+			upcoming = string.format(
+				"%s %s   •   %ds",
+				special.hour.icon,
+				special.hour.title,
+				math.ceil(special.ends - World.now())
+			)
+		end
 		nextLabel.Text = upcoming
 			.. "   •   🌌 "
 			.. (if storm.type == "Galaxy" then "NOW!" else Format.time(Storms.secondsToGalaxy(World.now())))

@@ -1,44 +1,45 @@
 --!strict
--- El pronóstico: qué clase de noche toca. Se decide al amanecer, la radio lo anuncia al atardecer.
+-- El pronóstico: qué clase de noche toca. Se decide al amanecer (Nights.plan) y la radio lo anuncia al atardecer.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Nights = require(Shared.Nights)
 local Sessions = require(script.Parent.Sessions)
 local Storm = require(script.Parent.Storm)
 local Night = require(script.Parent.Night)
 local Creatures = require(script.Parent.Creatures)
+local Hours = require(script.Parent.Hours)
 
 local Omens = {}
+Omens.plan = nil :: Nights.Plan?
 Omens.tonight = nil :: Almanac.Omen?
-local recent: { string } = {}
+local blind = false -- se eligió sin nadie delante
 local dice = Random.new()
 
 -- Manda quien más noches ha vivido: así una pandilla con un veterano no se queda en la primera noche.
-local function choose(): Almanac.Omen
-	local seen, met = 0, {} :: { [string]: boolean }
+-- Y se miran los cuadernos de todos, para no repetirle a nadie lo de anoche.
+local function decide()
+	local seen, met, books = 0, {} :: { [string]: boolean }, {}
 	for _, session in Sessions.all do
+		table.insert(books, session.data.nights)
 		if session.data.stats.seen >= seen then
 			seen, met = session.data.stats.seen, session.data.met
 		end
 	end
-	local omen = Almanac.choose(seen, recent, met, dice:NextNumber())
-	table.insert(recent, omen.id)
-	if #recent > 3 then
-		table.remove(recent, 1)
-	end
-	return omen
+	blind = #books == 0
+	local plan = Nights.plan(books, seen, met, dice)
+	Omens.plan = plan
+	Omens.tonight = Almanac.OmenById[plan.omen]
+	Net.all("omen", plan.omen, plan.haul, plan.paper)
 end
 
-function Omens.send(player: Player)
-	if Omens.tonight then
-		Net.to(player, "omen", Omens.tonight.id)
+local function remember(session: Sessions.Session)
+	local plan = Omens.plan
+	if plan and session.nightKnown ~= Storm.cycle then
+		session.nightKnown = Storm.cycle
+		Nights.remember(session.data.nights, plan)
 	end
-end
-
-function Omens.set(omen: Almanac.Omen)
-	Omens.tonight = omen
-	Net.all("omen", omen.id)
 end
 
 local nextCut = 0
@@ -63,22 +64,62 @@ function Omens.step()
 	Net.all("powerCut")
 end
 
+-- La noche empieza de verdad: el plan se pone en marcha y se apunta en cada cuaderno.
+local function apply()
+	local plan, omen = Omens.plan, Omens.tonight
+	if not plan or not omen then
+		return
+	end
+	Storm.mood = omen.mood
+	Storm.haul = Nights.HaulById[plan.haul]
+	Hours.tonight = plan.hour
+	nextCut = Storm.now() + 25
+	Creatures.summon(omen.creatures)
+	for _, session in Sessions.all do
+		remember(session)
+	end
+end
+
+-- Vuelve a elegir la noche; si ya ha empezado, la cambia sobre la marcha.
+function Omens.redo()
+	decide()
+	if Storm.ef > 0 then
+		apply()
+	end
+end
+
+-- Alguien entra. Se vuelve a elegir, sabiendo quién es, si la noche se eligió a ciegas
+-- (el servidor estaba vacío) o si aún es de mañana y la radio no la ha anunciado.
+function Omens.join(player: Player)
+	local session = Sessions.get(player)
+	if session and (blind or not Omens.plan or Storm.phase == "Rain") then
+		Omens.redo()
+		if Storm.ef > 0 and session.data.stats.seen > 0 then
+			Storm.refill()
+		end
+	end
+	local plan = Omens.plan
+	if plan then
+		Net.to(player, "omen", plan.omen, plan.haul, plan.paper)
+	end
+	if session and Storm.ef > 0 then
+		remember(session)
+	end
+end
+
 function Omens.phase(name: string)
 	if name == "Rain" then
 		Storm.mood = {}
+		Storm.haul = nil
+		Hours.tonight = nil
 		Creatures.clear()
-		Omens.set(choose())
+		decide()
 	elseif Storm.ef > 0 then
-		local omen = Omens.tonight
-		if not omen then
-			omen = choose()
-			Omens.set(omen)
+		if not Omens.plan then
+			decide()
 		end
-		local tonight = omen :: Almanac.Omen
-		if Storm.mood ~= tonight.mood then
-			Storm.mood = tonight.mood
-			nextCut = Storm.now() + 25
-			Creatures.summon(tonight.creatures)
+		if Hours.tonight == nil then
+			apply()
 		end
 	end
 end

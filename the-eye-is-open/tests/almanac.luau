@@ -1,9 +1,10 @@
 --!nocheck
 -- El almanaque, regla por regla: noches, criaturas, encargos, páginas, recuerdos y finales.
--- Uso: lune run tests/almanac [cabra|perro|noon|noches|historia]…   (sin nada, todo; por partes se pueden lanzar a la vez)
+-- Uso: lune run tests/almanac [cabra|perro|noon|noches|historia|sorpresas]…   (sin nada, todo; por partes se pueden lanzar a la vez)
 local process = require("@lune/process")
 local E = require("./engine")
 local Bot = require("./bot")
+local FakeRandom = require("./Random")
 local roblox = require("@lune/roblox")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 E.boot()
@@ -37,20 +38,27 @@ check("las páginas esconden el código", shared("Config").Codes[acrostic] ~= ni
 check("doce páginas y doce márgenes", #Almanac.Pages == Almanac.PageCount and #Almanac.Margins == Almanac.PageCount)
 for _, omen in Almanac.Omens do for _, id in omen.creatures do check("criatura de " .. omen.id, Almanac.ById[id] ~= nil) end end
 for _, chore in Almanac.Chores do check("lugar de " .. chore.id, Layout.Places[chore.place] ~= nil) end
--- Diez noches seguidas de alguien nuevo: la primera normal, sin repetir, y presentando de una en una
-local recent, met, order = {}, {}, {}
-for night = 0, 9 do
-	local omen = Almanac.choose(night, recent, met, (night * 0.37) % 1)
-	table.insert(order, omen.id)
-	table.insert(recent, omen.id) if #recent > 3 then table.remove(recent, 1) end
+-- Cien noches seguidas de alguien nuevo: la primera normal, presentando de una en una y sin repetir nada cercano
+local Nights = shared("Nights")
+local book, met, order, plans, mixes = Nights.blank(), {}, {}, {}, {}
+for night = 0, 99 do
+	local plan = Nights.plan({ book }, night, met, FakeRandom.new(night * 7 + 3))
 	local new = 0
-	for _, id in omen.creatures do if not met[id] then new += 1 end met[id] = true end
-	check("noche " .. night .. ": una novedad como mucho", new <= 1, omen.id)
+	for _, id in Almanac.OmenById[plan.omen].creatures do if not met[id] then new += 1 end met[id] = true end
+	check("noche " .. night .. ": una novedad como mucho", new <= 1, plan.omen)
+	for layer, gap in Nights.Gap do for back = 1, math.min(night, layer == "omen" and night < 14 and 1 or gap) do
+		check("no vuelve tan pronto: " .. layer, plans[night + 1 - back][layer] ~= plan[layer], night)
+	end end
+	check("mezcla nueva", not mixes[Nights.mix(plan)], Nights.mix(plan))
+	mixes[Nights.mix(plan)] = true
+	Nights.remember(book, plan)
+	table.insert(plans, plan) table.insert(order, plan.omen)
+	if night == 9 then for _, id in { "Goat", "Lantern", "Doll", "Dog", "Noon" } do check("en diez noches sale " .. id, met[id]) end end
 end
-check("la primera noche es normal", order[1] == "Plain" and not table.find(order, "Plain", 2), table.concat(order, " "))
-for i = 2, #order do check("no repite", order[i] ~= order[i - 1]) end
-for _, id in { "Goat", "Lantern", "Doll", "Dog", "Noon" } do check("en diez noches sale " .. id, met[id]) end
-print("  noches: " .. table.concat(order, " → "))
+check("la primera noche es normal", order[1] == "Plain" and not table.find(order, "Plain", 2))
+check("la primera sorpresa es amable", Nights.HourById[plans[1].hour].gentle)
+print("  noches: " .. table.concat(order, " → ", 1, 12))
+for _, haul in Nights.Hauls do for _, id in haul.items do check("objeto de " .. haul.id, Items.ById[id] ~= nil, id) end end
 
 ---------------------------------------------------------------- Preparación
 E.step(0.05)
@@ -63,14 +71,16 @@ check("saltada, se va y no vuelve", a.c.player:FindFirstChild("PlayerGui"):FindF
 local b = Bot.new(E.join(2, "Beto"), {})
 advance(14)
 check("sin tocar nada, también termina", until_(20, function() return b.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Intro") == nil end))
-local nextOmen = "Plain"
-Almanac.choose = function() return Almanac.OmenById[nextOmen] end
+local Hours = server("Hours")
+local hoursStep = Hours.step
+Hours.step = function() end -- la sorpresa de la una se prueba aparte
+Nights.forced = "Plain"
 local crowStep, choreStep, eyeStep = Crows.step, Chores.step, Eye.step
 Crows.step, Chores.step = function() end, function() end
 Eye.step = function() end
 for _, p in { a, b } do local s = S(p) s.data.stats.pulls, s.data.stats.seen, s.data.power, s.data.flags.sawEye = 10, 3, 1000, true end
 local function night(id)
-	nextOmen = id
+	Nights.forced = id
 	untilPhase("Rain") untilPhase("EF1") advance(0.3)
 	for _, p in { a, b } do S(p).flightImmune = 0 end
 end
@@ -351,7 +361,112 @@ check("a veces hay una niña saludando a lo lejos", glimpsed)
 until_(60, function() return a.c.player:FindFirstChild("PlayerGui"):FindFirstChild("Ending") == nil end)
 end
 
-local order_ = { "cabra", "perro", "noon", "noches", "historia" }
+---------------------------------------------------------------- Ninguna noche igual
+function parts.sorpresas()
+-- Tres amigos con historias distintas, cada uno con su cuaderno: a nadie se le repite lo de anoche
+Nights.forced = nil
+local books, before, seenMix, twice = { Nights.blank(), Nights.blank(), Nights.blank() }, {}, { {}, {}, {} }, 0
+local met = { Goat = true, Lantern = true, Doll = true, Dog = true, Noon = true }
+for n = 1, 120 do
+	-- A ratos juega uno solo (o en otro servidor), a ratos dos, a ratos los tres
+	local group = {}
+	for i = 1, 3 do if (n // (i * 2)) % 2 == 0 or i == 1 + n % 3 then table.insert(group, i) end end
+	local with = {} for _, i in group do table.insert(with, books[i]) end
+	local plan = Nights.plan(with, 20, met, FakeRandom.new(n * 31))
+	for _, i in group do
+		for layer in Nights.Gap do check("grupo: anoche no fue igual (" .. layer .. ")", not before[i] or before[i][layer] ~= plan[layer], n) end
+		if seenMix[i][Nights.mix(plan)] then twice += 1 end
+		seenMix[i][Nights.mix(plan)], before[i] = true, plan
+		Nights.remember(books[i], plan)
+	end
+end
+check("grupo: ninguna mezcla repetida en 120 noches", twice == 0, twice)
+-- El tema no regala fortunas: lo que vale de media cada altura, con tema y sin él
+local ratios, total, n_ = {}, 0, 0
+for _, haul in Nights.Hauls do
+	local plain, themed = 0, 0
+	for band = 1, 6 do
+		local a0, w0, a1, w1 = 0, 0, 0, 0
+		for _, def in Items.ByBand[band] do
+			local k = def.chance * Nights.boost(haul, def)
+			a0 += def.chance * def.income w0 += def.chance a1 += k * def.income w1 += k
+		end
+		total += (a1 / w1) / (a0 / w0) n_ += 1
+		check("altura " .. band .. " de " .. haul.id .. " no se dispara", (a1 / w1) / (a0 / w0) < 2.6, (a1 / w1) / (a0 / w0))
+	end
+end
+print(string.format("  con tema, las cosas valen de media x%.2f", total / n_))
+-- El calendario de tormentas: cien horas sin dos especiales iguales seguidas
+local Storms, specials = shared("Storms"), 0
+for c = 1, 1000 do
+	local now_, last_ = Storms.typeFor(c), Storms.typeFor(c - 1)
+	if now_ ~= "Normal" then specials += 1 check("tormentas seguidas", now_ ~= last_, now_) end
+	if c % 10 == 0 then check("Galaxia a las en punto", now_ == "Galaxy") end
+end
+check("más de la mitad, especiales", specials == 600, specials)
+
+-- En el juego de verdad: seis noches seguidas, lo que se ve y lo que se guarda
+Nights.forced = nil
+local papers, themes, skies = {}, {}, {}
+for n = 1, 6 do
+	untilPhase("Rain") untilPhase("EF1") advance(1)
+	local plan = Omens.plan
+	check("el plan llega al cliente", a:client("State").omen.id == plan.omen and a:client("State").haul.id == plan.haul and a:client("State").paper == plan.paper)
+	check("y se apunta en su cuaderno", #S(a).data.nights.mixes >= n and S(a).data.nights.last.haul[#S(a).data.nights.last.haul] == plan.haul)
+	check("la noche dice qué se ha tragado", has(a, "Book", Nights.HaulById[plan.haul].title))
+	check("tema distinto", plan.haul ~= themes[n - 1]) themes[n] = plan.haul
+	untilPhase("EF4")
+	local mine, all = 0, 0
+	for _, item in Storm.items do if not item.ground then all += 1 if table.find(Nights.HaulById[plan.haul].items, item.k) then mine += 1 end end end
+	check("el tornado va lleno de eso", mine / all > 0.3, plan.haul .. " " .. mine .. "/" .. all)
+	print(string.format("  noche %d: %s · %s · %s · %s · papel %s · del tema %d de %d", n, plan.omen, plan.haul, plan.hour, Storm.type, plan.paper, mine, all))
+end
+
+-- La una de la madrugada, sorpresa por sorpresa
+Nights.forced = "Plain"
+Hours.step = hoursStep
+local function startNight() Hours.tonight = nil untilPhase("Rain") untilPhase("EF3") Hours.tonight = nil advance(0.2) calm() end
+startNight()
+local function begin(id) inServer(function() Hours.begin(id) end) advance(0.3) end
+local function over() inServer(function() Hours.active = nil end) end
+begin("Quiet")
+check("sorpresa: se anuncia", has(a, "Book", Nights.HourById.Quiet.title) and has(a, "Hud", Nights.HourById.Quiet.title))
+over()
+local function ground() local n = 0 for _, item in Storm.items do if item.ground then n += 1 end end return n end
+local floor = ground() begin("Shower") check("llueven cosas", ground() - floor >= 10, ground() - floor) over()
+local function count(test) local n = 0 for _, item in Storm.items do if test(item) then n += 1 end end return n end
+local gold = count(function(i) return i.v == "Golden" end) begin("Gold")
+check("brilla el oro", count(function(i) return i.v == "Golden" end) >= gold + 4 and Storm.goldUntil > Storm.now()) over()
+local fakes = count(function(i) return i.mimic end) begin("Toys")
+check("tres juguetes de Walt", count(function(i) return i.mimic end) >= fakes + 3) over()
+local zaps = count(function(i) return i.v == "Charged" end) begin("Thunder") advance(8)
+check("rayos por todas partes", count(function(i) return i.v == "Charged" end) >= zaps + 3) over()
+Crows.crows[1].position = Vector3.new(0, 0, 90) begin("Bell")
+check("la campana los manda a casa", Crows.crows[1].restUntil > Storm.now() + 20) over()
+-- Pasar lista: cobra quien está, y más si sois dos
+startNight() begin("RollCall")
+local w = Layout.Well
+local paid, paidB = S(a).data.cash, S(b).data.cash
+until_(40, function() return Hours.active == nil end, function() put(a, w + Vector3.new(8, 0, 0)) put(b, w + Vector3.new(-8, 0, 0)) calm() S(a).flightImmune = Storm.now() + 2 S(b).flightImmune = Storm.now() + 2 end)
+check("pasar lista paga a los dos", S(a).data.cash > paid and S(b).data.cash > paidB) advance(0.3)
+check("y lo dice", has(a, "Popups", "PRESENT") or has(a, "Hud", "PRESENT"))
+-- La pesadilla: se abre dos veces, sola
+Eye.step = eyeStep
+startNight() inServer(function() Eye.lull(60) end) begin("Nightmare")
+local opens, was = 0, Eye.state
+until_(28, function() return false end, function() calm() S(a).flightImmune, S(b).flightImmune = Storm.now() + 2, Storm.now() + 2 if Eye.state == "open" and was ~= "open" then opens += 1 end was = Eye.state end)
+check("la pesadilla abre el Ojo dos veces", opens == 2, opens)
+-- Y sale sola a su hora
+Eye.step = function() end
+untilPhase("Rain") untilPhase("EF3")
+local plan = Omens.plan
+check("a la una sale la que tocaba", until_(40, function() return Hours.active ~= nil end, calm) and Hours.active.hour.id == plan.hour)
+local late = Bot.new(E.join(3, "Cora"), {}) advance(3)
+check("quien llega tarde también la ve", late:client("State").hour ~= nil and late:client("State").haul.id == plan.haul)
+check("y no cambia la noche de los demás", Omens.plan == plan)
+end
+
+local order_ = { "sorpresas", "cabra", "perro", "noon", "noches", "historia" }
 for _, name in if #process.args > 0 then process.args else order_ do parts[name]() end
 
 for i, e in E.errors do print(i, e) end

@@ -37,6 +37,7 @@ export type Session = {
 	eyeAt: Vector3?,
 	exposure: number,
 	inSight: boolean,
+	nightKnown: number, -- último ciclo apuntado en su cuaderno de noches
 	pageTonight: boolean, -- ya ha recogido la página de esta noche
 }
 
@@ -73,6 +74,7 @@ function Sessions.create(player: Player, data: Data.Profile, yard: number): Sess
 		eyeAt = nil,
 		exposure = 0,
 		inSight = false,
+		nightKnown = -1,
 		pageTonight = false,
 	}
 	all[player] = session

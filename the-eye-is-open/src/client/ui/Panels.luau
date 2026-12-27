@@ -273,7 +273,16 @@ function chapters.Tonight(p)
 		local frame = card(3, 128)
 		text(omen.icon, 58, { Size = UDim2.fromOffset(96, 128), Parent = frame }, 0)
 		words(string.upper(omen.name), 27, 100, 10, 16, 32, frame)
-		words('📻 "' .. omen.radio .. '"', 17, 100, 44, 16, 44, frame, FADED)
+		words(
+			'📻 "' .. omen.radio .. (if State.haul then " " .. State.haul.radio else "") .. '"',
+			17,
+			100,
+			44,
+			16,
+			44,
+			frame,
+			FADED
+		)
 		words(omen.rule, 19, 100, 94, 16, 26, frame, Theme.Red)
 	end
 	heading(4, "How a night works")
@@ -939,6 +948,7 @@ local function makeSignature(p: any): string
 		p.story.keepsake,
 		met,
 		if State.omen then State.omen.id else "",
+		if State.haul then State.haul.id else "",
 	}, "/")
 end
 

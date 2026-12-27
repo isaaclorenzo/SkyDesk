@@ -39,7 +39,15 @@ local NIGHTS: { [string]: Palette } = {
 	Candy = palette({ "EBCBBE", "DDB1AB", "C7929A", "A06F82", "6C4860", "35212F" }, "FFDFD8", "A48A8C", "1C0F18"),
 	Galaxy = palette({ "6A5A94", "54467C", "3F3463", "2D254B", "1E1835", "100C1F" }, "C9B8FF", "6E6594", "E9DFC6"),
 }
-Ink.Nights = NIGHTS
+-- La tormenta normal, que es la que más sale, cambia de papel cada noche (los elige Nights.plan).
+local PAPERS: { [string]: Palette } = {
+	Sepia = NIGHTS.Normal,
+	Moss = palette({ "D3D3A4", "BFC28E", "A6AC77", "85895C", "5B5F41", "2E3223" }, "F4F6C8", "969A7C", "14170F"),
+	Newsprint = palette({ "DEDBD3", "CBC8C0", "B2AFA8", "8D8A85", "605E5B", "302F2E" }, "FBF8F0", "9C9A94", "121212"),
+	Lilac = palette({ "D9CBD3", "C5B4C2", "AA98AB", "85758A", "594D61", "2D2734" }, "F6E8F8", "978C9A", "17121A"),
+	Seafoam = palette({ "C8DACB", "B0C7B9", "94AEA3", "70897F", "4A5D57", "25312F" }, "E4FAEE", "879A91", "0F1715"),
+}
+Ink.Nights, Ink.Papers = NIGHTS, PAPERS
 
 ---------------------------------------------------------------- Entintar piezas
 local original: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
@@ -250,8 +258,8 @@ end
 ---------------------------------------------------------------- Cada fotograma
 local mixed: { Color3 } = {}
 -- dark: 0 día, 1 noche. red: 0 tranquilo, 1 el Ojo te mira.
-function Ink.step(dark: number, red: number, storm: string, t: number, dt: number)
-	local night = NIGHTS[storm] or NIGHTS.Normal
+function Ink.step(dark: number, red: number, storm: string, paper: string, t: number, dt: number)
+	local night = if storm == "Normal" then PAPERS[paper] or NIGHTS.Normal else NIGHTS[storm] or NIGHTS.Normal
 	local function pick(a: Color3, b: Color3, c: Color3): Color3
 		return a:Lerp(b, dark):Lerp(c, red)
 	end

@@ -287,33 +287,10 @@ Almanac.Omens = {
 		rule = "Answer the teacher. Mind the lamp.",
 	},
 } :: { Omen }
+-- Cuál toca cada noche lo decide Nights.plan.
 Almanac.OmenById = {} :: { [string]: Omen }
 for _, omen in Almanac.Omens do
 	Almanac.OmenById[omen.id] = omen
-end
-
--- Elige la noche siguiente. seen: noches vividas por quien más lleva jugando; recent: las últimas que han salido;
--- met: criaturas que ya conoce. Primero se presentan las nuevas, de una en una; luego, sin repetir.
-function Almanac.choose(seen: number, recent: { string }, met: { [string]: boolean }, roll: number): Omen
-	local fresh: { Omen }, pool: { Omen } = {}, {}
-	for _, omen in Almanac.Omens do
-		-- La noche normal solo es para empezar: después, siempre pasa algo.
-		if omen.seen > seen or (omen.id == "Plain" and seen > 0) or table.find(recent, omen.id) then
-			continue
-		end
-		table.insert(pool, omen)
-		for _, id in omen.creatures do
-			if not met[id] and #omen.creatures == 1 then
-				table.insert(fresh, omen)
-				break
-			end
-		end
-	end
-	local from = if #fresh > 0 then fresh else pool
-	if #from == 0 then
-		return Almanac.Omens[1]
-	end
-	return from[math.clamp(math.floor(roll * #from) + 1, 1, #from)]
 end
 
 ---------------------------------------------------------------- Las páginas de Ada
@@ -500,7 +477,7 @@ Almanac.ChoreById = {} :: { [string]: Chore }
 for _, chore in Almanac.Chores do
 	Almanac.ChoreById[chore.id] = chore
 end
-Almanac.ChoreTimes = { 78, 172 } -- segundo del ciclo en que toca cada encargo
+Almanac.ChoreTimes = { 78, 180 } -- segundo del ciclo en que toca cada encargo
 Almanac.ChoreLength = 62
 Almanac.Phone = {
 	'"Hello? Is it morning yet?"',
