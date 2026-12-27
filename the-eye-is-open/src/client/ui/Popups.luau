@@ -15,6 +15,7 @@ local Client = script.Parent.Parent
 local State = require(Client.State)
 local World = require(Client.World)
 local Fx = require(Client.Fx)
+local Vfx = require(Client.Vfx)
 
 local Popups = {}
 local new, text = Theme.new, Theme.text
@@ -321,6 +322,17 @@ local function floating(message: string, color: Color3, size: number)
 	Debris:AddItem(label, 1.1)
 end
 
+-- Un festejo a los pies del jugador, en el mundo.
+local function cheer(size: number, color: Color3)
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		Vfx.cheer(root.Position, size, color)
+		Vfx.at("Ring", root.Position - Vector3.new(0, 2.6, 0), 1, { scale = size, color = color })
+		Vfx.at("Scrap", root.Position, math.ceil(size * 8), { color = color, to = Vfx.Paper })
+	end
+end
+
 function Popups.start()
 	root = Theme.canvas("Popups", 8)
 	toastList = new("Frame", {
@@ -362,6 +374,7 @@ function Popups.start()
 	Net.on("upgraded", function(kind: string, level: number)
 		Fx.play("Upgrade")
 		Fx.shake(0.5)
+		cheer(1.6, Theme.Yellow)
 		if kind == "launcher" then
 			Popups.announce("🎣 " .. Gear.Launchers[level].name .. "! Now you can reach what's higher up...", "gold")
 		elseif kind == "rank" then
@@ -403,6 +416,7 @@ function Popups.start()
 		Popups.toast("Next time it opens: DON'T MOVE and let go of the rope", "bad")
 	end)
 	Net.on("stoodStill", function(cash: number)
+		cheer(1, Vfx.Paper)
 		floating("NERVES OF STEEL +" .. Format.cash(cash), Color3.fromHex("C9DE86"), 38)
 	end)
 	-- Con el Ojo despierto solo importa una cosa: se callan los demás avisos.
@@ -424,6 +438,7 @@ function Popups.start()
 		floating("BEHIND YOU", Theme.Red, 58)
 	end)
 	Net.on("mimicSpotted", function(cash: number)
+		cheer(1.2, Theme.Yellow)
 		Fx.play("RareCatch")
 		floating("GOOD EYE! IT WAS A MIMIC", Color3.fromHex("C9DE86"), 46)
 		Popups.toast("+" .. Format.cash(cash), "cash")
@@ -439,6 +454,7 @@ function Popups.start()
 	end)
 	Net.on("dawn", function(info: any)
 		Fx.play("Dawn")
+		cheer(2, Theme.Yellow)
 		local survived = info.result == "survived"
 		local frame = new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),

@@ -12,6 +12,7 @@ local Net = require(Shared.Net)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
 local Fx = require(script.Parent.Fx)
+local Vfx = require(script.Parent.Vfx)
 
 local Flight = {}
 local player = Players.LocalPlayer
@@ -41,6 +42,7 @@ local function throwHome(root: BasePart)
 	root.AssemblyAngularVelocity = Vector3.new(6, 3, 5)
 end
 
+local trail = 0
 local function step()
 	local flight = info
 	if not flight then
@@ -58,6 +60,11 @@ local function step()
 		root.CFrame = CFrame.new(flight.from.Position:Lerp(goal, blend)) * spin
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
+		if os.clock() - trail > 0.12 then
+			trail = os.clock()
+			Vfx.at("Scrap", root.Position, 2, { scale = 1.2 })
+			Vfx.at("Puff", root.Position, 1, { color = Vfx.Dust })
+		end
 		-- Lo más valioso que puedes coger ahora mismo
 		local best: World.Entity?, bestWeight = nil, 0
 		if State.canGrab and not flight.grabbed then
@@ -82,6 +89,8 @@ local function step()
 		Flight.candidate = nil
 		throwHome(root)
 		Fx.play("Yank", 1.3)
+		Vfx.at("Puff", root.Position, 10, { scale = 2 })
+		Vfx.at("Scrap", root.Position, 12, { scale = 1.4 })
 		zoom(70, 1)
 	end
 end
@@ -119,6 +128,7 @@ function Flight.start()
 		humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 		Fx.play("Yank")
 		Fx.shake(2)
+		Vfx.thud(root.Position - Vector3.new(0, 2.8, 0), 1.6)
 		zoom(95, 0.5)
 		State.fire("flight", reason)
 	end)
@@ -134,6 +144,8 @@ function Flight.start()
 			humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, true)
 			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
 			root.AssemblyAngularVelocity = Vector3.zero
+			Vfx.thud(root.Position - Vector3.new(0, 2.8, 0), 1.3, Vfx.Dust)
+			Vfx.at("Leaf", root.Position, 6)
 		end
 		Fx.shake(1.2)
 		Workspace.CurrentCamera.FieldOfView = 70

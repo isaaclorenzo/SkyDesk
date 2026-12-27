@@ -13,6 +13,7 @@ local ItemVisual = require(Shared.ItemVisual)
 local Net = require(Shared.Net)
 local State = require(script.Parent.State)
 local Fx = require(script.Parent.Fx)
+local Vfx = require(script.Parent.Vfx)
 local Ink = require(script.Parent.Ink)
 
 export type Entity = {
@@ -143,6 +144,9 @@ local function buildFunnel(ef: number, stormId: string)
 				then Enum.Material.Neon
 				else Enum.Material.SmoothPlastic
 			slab.Color = if accent then def.funnel2 elseif (s + i) % 3 == 0 then def.funnel else Ink.Black
+			if slab.Material ~= Enum.Material.Neon then
+				Vfx.dress(slab, Enum.Material.Fabric, "Straw") -- pinceladas a lo largo de la tira
+			end
 			ghost(slab)
 			slab.Massless = true
 			local tr = 0.04 + f * 0.08 + (s % 2) * 0.05
@@ -161,6 +165,32 @@ local function buildFunnel(ef: number, stormId: string)
 		root.Parent = funnelFolder
 		table.insert(funnel, { root = root, h = h, spin = 3.4 - f * 2.2 })
 	end
+	-- Lo que arrastra: dos cilindros invisibles que giran con el embudo, con las partículas cosidas a ellos.
+	for i, row in
+		{ { 8, "Scrap", 1.6, Vfx.Paper }, { 22, "Leaf", 1.7, def.funnel2 }, { 52, "Scrap", 2.2, def.funnel2 } }
+	do
+		local radius = StormMath.funnelRadius(row[1] :: number, ef) * 1.25
+		local root = Instance.new("Part")
+		root.Name = "Debris"
+		root.Size = Vector3.new(radius * 2, 14, radius * 2)
+		root.Transparency = 1
+		root.Anchored = true
+		ghost(root)
+		local hold =
+			Vfx.hold(row[2] :: string, root, 9 + ef * 3, { scale = row[3] :: number, color = row[4] :: Color3 })
+		if hold then
+			local emitter = hold.emitter
+			emitter.Shape = Enum.ParticleEmitterShape.Cylinder
+			emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+			emitter.LockedToPart = true
+			emitter.WindAffectsDrag = false
+			emitter.Speed = NumberRange.new(2, 7)
+			emitter.Acceleration = Vector3.new(0, 4, 0)
+			hold.reach = 420
+		end
+		root.Parent = funnelFolder
+		table.insert(funnel, { root = root, h = row[1] :: number, spin = 2.6 - i * 0.4 })
+	end
 	-- Polvo a ras de suelo
 	local base = Instance.new("Part")
 	base.Name = "Dust"
@@ -168,24 +198,9 @@ local function buildFunnel(ef: number, stormId: string)
 	base.Transparency = 1
 	base.Anchored = true
 	ghost(base)
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	emitter.Color = ColorSequence.new(def.funnel2, def.funnel)
-	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 5), NumberSequenceKeypoint.new(1, 15 + ef * 2) })
-	emitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.25, 0.55),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	emitter.Lifetime = NumberRange.new(1.2, 2.2)
-	emitter.Rate = 18 + ef * 7
-	emitter.Speed = NumberRange.new(6, 16)
-	emitter.SpreadAngle = Vector2.new(75, 75)
-	emitter.RotSpeed = NumberRange.new(-120, 120)
-	emitter.Rotation = NumberRange.new(0, 360)
-	emitter.Parent = base
 	base.Parent = funnelFolder
 	dustPart = base
+	Vfx.hold("Storm", base, 18 + ef * 7, { color = def.funnel2, to = def.funnel, scale = 0.9 + ef * 0.08 })
 	local edge = Instance.new("Part")
 	edge.Name = "Edge"
 	edge.Shape = Enum.PartType.Cylinder
@@ -269,6 +284,9 @@ local function add(rec: any)
 		ember.Range = 60
 		ember.Brightness = 3
 		ember.Parent = root
+		-- Humea y gotea
+		Vfx.hold("Smoke", root, 7, { color = Ink.Black, scale = 5 })
+		Vfx.hold("Tear", root, 5, { color = Ink.Black, scale = 1.6 })
 	elseif World.phase().ef > 0 then
 		nightfall(model, rec)
 	end
@@ -342,9 +360,16 @@ local function remove(id: number, reason: string)
 	end
 	entities[id] = nil
 	if reason == "caught" or reason == "picked" or reason == "rescued" then
-		Fx.burst(entity.position, rarityColor(entity.rec.k), 10)
+		local size = math.clamp(entity.extent / 5, 0.7, 2.4)
+		Vfx.cheer(entity.position, size, rarityColor(entity.rec.k))
+		Vfx.at("Leaf", entity.position, 4, { scale = size })
 	elseif reason == "bigone" then
-		Fx.burst(entity.position, Color3.fromHex("FFD23F"), 60, 70)
+		-- THE HOLLOW se deshace en tinta y devuelve todo el papel que se había tragado.
+		Vfx.blot(entity.position, 6)
+		Vfx.at("Scrap", entity.position, 60, { scale = 3 })
+		Vfx.at("Spark", entity.position, 40, { scale = 3 })
+		Vfx.thud(entity.position * Vector3.new(1, 0, 1), 6, Vfx.Dust)
+		Fx.flash(entity.position, Color3.fromHex("FFE9B0"), 60, 1.2)
 		Fx.shake(2.4)
 		Fx.play("Thunder")
 	end
@@ -438,7 +463,8 @@ local function step(dt: number)
 					ItemVisual.glow(entity.model, nil) -- al amanecer vuelven a ser adorables
 					Ink.restore(entity.model)
 					entity.pillar = pillarFor(entity)
-					Fx.burst(rest, rarityColor(rec.k), 5, 16)
+					Vfx.thud(rec.ground, math.clamp(entity.extent / 6, 0.5, 2.5), Vfx.Dust)
+					Vfx.at("Spark", rest, 5, { color = rarityColor(rec.k) })
 				end
 				position += Vector3.new(0, 1 + math.sin(now * 3 + rec.id) * 0.6, 0)
 			end

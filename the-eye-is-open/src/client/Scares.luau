@@ -13,6 +13,7 @@ local Net = require(Shared.Net)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
 local Fx = require(script.Parent.Fx)
+local Vfx = require(script.Parent.Vfx)
 local Theme = require(script.Parent.ui.Theme)
 
 local Scares = {}
@@ -55,6 +56,8 @@ function Scares.jump(make: () -> Model, center: number, reach: number, front: nu
 	view.CurrentCamera = camera
 	Fx.play("Scare")
 	Fx.shake(2.2)
+	Vfx.splat(BLACK, 4)
+	Vfx.splat(RED, 2)
 	local born = os.clock()
 	local x, z = side or 0, front or 0
 	local connection: RBXScriptConnection
@@ -198,12 +201,15 @@ local function rampage(yard: number, item: any, seconds: number)
 	local half = model:GetAttribute("Half") :: number
 	local home = Layout.yardCFrame(yard)
 	local ends = World.now() + seconds
+	Vfx.hold("Smoke", model.PrimaryPart :: BasePart, 8, { color = BLACK, scale = 1.4 })
+	Vfx.hold("Drip", model.PrimaryPart :: BasePart, 14, { scale = 2 })
 	local connection: RBXScriptConnection
 	connection = RunService.PreRender:Connect(function()
 		local left = ends - World.now()
 		if left <= 0 then
 			connection:Disconnect()
-			Fx.burst(model:GetPivot().Position, BLACK, 12)
+			Vfx.blot(model:GetPivot().Position, 2)
+			Vfx.at("Smoke", model:GetPivot().Position, 8, { color = BLACK, scale = 1.6 })
 			model:Destroy()
 			return
 		end
@@ -279,7 +285,15 @@ function Scares.start()
 				end
 				local cf = (crow.PrimaryPart :: BasePart).CFrame
 				if stood[crow] ~= cf then
+					local before = stood[crow]
 					stood[crow] = cf
+					if before and (before.Position - cf.Position).Magnitude > 1 then
+						-- No lo has visto moverse, pero ha dejado caer algo.
+						local foot = cf.Position - Vector3.new(0, 4, 0)
+						Vfx.at("Feather", cf.Position + Vector3.new(0, 4, 0), 3)
+						Vfx.at("Leaf", foot, 3, { color = Color3.fromHex("D9B44A") })
+						Vfx.at("Puff", foot, 2, { scale = 0.6, color = Vfx.Dust })
+					end
 					local gap = (cf.Position - root.Position).Magnitude
 					pose(crow, 1 - math.clamp((gap - 12) / 60, 0, 1), 1)
 				end

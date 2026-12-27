@@ -4,6 +4,7 @@ local E = require("./engine")
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local raw = E.raw
+local Materials = require("../bake/Materials")
 local S = {}
 
 local function rgb(c) return { c.R, c.G, c.B } end
@@ -22,7 +23,10 @@ local function part(inst, cf, list, tint)
 		if s:find("Cylinder") then shape = "Cylinder" elseif s:find("Ball") then shape = "Sphere" end
 	end
 	local size = inst.Size
-	table.insert(list, { shape = shape, size = { size.X, size.Y, size.Z }, cf = { cf:GetComponents() }, color = rgb(inst.Color), tr = inst.Transparency, neon = tostring(inst.Material):find("Neon") ~= nil, n = inst.Name, g = S.group, o = S.line })
+	-- En una esfera deformada (SpecialMesh) Roblox no promete el material: se dibuja lisa, como el peor caso.
+	local dress = if inst:FindFirstChildOfClass("SpecialMesh") then nil else Materials[inst.MaterialVariant]
+	if dress and tostring(inst.Material):match("(%w+)$") ~= dress[1] then dress = nil end
+	table.insert(list, { mat = dress and (dress[4] or inst.MaterialVariant), tile = dress and dress[2], shape = shape, size = { size.X, size.Y, size.Z }, cf = { cf:GetComponents() }, color = rgb(inst.Color), tr = inst.Transparency, neon = tostring(inst.Material):find("Neon") ~= nil, n = inst.Name, g = S.group, o = S.line })
 end
 
 local SKIN = { "FFCC99", "C98A5B", "8D5A3B", "F2B98A" }
@@ -106,6 +110,77 @@ local function gui(inst, out, viewports)
 		elseif cr.class == "UIGradient" then node.gradient = ends(c.Color, true) node.grot = c.Rotation node.gtr = { c.Transparency.Keypoints[1].Value, c.Transparency.Keypoints[#c.Transparency.Keypoints].Value } end
 	end
 	table.insert(out, node)
+end
+
+---------------------------------------------------------------- Partículas
+-- Misma fórmula que Roblox: frenado exponencial hacia la velocidad del viento, más gravedad propia.
+local dice
+local function pick(range) return range.Min + dice:NextNumber() * (range.Max - range.Min) end
+local function along(sequence, t)
+	local k = sequence.Keypoints
+	for i = 1, #k - 1 do
+		if t <= k[i + 1].Time then
+			local f = (t - k[i].Time) / math.max(1e-6, k[i + 1].Time - k[i].Time)
+			return if type(k[i].Value) == "number" then k[i].Value + (k[i + 1].Value - k[i].Value) * f else k[i].Value:Lerp(k[i + 1].Value, f)
+		end
+	end
+	return k[#k].Value
+end
+local GRID = { Grid2x2 = 2, Grid4x4 = 4, Grid8x8 = 8 }
+local function short(item) return tostring(item):match("(%w+)$") end
+local function fly(e, source, age, from, out)
+	local life = pick(e.Lifetime)
+	if age >= life then return end
+	local spread = e.SpreadAngle
+	local a, b = math.rad((dice:NextNumber() * 2 - 1) * spread.X), math.rad((dice:NextNumber() * 2 - 1) * spread.Y)
+	local v = (from.Rotation * CFrame.Angles(a, 0, b)):VectorToWorldSpace(Vector3.yAxis) * pick(source.speed or e.Speed)
+	local pull, slow = e.Acceleration, e.Drag * math.log(2)
+	local wind = if e.WindAffectsDrag then E.service("Workspace").GlobalWind else Vector3.zero
+	local age2 = age * e.TimeScale
+	local p, now
+	if slow > 0.001 then
+		local final = wind + pull / slow
+		local left = math.exp(-slow * age2)
+		p, now = from.Position + final * age2 + (v - final) * ((1 - left) / slow), final + (v - final) * left
+	else
+		p, now = from.Position + v * age2 + pull * (age2 * age2 / 2), v + pull * age2
+	end
+	local t = age / life
+	local grid = GRID[short(e.FlipbookLayout)] or 1
+	local mode, frame = short(e.FlipbookMode), 0
+	if grid > 1 then
+		local start = if e.FlipbookStartRandom then dice:NextInteger(0, grid * grid - 1) else 0
+		frame = if mode == "OneShot" then math.min(grid * grid - 1, t * grid * grid // 1) else (start + age * pick(e.FlipbookFramerate) // 1) % (grid * grid)
+	end
+	local tint = along(source.color or e.Color, t)
+	table.insert(out, { p = { p.X, p.Y, p.Z }, v = { now.X, now.Y, now.Z }, s = along(source.size or e.Size, t), a = 1 - along(e.Transparency, t),
+		c = { tint.R, tint.G, tint.B }, r = pick(e.Rotation) + pick(e.RotSpeed) * age, tex = e.Texture:match("([%w_]+)[%.%w]*$"), grid = grid, frame = frame, o = short(e.Orientation), glow = e.LightEmission })
+end
+function S.particles(context)
+	dice = require("./Random").new(5)
+	local out = {}
+	for _, puff in E.puffs do
+		if puff.context == context and E.now - puff.t < 8 then
+			for _ = 1, puff.n do fly(puff.emitter, puff, E.now - puff.t, puff.cf, out) end
+		end
+	end
+	for _, d in E.service("Workspace"):GetDescendants() do
+		if raw(d).class == "ParticleEmitter" and d.Enabled and d.Rate > 0 and raw(d).context == context then
+			local host = raw(d).parent
+			local size = host.Size
+			for i = 0, math.min(400, d.Rate * d.Lifetime.Max // 1) do
+				local at
+				if short(d.ShapeStyle) == "Surface" then
+					local turn = dice:NextNumber() * math.pi * 2
+					at = CFrame.new(math.cos(turn) * size.X / 2, (dice:NextNumber() - 0.5) * size.Y, math.sin(turn) * size.Z / 2)
+				else
+					at = CFrame.new((dice:NextNumber() - 0.5) * size.X, (dice:NextNumber() - 0.5) * size.Y, (dice:NextNumber() - 0.5) * size.Z)
+				end
+				fly(d, {}, i / d.Rate, host.CFrame * at, out)
+			end
+		end
+	end
+	return out
 end
 
 function S.take(context, name)
@@ -202,7 +277,7 @@ function S.take(context, name)
 			end
 		end
 		local grade = lighting:FindFirstChildOfClass("ColorCorrectionEffect")
-		return { name = name, view = { v.X, v.Y }, cam = { context.camera.CFrame:GetComponents() }, fov = context.camera.FieldOfView, parts = parts, beams = beams, screens = screens, boards = boards, signs = signs,
+		return { puffs = S.particles(context), name = name, view = { v.X, v.Y }, cam = { context.camera.CFrame:GetComponents() }, fov = context.camera.FieldOfView, parts = parts, beams = beams, screens = screens, boards = boards, signs = signs,
 			sky = rgb(lighting:FindFirstChildOfClass("Atmosphere").Color), bright = lighting.Brightness,
 			lights = lights, ambient = rgb(lighting.OutdoorAmbient), indoor = rgb(lighting.Ambient), density = lighting:FindFirstChildOfClass("Atmosphere").Density, tint = grade and rgb(grade.TintColor), night = lighting.ClockTime > 15,
 			clock = lighting.ClockTime, inks = inks, contrast = grade and grade.Contrast, shift = rgb(lighting.ColorShift_Top) }

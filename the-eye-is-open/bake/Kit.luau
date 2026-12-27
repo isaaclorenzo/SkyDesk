@@ -5,6 +5,8 @@ local roblox = require("@lune/roblox")
 local Instance, Vector3, CFrame, Color3, Enum =
 	roblox.Instance, roblox.Vector3, roblox.CFrame, roblox.Color3, roblox.Enum
 
+local Materials, Skins = require("./Materials"), require("./Skins")
+
 local Kit = {}
 
 local PALETTE = {
@@ -78,6 +80,12 @@ local function finish(part, pos, colorName, opt)
 end
 Kit.finish = finish
 
+-- Viste la pieza con un material propio. Si la imagen no está subida, se ve el de Roblox que hay debajo.
+function Kit.dress(part, name)
+	part.Material = Enum.Material[Materials[name][1]]
+	part.MaterialVariant = name
+end
+
 -- Suelda todas las piezas a una raíz invisible y apunta sus medidas. Devuelve el número de piezas.
 function Kit.assemble(model, kit)
 	-- Caja envolvente en ejes del mundo.
@@ -128,10 +136,32 @@ function Kit.assemble(model, kit)
 	return parts
 end
 
+local SMOOTH = {
+	Eye = true,
+	Pupil = true,
+	Glint = true,
+	Mouth = true,
+	Tongue = true,
+	Tooth = true,
+	Lamp = true,
+	Sign = true,
+	Screen = true,
+}
+
 function Kit.new(name)
 	local self = { model = Instance.new("Model"), frame = CFrame.new(), groups = {}, joints = {}, group = nil }
 	self.model.Name = name
 
+	local skin = Skins[name] or {}
+	local function finish(part, pos, color, opt)
+		Kit.finish(part, pos, color, opt)
+		local tex = skin[color]
+		-- Ojos, bocas, neones y cristales se quedan lisos.
+		if tex and not (opt and (opt.mat == "Neon" or (opt.tr or 0) > 0.4 or SMOOTH[opt.name or ""])) then
+			Kit.dress(part, tex)
+		end
+		return part
+	end
 	local function add(part)
 		part.CFrame = self.frame * part.CFrame
 		if self.group then
@@ -168,6 +198,14 @@ function Kit.new(name)
 			size = { size, size, size }
 		end
 		local p = Instance.new("Part")
+		local large, small = math.max(size[1], size[2], size[3]), math.min(size[1], size[2], size[3])
+		if large / small < 1.09 and (opt == nil or opt.name == nil) then
+			-- Casi redonda: esfera de verdad, que además enseña mejor el material.
+			local d = (size[1] + size[2] + size[3]) / 3
+			p.Shape = Enum.PartType.Ball
+			p.Size = Vector3.new(d, d, d)
+			return add(finish(p, pos, color, opt))
+		end
 		p.Size = Vector3.new(size[1], size[2], size[3])
 		local mesh = Instance.new("SpecialMesh")
 		mesh.MeshType = Enum.MeshType.Sphere
@@ -211,7 +249,15 @@ function Kit.new(name)
 		opt = opt or {}
 		local r, axis = opt.r or 0.5, opt.axis or "y"
 		local function o(extra)
-			local t = { mat = opt.mat, tr = opt.tr, refl = opt.refl, d = opt.d, collide = opt.collide, query = opt.query, name = opt.name }
+			local t = {
+				mat = opt.mat,
+				tr = opt.tr,
+				refl = opt.refl,
+				d = opt.d,
+				collide = opt.collide,
+				query = opt.query,
+				name = opt.name,
+			}
 			for key, v in extra or {} do
 				t[key] = v
 			end
@@ -341,7 +387,12 @@ function Kit.new(name)
 			local py = pos[2] + look[2] * s
 			self.ball({ s, s, s * 0.6 }, { x, pos[2], pos[3] }, "white", { name = "Eye" })
 			self.ball({ s * 0.54, s * 0.58, s * 0.3 }, { px, py, pos[3] - s * 0.2 }, "black", { name = "Pupil" })
-			self.ball({ s * 0.18, s * 0.18, s * 0.12 }, { px - s * 0.12, py + s * 0.15, pos[3] - s * 0.33 }, "white", { name = "Glint" })
+			self.ball(
+				{ s * 0.18, s * 0.18, s * 0.12 },
+				{ px - s * 0.12, py + s * 0.15, pos[3] - s * 0.33 },
+				"white",
+				{ name = "Glint" }
+			)
 			if opt.lid then
 				local drop = opt.drop or 0.3
 				self.at({ x, pos[2], pos[3] + s * 0.05 }, { 0, 0, side * (opt.tilt or 0) }, function()
@@ -357,14 +408,30 @@ function Kit.new(name)
 		local h = width * (opt.open or 0.4)
 		self.ball({ width, h, width * 0.25 }, pos, opt.color or "4A1424", { name = "Mouth" })
 		if opt.tongue then
-			self.ball({ width * 0.6, h * 0.55, width * 0.24 }, { pos[1], pos[2] - h * 0.2, pos[3] - width * 0.03 }, "FF6B7F", { name = "Tongue" })
+			self.ball(
+				{ width * 0.6, h * 0.55, width * 0.24 },
+				{ pos[1], pos[2] - h * 0.2, pos[3] - width * 0.03 },
+				"FF6B7F",
+				{ name = "Tongue" }
+			)
 		end
 		if opt.teeth then
-			self.box({ width * 0.34, h * 0.32, width * 0.1 }, { pos[1], pos[2] + h * 0.3, pos[3] - width * 0.09 }, "white", { name = "Tooth" })
+			self.box(
+				{ width * 0.34, h * 0.32, width * 0.1 },
+				{ pos[1], pos[2] + h * 0.3, pos[3] - width * 0.09 },
+				"white",
+				{ name = "Tooth" }
+			)
 		end
 	end
 	function self.cheeks(pos, size, gap, color)
-		self.pair("ball", { size, size * 0.62, size * 0.3 }, { gap / 2, pos[2], pos[3] }, color or "FF9DA8", { d = true })
+		self.pair(
+			"ball",
+			{ size, size * 0.62, size * 0.3 },
+			{ gap / 2, pos[2], pos[3] },
+			color or "FF9DA8",
+			{ d = true }
+		)
 	end
 
 	return self

@@ -10,6 +10,7 @@ local Net = require(Shared.Net)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
 local Fx = require(script.Parent.Fx)
+local Vfx = require(script.Parent.Vfx)
 
 local Hook = {}
 local player = Players.LocalPlayer
@@ -131,6 +132,8 @@ type Rope = {
 	who: Player,
 	tension: number,
 	pulling: boolean,
+	hit: boolean,
+	spit: number,
 }
 local ropes: { [Player]: Rope } = {}
 
@@ -175,6 +178,12 @@ local function makeRope(who: Player, itemId: number)
 	beam.Segments = 12
 	beam.LightInfluence = 0
 	beam.Transparency = NumberSequence.new(0)
+	local braid = Vfx.image("Rope")
+	if braid then
+		beam.Texture = braid
+		beam.TextureMode = Enum.TextureMode.Static
+		beam.TextureLength = 1.6
+	end
 	beam.Parent = anchor
 	ropes[who] = {
 		beam = beam,
@@ -186,7 +195,10 @@ local function makeRope(who: Player, itemId: number)
 		who = who,
 		tension = 0,
 		pulling = true,
+		hit = false,
+		spit = 0,
 	}
+	Vfx.at("Puff", root.CFrame * Vector3.new(1.2, 1.3, -3), 3, { scale = 0.5 })
 end
 
 local COOL, HOT = Color3.fromHex("F2F6FA"), Color3.fromHex("FF3B30")
@@ -201,6 +213,19 @@ local function drawRopes()
 		local f = math.clamp((os.clock() - rope.born) / 0.22, 0, 1)
 		local from = root.Position
 		rope.anchor.CFrame = CFrame.new(from:Lerp(entity.position, f))
+		if f >= 1 and not rope.hit then
+			-- El gancho muerde
+			rope.hit = true
+			Vfx.at("Spark", entity.position, 8, { scale = 1.3 })
+			Vfx.at("Ring", entity.position, 1, { scale = 0.8, up = from - entity.position })
+		end
+		if rope.pulling and rope.tension > 0.6 and os.clock() - rope.spit > 0.09 then
+			-- A punto de romperse: escupe chispas por las dos puntas
+			rope.spit = os.clock()
+			local hot = Color3.fromHex("F2C24A"):Lerp(HOT, (rope.tension - 0.6) / 0.4)
+			Vfx.at("Spark", entity.position, 2, { color = hot, scale = 0.8 + rope.tension })
+			Vfx.at("Spark", rope.a0.WorldPosition, 1, { color = hot, scale = 0.35 })
+		end
 		local base = if who:GetAttribute("VIP") then Color3.fromHex("FFD23F") else COOL
 		rope.beam.Color = ColorSequence.new(base:Lerp(HOT, rope.tension ^ 1.5))
 		-- La cuerda cuelga cuando no tiras y vibra cuando está a punto de romperse.
@@ -388,7 +413,8 @@ function Hook.start()
 			State.fire("snapped")
 		end
 		if entity then
-			Fx.burst(entity.position, HOT, 6)
+			Vfx.blot(entity.position, 1.2, HOT)
+			Vfx.at("Scrap", entity.position, 6)
 		end
 	end)
 	Net.on("miss", function(text: string)
@@ -396,6 +422,17 @@ function Hook.start()
 	end)
 	Net.on("perfect", function(streak: number)
 		Fx.play("Perfect", 1 + math.min(8, streak) * 0.07)
+		local tug = State.tug
+		local entity = tug and World.entities[tug.id]
+		if entity then
+			local size = 1 + math.min(8, streak) * 0.12
+			Vfx.at("Spark", entity.position, 10, { scale = size * 1.2, color = Color3.fromHex("FFE58A") })
+			Vfx.at("Ring", entity.position, 1, {
+				scale = size * 0.9,
+				color = Color3.fromHex("F2C24A"),
+				up = Workspace.CurrentCamera.CFrame.Position - entity.position,
+			})
+		end
 		State.fire("perfect", streak)
 	end)
 	Players.PlayerRemoving:Connect(dropRope)

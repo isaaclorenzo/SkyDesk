@@ -133,7 +133,12 @@ for index = 1, Config.MaxPlayers do
 		base.cyl(2.5, 1.2, { side * 9.6, 0.9, -half }, "4B3828")
 		base.ball({ 2.4, 1.4, 2.4 }, { side * 9.6, 16.2, -half }, "4B3828")
 		base.plank({ side * 9.6, 13, -half }, { side * 6.4, 16, -half }, 0.7, 0.7, "4B3828")
-		base.limb({ { side * 9.6, 14.6, -half }, { side * 12.6, 15.2, -half }, { side * 13.3, 14.4, -half } }, 0.45, 0.3, iron)
+		base.limb(
+			{ { side * 9.6, 14.6, -half }, { side * 12.6, 15.2, -half }, { side * 13.3, 14.4, -half } },
+			0.45,
+			0.3,
+			iron
+		)
 		lantern(side * 13.3, 11.6, -half)
 		-- Farol del fondo, en su poste
 		base.cyl(0.8, 11, { side * (half - 1), 5.5, half - 1 }, iron, solid())
@@ -228,10 +233,21 @@ for index = 1, Config.MaxPlayers do
 	for i = 0, 6 do
 		local a = i * 2.4
 		local rot = { math.sin(i * 3) * 30, i * 50, math.cos(i * 5) * 28 }
-		jar.box({ 1.9, 0.14, 0.95 }, { j.X + math.cos(a) * 1.1, 2.9 + i * 0.27, jz + math.sin(a) * 1.1 }, i % 2 == 0 and "9BE33B" or "54C467", { rot = rot, d = i > 2 })
+		jar.box(
+			{ 1.9, 0.14, 0.95 },
+			{ j.X + math.cos(a) * 1.1, 2.9 + i * 0.27, jz + math.sin(a) * 1.1 },
+			i % 2 == 0 and "9BE33B" or "54C467",
+			{ rot = rot, d = i > 2 }
+		)
 	end
 	for i = 0, 3 do
-		jar.cyl(1, 0.2, { j.X + math.cos(i * 1.7) * 2.9, 0.95, jz - 1.8 + math.sin(i * 1.7) * 1.2 }, "gold", { rot = { 0, 0, i * 8 }, d = true })
+		jar.cyl(
+			1,
+			0.2,
+			{ j.X + math.cos(i * 1.7) * 2.9, 0.95, jz - 1.8 + math.sin(i * 1.7) * 1.2 },
+			"gold",
+			{ rot = { 0, 0, i * 8 }, d = true }
+		)
 	end
 	-- Etiqueta con cara de ahorrador
 	jar.rbox({ 3, 1.9, 0.2 }, { j.X, 3.7, jz - 2.72 }, "FFF3DC", { r = 0.5, axis = "z" })
@@ -283,16 +299,20 @@ local function tree(x, z, s, haunted)
 	k.cyl(2 * s, 9 * s, { 0, 4.5 * s, 0 }, "7A4E2E", solid())
 	k.rod({ 0, 5.6 * s, 0 }, { 3 * s, 9 * s, 0.5 * s }, 0.9 * s, "7A4E2E", { d = true })
 	k.ball({ 4.4 * s, 2 * s, 3.8 * s }, { 0, 0.3 * s, 0 }, "6B4426")
-	k.ball({ 11 * s, 8 * s, 10.4 * s }, { 0, 11 * s, 0 }, "349A4A")
-	k.ball({ 8 * s, 6.6 * s, 8 * s }, { 2.6 * s, 14.2 * s, 1 * s }, "54C467")
-	k.ball({ 7.4 * s, 6 * s, 7.4 * s }, { -2.8 * s, 13 * s, -1.2 * s }, "3FAE55")
-	k.ball({ 5 * s, 3.6 * s, 5 * s }, { 0.2 * s, 16.8 * s, -0.6 * s }, "6BD37C", { d = true })
+	k.ball(9.8 * s, { 0, 11 * s, 0 }, "349A4A")
+	k.ball(7.6 * s, { 2.6 * s, 14.2 * s, 1 * s }, "54C467")
+	k.ball(7 * s, { -2.8 * s, 13 * s, -1.2 * s }, "3FAE55")
+	k.ball(4.8 * s, { 0.2 * s, 16.8 * s, -0.6 * s }, "6BD37C", { d = true })
 	if haunted then
 		k.pair("ball", { 0.75 * s, 0.95 * s, 0.6 * s }, { 0.5 * s, 5.4 * s, -0.85 * s }, HOLE)
 		k.pair("ball", { 0.3 * s, 0.36 * s, 0.4 * s }, { 0.5 * s, 5.35 * s, -1 * s }, HOLE, { name = "Eye" })
 		k.ball({ 1.3 * s, 1.1 * s, 0.6 * s }, { 0, 3.8 * s, -0.85 * s }, HOLE)
 	end
-	place(k, CFrame.lookAt(Vector3.new(x, 0, z), Vector3.zero) * CFrame.Angles(0, haunted and 0 or rng:NextNumber(0, 6), 0), scenery)
+	place(
+		k,
+		CFrame.lookAt(Vector3.new(x, 0, z), Vector3.zero) * CFrame.Angles(0, haunted and 0 or rng:NextNumber(0, 6), 0),
+		scenery
+	)
 end
 -- Manos que salen de la tierra
 local function deadTree(x, z, s, haunted)
@@ -304,7 +324,14 @@ local function deadTree(x, z, s, haunted)
 	for i, b in { { 5.6, 17, 0.6 }, { -5.2, 16, 1.2 }, { 1, 18.5, -3.2 }, { -1.6, 15.6, 3.6 } } do
 		local elbow = { b[1] * 0.55 * s, (10 + i * 0.7) * s, b[3] * 0.6 * s }
 		k.rod({ 0.2 * s, (8 + i * 0.6) * s, 0 }, elbow, 0.95 * s, bark)
-		k.horn(elbow, { b[1] * s, b[2] * s, b[3] * s }, 0.95 * s, 0.22 * s, i % 2 == 0 and dark or bark, { n = 3, bend = { b[1] * 0.12 * s, 0, 0 } })
+		k.horn(
+			elbow,
+			{ b[1] * s, b[2] * s, b[3] * s },
+			0.95 * s,
+			0.22 * s,
+			i % 2 == 0 and dark or bark,
+			{ n = 3, bend = { b[1] * 0.12 * s, 0, 0 } }
+		)
 	end
 	k.horn({ 3.4 * s, 13 * s, 0.4 * s }, { 6.8 * s, 14 * s, -1 * s }, 0.5 * s, 0.2 * s, dark, { n = 1, d = true })
 	k.horn({ -3.2 * s, 12.8 * s, 0.8 * s }, { -6.8 * s, 13.4 * s, 0 }, 0.5 * s, 0.2 * s, dark, { n = 1, d = true })
@@ -313,7 +340,11 @@ local function deadTree(x, z, s, haunted)
 		k.pair("ball", { 0.3 * s, 0.4 * s, 0.4 * s }, { 0.5 * s, 5.95 * s, -1.08 * s }, HOLE, { name = "Eye" })
 		k.ball({ 1.2 * s, 1.9 * s, 0.7 * s }, { 0.05 * s, 4 * s, -0.85 * s }, HOLE)
 	end
-	place(k, CFrame.lookAt(Vector3.new(x, 0, z), Vector3.zero) * CFrame.Angles(0, haunted and 0 or rng:NextNumber(0, 6), 0), scenery)
+	place(
+		k,
+		CFrame.lookAt(Vector3.new(x, 0, z), Vector3.zero) * CFrame.Angles(0, haunted and 0 or rng:NextNumber(0, 6), 0),
+		scenery
+	)
 end
 -- Tres zarpazos paralelos
 local function gouge(k, x, y, z, s)
@@ -347,13 +378,17 @@ local function barn(cf)
 		k.plank({ s * 13.6, 14, -17.3 }, { s * 9.2, 20, -17.3 }, 0.8, 1, trim)
 		k.plank({ s * 9.2, 20, -17.3 }, { 0, 24, -17.3 }, 0.8, 1, trim)
 		-- Hojas del portón en aspa
-		k.at({ s * 5.4, 0, -17.6 - (s > 0 and 1.6 or 0) }, { s > 0 and 0 or 0, s > 0 and 24 or 0, s > 0 and -5 or 0 }, function()
-			k.box({ 5, 10, 0.5 }, { -s * 2.6, 5.2, 0 }, dark, { mat = "WoodPlanks" })
-			k.box({ 5.2, 0.8, 0.8 }, { -s * 2.6, 9.9, 0 }, trim)
-			k.box({ 5.2, 0.8, 0.8 }, { -s * 2.6, 0.6, 0 }, trim)
-			k.plank({ -s * 0.3, 0.8, -0.1 }, { -s * 4.9, 9.7, -0.1 }, 0.8, 0.8, trim)
-			k.plank({ -s * 4.9, 0.8, -0.15 }, { -s * 0.3, 9.7, -0.15 }, 0.8, 0.8, trim)
-		end)
+		k.at(
+			{ s * 5.4, 0, -17.6 - (s > 0 and 1.6 or 0) },
+			{ s > 0 and 0 or 0, s > 0 and 24 or 0, s > 0 and -5 or 0 },
+			function()
+				k.box({ 5, 10, 0.5 }, { -s * 2.6, 5.2, 0 }, dark, { mat = "WoodPlanks" })
+				k.box({ 5.2, 0.8, 0.8 }, { -s * 2.6, 9.9, 0 }, trim)
+				k.box({ 5.2, 0.8, 0.8 }, { -s * 2.6, 0.6, 0 }, trim)
+				k.plank({ -s * 0.3, 0.8, -0.1 }, { -s * 4.9, 9.7, -0.1 }, 0.8, 0.8, trim)
+				k.plank({ -s * 4.9, 0.8, -0.15 }, { -s * 0.3, 9.7, -0.15 }, 0.8, 0.8, trim)
+			end
+		)
 		k.box({ 2.6, 3, 0.4 }, { s * 9.6, 7.5, -17.2 }, HOLE)
 		k.plank({ s * 9.6 - 1.7, 6.6, -17.6 }, { s * 9.6 + 1.7, 8.2, -17.6 }, 0.4, 0.7, "7D6B4C")
 	end
@@ -410,7 +445,13 @@ local function windmill(cf)
 	local k = Kit.new("Windmill")
 	k.cyl(12, 3, { 0, 1.5, 0 }, "7F888D", solid({ mat = "Slate" }))
 	for i = 0, 4 do
-		k.cyl(10.4 - i * 0.95, 5, { i * 0.16, 5 + i * 4.4, 0 }, i % 2 == 0 and "D9CDB4" or "CDC0A6", i < 3 and solid() or {})
+		k.cyl(
+			10.4 - i * 0.95,
+			5,
+			{ i * 0.16, 5 + i * 4.4, 0 },
+			i % 2 == 0 and "D9CDB4" or "CDC0A6",
+			i < 3 and solid() or {}
+		)
 		k.cyl(10.7 - i * 0.95, 0.5, { i * 0.16, 7.2 + i * 4.4, 0 }, "7D6B4C")
 	end
 	k.ball({ 8.6, 8, 8.6 }, { 0.8, 26, 0 }, "3E5C7A")
@@ -494,7 +535,12 @@ local function house(cf)
 		k.cyl(0.9, 9, { s * 10.4, 5.8, -16 }, trim)
 		k.plank({ s * 10.4, 3.8, -16 }, { s * 3.6, 3.8, -16 }, 0.4, 0.4, trim)
 		for i = 0, 3 do
-			k.box({ 0.3, 2.4, 0.3 }, { s * (4.4 + i * 1.7), 2.8, -16 }, trim, i == 2 and s > 0 and { rot = { 0, 0, 24 } } or nil)
+			k.box(
+				{ 0.3, 2.4, 0.3 },
+				{ s * (4.4 + i * 1.7), 2.8, -16 },
+				trim,
+				i == 2 and s > 0 and { rot = { 0, 0, 24 } } or nil
+			)
 		end
 	end
 	-- Frontón
@@ -560,7 +606,14 @@ local function wreck(cf)
 	end)
 	k.ball({ 9, 2, 6 }, { 1.6, 0, -2 }, "8C7A4A")
 	for i = 0, 5 do
-		k.horn({ -3.6 + i * 1.5, 0, -5.4 + math.sin(i * 2) }, { -3.9 + i * 1.6, 3 + math.sin(i * 3), -6 }, 0.35, 0.12, "8FA04A", { n = 2 })
+		k.horn(
+			{ -3.6 + i * 1.5, 0, -5.4 + math.sin(i * 2) },
+			{ -3.9 + i * 1.6, 3 + math.sin(i * 3), -6 },
+			0.35,
+			0.12,
+			"8FA04A",
+			{ n = 2 }
+		)
 	end
 	crow(k, { -2, 9.2, 4.2 }, 40)
 	place(k, cf, scenery)
@@ -570,7 +623,12 @@ local function well(cf)
 	for i = 0, 9 do
 		local a = i * 36
 		local x, z = math.cos(math.rad(a)) * 3.2, math.sin(math.rad(a)) * 3.2
-		k.box({ 1.1, 3.2, 2.1 }, { x, 1.6, z }, i % 3 == 0 and "6E7479" or (i % 3 == 1 and "8A9398" or "7F888D"), solid({ rot = { 0, -a, 0 }, mat = "Slate" }))
+		k.box(
+			{ 1.1, 3.2, 2.1 },
+			{ x, 1.6, z },
+			i % 3 == 0 and "6E7479" or (i % 3 == 1 and "8A9398" or "7F888D"),
+			solid({ rot = { 0, -a, 0 }, mat = "Slate" })
+		)
 	end
 	k.cyl(5.6, 0.3, { 0, 2, 0 }, "0B0A10")
 	k.pair("ball", { 0.6, 0.35, 0.6 }, { 0.7, 2.2, -0.2 }, HOLE, { name = "Eye" })
@@ -590,7 +648,17 @@ local function well(cf)
 end
 local function graveyard(cf)
 	local k = Kit.new("Graves")
-	for i, g in { { -11, 0, -7 }, { -5.4, 1.4, 5 }, { 0.4, -0.6, -3 }, { 6, 1.2, 11 }, { -8, 9, 4 }, { -1.6, 10, -8 }, { 5.2, 9.4, 3 } } do
+	for i, g in
+		{
+			{ -11, 0, -7 },
+			{ -5.4, 1.4, 5 },
+			{ 0.4, -0.6, -3 },
+			{ 6, 1.2, 11 },
+			{ -8, 9, 4 },
+			{ -1.6, 10, -8 },
+			{ 5.2, 9.4, 3 },
+		}
+	do
 		k.at({ g[1], 0, g[2] }, { 5 * math.sin(i * 2), 6 * math.cos(i), g[3] }, function()
 			local tone = i % 2 == 0 and "7F888D" or "6E7479"
 			if i % 3 == 0 then
@@ -608,7 +676,14 @@ local function graveyard(cf)
 	-- La cuarta está abierta. Y hay una mano.
 	k.ball({ 2.6, 0.5, 4.4 }, { 6, 0.42, -1.8 }, "0B0A10")
 	for i = -2, 2 do
-		k.horn({ 6 + i * 0.22, 0.6, -3 }, { 6 + i * 0.42, 2.2 - math.abs(i) * 0.25, -3.5 }, 0.3, 0.14, "9AA58C", { n = 3 })
+		k.horn(
+			{ 6 + i * 0.22, 0.6, -3 },
+			{ 6 + i * 0.42, 2.2 - math.abs(i) * 0.25, -3.5 },
+			0.3,
+			0.14,
+			"9AA58C",
+			{ n = 3 }
+		)
 	end
 	-- Verja
 	for s = -1, 1, 2 do
@@ -631,7 +706,13 @@ local function emptyPost(cf)
 	k.limb({ { 3.6, 10, 0 }, { 3.7, 6.4, -0.1 } }, 0.22, 0.2, "C2A878")
 	for i = 0, 8 do
 		local a = i * 2.4
-		k.plank({ 0, 0.2, 0 }, { math.cos(a) * 2.6, 0.12, math.sin(a) * 2.6 }, 0.2, 0.16, i % 2 == 0 and "D9B44A" or "B98F35")
+		k.plank(
+			{ 0, 0.2, 0 },
+			{ math.cos(a) * 2.6, 0.12, math.sin(a) * 2.6 },
+			0.2,
+			0.16,
+			i % 2 == 0 and "D9B44A" or "B98F35"
+		)
 	end
 	k.ball({ 3.4, 0.4, 3.2 }, { 2.2, 0.25, -2 }, "3B2C22", { rot = { 6, 0, 8 } })
 	k.horn({ 2.2, 0.3, -2 }, { 3, 2.2, -1.4 }, 1.8, 0.6, "3B2C22", { n = 3 })
@@ -692,7 +773,14 @@ for patch = 1, 8 do
 				local dx, dz = math.cos(stalk * 2.1) * 1.5, math.sin(stalk * 2.1) * 1.5
 				local h = rng:NextNumber(8, 10.5)
 				local lean = rng:NextNumber(-0.7, 0.7)
-				k.horn({ dx, -1.4, dz }, { dx + lean, h + 1.2, dz + lean * 0.6 }, 0.44, 0.44, stalk == 1 and "8E9A3C" or "6FA03A", { n = 1, over = 1.02 })
+				k.horn(
+					{ dx, -1.4, dz },
+					{ dx + lean, h + 1.2, dz + lean * 0.6 },
+					0.44,
+					0.44,
+					stalk == 1 and "8E9A3C" or "6FA03A",
+					{ n = 1, over = 1.02 }
+				)
 				-- Hojas largas que caen a los lados
 				for leaf = 0, stalk == 1 and 0 or 1 do
 					local a = stalk * 2.1 + i + leaf * 2.6

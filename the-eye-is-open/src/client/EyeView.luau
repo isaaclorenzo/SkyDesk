@@ -11,6 +11,7 @@ local EyeShape = require(Shared.EyeShape)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
 local Fx = require(script.Parent.Fx)
+local Vfx = require(script.Parent.Vfx)
 
 local EyeView = {}
 local player = Players.LocalPlayer
@@ -79,6 +80,13 @@ function EyeView.start()
 		elseif state == "open" then
 			Fx.play("Open")
 			Fx.shake(1.2)
+			-- El párpado salta: tinta roja y una onda que barre el campo.
+			local center = World.center()
+			local toward = (Workspace.CurrentCamera.CFrame.Position - center) * Vector3.new(1, 0, 1)
+			local front = center + (if toward.Magnitude > 1 then toward.Unit else Vector3.zAxis) * 30
+			Vfx.at("Drops", front + Vector3.new(0, HEIGHT, 0), 26, { scale = 5, color = Vfx.Red })
+			Vfx.at("Splash", front + Vector3.new(0, HEIGHT, 0), 3, { scale = 6, color = Vfx.Red })
+			Vfx.at("Ring", center + Vector3.new(0, 1, 0), 1, { scale = 16, color = Vfx.Red })
 			local camera = Workspace.CurrentCamera
 			if not State.flying then
 				camera.FieldOfView = 64
@@ -89,6 +97,19 @@ function EyeView.start()
 		end
 		State.fire("eye", state, culprit)
 	end)
+
+	-- Mientras está abierto, llora.
+	local duct = Instance.new("Part")
+	duct.Name = "Tears"
+	duct.Size = Vector3.new(SIZE * 0.6, 2, 3)
+	duct.Transparency = 1
+	duct.Anchored = true
+	duct.CanCollide = false
+	duct.CanTouch = false
+	duct.CanQuery = false
+	duct.Parent = folder
+	local tears = Vfx.hold("Tear", duct, 9)
+	Vfx.power(tears, 0)
 
 	RunService.PreRender:Connect(function(dt)
 		local storm = State.storm
@@ -111,6 +132,7 @@ function EyeView.start()
 		end
 		open += (goal - open) * math.min(1, dt * (if eye.state == "open" then 14 else 6))
 		local visible = open > 0.015
+		Vfx.power(tears, if open > 0.7 then 1 else 0)
 		if visible ~= shown then
 			shown = visible
 			for _, part in parts do
@@ -134,6 +156,7 @@ function EyeView.start()
 			Vector2.new(math.clamp(aim.X, -0.5, 0.5), math.clamp(aim.Y, -0.5, 0.5)) * 0.7 + jitter,
 			math.min(1, dt * 12)
 		)
+		duct.CFrame = face * CFrame.new(0, -SIZE * 0.24, -4)
 		count = 0
 		EyeShape.draw(put, face, SIZE, open, gaze.X * 0.35, gaze.Y * 0.08, now)
 		Workspace:BulkMoveTo(order, frames, Enum.BulkMoveMode.FireCFrameChanged)

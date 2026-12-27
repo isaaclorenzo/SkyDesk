@@ -649,6 +649,21 @@ Methods.Humanoid = {
 	SetStateEnabled = function(_, state, on) assert(typeOf(state) == "EnumItem" and type(on) == "boolean") end,
 	GetState = function(self) return raw(self).state or Enum.HumanoidStateType.Running end,
 }
+-- Las partículas no se dibujan, pero cada tanda se apunta para las capturas (tests/snapshot) y las cuentas.
+E.puffs = {}
+Methods.ParticleEmitter = {
+	Emit = function(self, count)
+		count = if count == nil then 16 else count
+		assert(type(count) == "number" and count >= 1 and count % 1 == 0, "Emit espera un entero positivo")
+		local host = raw(self).parent
+		assert(host, "Emit sin padre")
+		local from = if raw(host).class == "Attachment" then raw(raw(host).parent).class ~= nil and raw(host).parent.CFrame * host.CFrame else host.CFrame
+		E.emitted = (E.emitted or 0) + count
+		if #E.puffs > 400 then table.remove(E.puffs, 1) end
+		table.insert(E.puffs, { t = E.now, n = count, cf = from, emitter = self, color = self.Color, size = self.Size, speed = self.Speed, context = current })
+	end,
+	Clear = function() end,
+}
 Methods.Sound = { Play = function(self) E.sounds = (E.sounds or 0) + 1 end, Stop = function() end }
 Methods.Tween = { Play = function(self)
 	for key, value in raw(self).goal do raw(self).target[key] = value end

@@ -11,6 +11,7 @@ local ItemVisual = require(Shared.ItemVisual)
 local State = require(script.Parent.State)
 local World = require(script.Parent.World)
 local Fx = require(script.Parent.Fx)
+local Vfx = require(script.Parent.Vfx)
 local Ink = require(script.Parent.Ink)
 
 local Drawings = {}
@@ -29,6 +30,8 @@ export type Drawing = {
 	rise: number, -- 0 bajo tierra, 1 de pie
 	speed: number,
 	stride: number,
+	printed: number,
+	out: boolean,
 	state: string,
 	light: PointLight?,
 	gift: Model?,
@@ -99,6 +102,8 @@ local function add(part: Instance)
 		rise = 0,
 		speed = 0,
 		stride = 0,
+		printed = 0,
+		out = false,
 		state = "",
 		light = nil,
 		gift = nil,
@@ -118,6 +123,22 @@ local function add(part: Instance)
 	end
 	model.Parent = Fx.folder
 	drawings[id] = drawing
+	-- Nunca terminan de secarse
+	local root = model.PrimaryPart :: BasePart
+	if id == "Dog" then
+		Vfx.hold("Drip", root, 9, { scale = 1.5 })
+	elseif id == "Goat" or id == "Noon" then
+		Vfx.hold("Drip", root, 3)
+	elseif id == "Lantern" then
+		Vfx.hold("Ember", model:FindFirstChild("Lamp") :: BasePart, 5)
+	end
+end
+
+-- Vuelve a ser lo que era: tinta y trozos de papel.
+local function leave(drawing: Drawing)
+	local small = drawing.id == "Doll"
+	Vfx.blot(drawing.at.Position + Vector3.new(0, drawing.half, 0), if small then 0.5 else 1.4)
+	Vfx.at("Scrap", drawing.at.Position + Vector3.new(0, drawing.half, 0), if small then 5 else 14)
 end
 
 local function remove(part: Instance)
@@ -126,6 +147,9 @@ local function remove(part: Instance)
 		drawings[part.Name] = nil
 		if drawing.gift then
 			drawing.gift:Destroy()
+		end
+		if drawing.rise > 0.3 then
+			leave(drawing)
 		end
 		drawing.model:Destroy()
 	end
@@ -278,13 +302,25 @@ local function step(drawing: Drawing, now: number, dt: number)
 		-- Al reaparecer en otro sitio no cruza el campo resbalando: sale de la tierra donde toca.
 		local jump = (goal.Position - drawing.at.Position).Magnitude
 		if drawing.state == "gone" then
+			if drawing.out then
+				drawing.out = false
+				leave(drawing)
+			end
 			drawing.rise = math.max(0, drawing.rise - dt * 2.5)
 		else
 			if jump > 26 then
 				drawing.at = goal
 				drawing.rise = 0
+				drawing.out = false
 			end
 			drawing.rise = math.min(1, drawing.rise + dt * 2.2)
+			if not drawing.out and drawing.rise > 0.05 then
+				-- La tierra se abre
+				drawing.out = true
+				Vfx.thud(drawing.at.Position, 1.6, rgb("6E5B42"))
+				Vfx.at("Drops", drawing.at.Position, 12, { scale = 1.2 })
+				Vfx.at("Scrap", drawing.at.Position, 6)
+			end
 		end
 		if drawing.rise > 0 then
 			local before = drawing.at.Position
@@ -292,6 +328,12 @@ local function step(drawing: Drawing, now: number, dt: number)
 			local moved = (drawing.at.Position - before).Magnitude
 			drawing.speed += (moved / math.max(dt, 0.001) - drawing.speed) * math.min(1, dt * 8)
 			drawing.stride += moved
+			if drawing.stride - drawing.printed > 7 then
+				-- Pisa fuerte, y deja manchas
+				drawing.printed = drawing.stride
+				Vfx.at("Puff", drawing.at.Position, 2, { scale = 0.7, color = Vfx.Dust })
+				Vfx.at("Drops", drawing.at.Position, 2, { scale = 0.5 })
+			end
 		end
 	end
 	local up = 1 - (1 - drawing.rise) ^ 3

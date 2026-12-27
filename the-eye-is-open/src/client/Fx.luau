@@ -4,10 +4,12 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local State = require(script.Parent.State)
+local Vfx = require(script.Parent.Vfx)
 
 local Fx = {}
 
@@ -141,54 +143,78 @@ RunService.Heartbeat:Connect(function(dt)
 	shake = math.max(0, shake - dt * 2.6)
 end)
 
----------------------------------------------------------------- Confeti de piezas
+---------------------------------------------------------------- Explosiones
 local folder = Instance.new("Folder")
 folder.Name = "ClientFx"
 folder.Parent = Workspace
 Fx.folder = folder
 
-function Fx.burst(position: Vector3, color: Color3, count: number, power: number?)
-	for _ = 1, count do
-		local part = Instance.new("Part")
-		part.Size = Vector3.one * (0.4 + math.random() * 0.7)
-		part.Color = color:Lerp(Color3.new(1, 1, 1), math.random() * 0.5)
-		part.Material = Enum.Material.Neon
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.CastShadow = false
-		part.Position = position
-		part.Parent = folder
-		local angle = math.random() * math.pi * 2
-		part.AssemblyLinearVelocity = Vector3.new(math.cos(angle), 1 + math.random(), math.sin(angle)) * (power or 28)
-		part.AssemblyAngularVelocity = Vector3.new(math.random(), math.random(), math.random()) * 20
-		Debris:AddItem(part, 0.9 + math.random() * 0.5)
+-- Un golpe de luz que se apaga solo.
+function Fx.flash(position: Vector3, color: Color3, range: number, seconds: number)
+	local part = Instance.new("Part")
+	part.Name = "Flash"
+	part.Size = Vector3.one * 0.2
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Position = position
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = range
+	light.Brightness = 6
+	light.Parent = part
+	part.Parent = folder
+	TweenService
+		:Create(light, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 })
+		:Play()
+	Debris:AddItem(part, seconds + 0.1)
+end
+
+local function strand(from: Vector3, to: Vector3, joints: number, wander: number, width: number)
+	local last = from
+	for i = 1, joints do
+		local point = from:Lerp(to, i / joints)
+		if i < joints then
+			point += Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 2 * wander
+		end
+		-- Trazo de papel con contorno de tinta, como el resto del dibujo
+		for layer = 1, 2 do
+			local part = Instance.new("Part")
+			part.Name = "Bolt"
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.CastShadow = false
+			part.Material = if layer == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			part.Color = if layer == 1 then Color3.fromHex("FFF9D0") else Vfx.Ink
+			local thick = width * (1 - i / joints * 0.4)
+			part.Size =
+				Vector3.new(if layer == 1 then thick else thick * 2, thick * 0.5, (point - last).Magnitude * 1.03)
+			-- El contorno va siempre detrás de la luz, vista desde la cámara.
+			local middle = (point + last) / 2
+			part.CFrame = CFrame.lookAt(middle, point, middle - Workspace.CurrentCamera.CFrame.Position)
+				* CFrame.new(0, if layer == 1 then 0 else thick * 0.5, 0)
+			part.Parent = folder
+			Debris:AddItem(part, 0.12 + layer * 0.08)
+		end
+		last = point
 	end
 end
 
--- Rayo en zigzag de arriba abajo.
+-- Rayo en zigzag, con dos ramas que no llegan a ninguna parte.
 function Fx.bolt(target: Vector3)
 	local from = target + Vector3.new(math.random(-25, 25), 130, math.random(-25, 25))
-	local last = from
-	for i = 1, 7 do
-		local point = from:Lerp(target, i / 7)
-		if i < 7 then
-			point += Vector3.new(math.random(-9, 9), 0, math.random(-9, 9))
-		end
-		local part = Instance.new("Part")
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.CastShadow = false
-		part.Material = Enum.Material.Neon
-		part.Color = Color3.fromHex("FFF9B0")
-		part.Size = Vector3.new(0.9, 0.9, (point - last).Magnitude)
-		part.CFrame = CFrame.lookAt((point + last) / 2, point)
-		part.Parent = folder
-		Debris:AddItem(part, 0.22)
-		last = point
+	strand(from, target, 12, 5.5, 0.8)
+	for i = 1, 2 do
+		local fork = from:Lerp(target, 0.25 + i * 0.22)
+		strand(fork, fork + Vector3.new(math.random(-34, 34), -26, math.random(-34, 34)), 5, 3.5, 0.4)
 	end
+	Fx.flash(target, Color3.fromHex("FFF3C0"), 60, 0.35)
+	Vfx.at("Spark", target, 16, { scale = 1.6, color = Color3.fromHex("FFF1A8") })
+	Vfx.at("Smoke", target, 4, { scale = 1.4, color = Color3.fromHex("6E655C") })
 end
 
 return Fx

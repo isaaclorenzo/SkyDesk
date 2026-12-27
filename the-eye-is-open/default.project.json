@@ -28,6 +28,7 @@
       "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.35, "Size": 20, "Threshold": 1.4 } },
       "Color": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": 0.16, "Contrast": 0.06 } }
     },
+    "MaterialService": { "$path": "assets/materials" },
     "SoundService": { "$properties": { "RespectFilteringEnabled": true } }
   }
 }
