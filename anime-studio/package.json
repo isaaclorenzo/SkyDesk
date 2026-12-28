@@ -1,0 +1,13 @@
+{
+  "name": "anime-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Un estudio de anime que dirige una vez y rueda con cualquier modelo de vídeo.",
+  "type": "module",
+  "bin": { "anime": "src/cli.js" },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/cli.js estudio",
+    "test": "node --test \"test/*.test.js\""
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "title": "La última lámpara",
+  "settings": { "model": "kling_4_5_preview", "resolution": "1080p", "aspect": "16:9", "language": "ja", "look": "retro90", "palette": "nostalgia" },
+  "cast": {
+    "nao": { "name": "NAO", "look": "adult lighthouse keeper, short grey-streaked hair, mustard raincoat, bandaged left thumb", "voice": "a dry low voice", "ref": "diseno_nao" },
+    "teru": { "name": "TERU", "look": "young adult fisher, wet black ponytail, faded blue overalls, no shoes", "voice": "a quick bright voice", "ref": "diseno_teru" }
+  },
+  "places": { "sala": { "name": "", "look": "round lamp room at the top of a lighthouse, brass lens in the centre, stair hatch on the left, storm windows all around", "ref": "diseno_sala" } },
+  "props": { "manivela": { "name": "CRANK", "look": "short iron hand crank with a red wooden grip", "ref": "diseno_manivela" } },
+  "shared": { "luz": "Night storm throughout, one amber lamp turning from the centre." },
+  "scenes": [
+    {
+      "id": "apagon", "duration": 12, "title": "El apagón", "action": "the lighthouse lamp dies in a storm and NAO refuses help until TERU finds the missing CRANK",
+      "cast": ["nao", "teru"], "place": "sala", "props": ["manivela"], "light": "{luz}", "sound": "wind on glass, a slowing gear, rain",
+      "entry": { "lampara": "girando" }, "exit": { "lampara": "parada", "manivela": "en manos de TERU" },
+      "shots": [
+        { "from": 0, "to": 2.5, "size": "EXTREME CLOSE-UP", "move": "PUSH-IN", "action": "the teeth of a brass gear turn past the lens, slow down, shudder twice and lock; the amber light sliding over them thins to a line and dies on the last tooth", "cut": "the last tooth" },
+        { "from": 2.5, "to": 5.5, "size": "OVER-THE-SHOULDER past TERU", "move": "HANDHELD", "action": "NAO, small behind the dark lens, throws one shoulder against the frozen wheel, boots skidding on wet boards; the bandaged thumb slips off the spoke, the whole frame rattles, and he shoves TERU's reaching hand away without looking", "lines": [{ "who": "NAO", "text": "下がってろ。", "sub": "Quédate atrás." }] },
+        { "from": 5.5, "to": 9, "size": "TOP-DOWN", "move": "CRANE DOWN", "action": "TERU drops flat on the wet floor, cheek against the boards, sweeps one bare arm deep under the brass housing, stops as the fingers close on something, then drags out the CRANK, red grip first, scattering screws and rainwater across the planks", "key": true },
+        { "from": 9, "to": 12, "size": "CLOSE", "move": "QUARTER ORBIT", "action": "TERU lifts the CRANK up between them until the red grip fills the space under NAO's chin; rain light slides across a crooked grin, NAO's hard stare drops to the CRANK, and his jaw finally loosens", "lines": [{ "who": "TERU", "text": "これ、探してた？", "sub": "¿Buscabas esto?" }] }
+      ]
+    },
+    {
+      "id": "luz", "duration": 9, "title": "La luz vuelve", "action": "NAO and TERU turn the CRANK together and the beam finds a small boat",
+      "cast": ["nao", "teru"], "place": "sala", "props": ["manivela"], "light": "{luz}", "sound": "iron ratchet, wind, a far ship horn",
+      "entry": { "lampara": "parada", "manivela": "en manos de TERU" }, "entry_sources": { "lampara": "plano_pactado", "manivela": "plano_pactado" }, "exit": { "lampara": "girando" },
+      "shots": [
+        { "from": 0, "to": 3, "size": "FLOOR CAMERA", "move": "TRACKING", "action": "two pairs of feet brace on wet boards, one booted and one bare; the first push slides out of step, the heels dig in again, and on the second push both pairs drive forward in the same rhythm", "cut": "the push" },
+        { "from": 3, "to": 6, "size": "MEDIUM TWO-SHOT", "move": "SLOW PUSH-IN", "action": "NAO and TERU lean on the CRANK, shoulders touching for the first time; the handle passes over its highest point, amber light climbs from their hands to their faces, and NAO looks sideways and nods once", "lines": [{ "who": "NAO", "text": "…悪くない。", "sub": "…Nada mal." }] },
+        { "from": 6, "to": 9, "size": "STEEP HIGH ANGLE", "move": "PULL-BACK REVEAL", "action": "outside the storm windows the new beam sweeps black water from left to right, crosses three empty waves and stops on a small tilted boat; its crew raises one lantern, and the lighthouse blinks back", "key": true }
+      ]
+    }
+  ]
+}
