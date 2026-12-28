@@ -256275,7 +256275,8 @@ Config.Sounds = {
 	Tally = 0,
 }
 
--- Insignias. Crea cada una en tu juego (Creator Hub > Engagement > Badges), copia su número aquí y se dan solas.
+-- Insignias. Créalas en Creator Hub (nombres, textos e imágenes en marketing/insignias), copia aquí su número
+-- y se dan solas.
 Config.Badges = {
 	FirstPull = 0, -- "Mine Now": arranca algo del tornado
 	FirstNight = 0, -- "Is It Morning?": sobrevive una noche
@@ -258402,6 +258403,8 @@ local Config = require(Shared.Config)
 local Sessions = require(script.Parent.Sessions)
 
 local Badges = {}
+-- Una vez por visita y por insignia: si ya la tiene, Roblox contesta que no y no hay que insistir cada mañana.
+local asked: { [Player]: { [string]: boolean } } = setmetatable({}, { __mode = "k" }) :: any
 
 function Badges.award(session: Sessions.Session, name: string)
 	local id = (Config.Badges :: { [string]: number })[name]
@@ -258410,11 +258413,16 @@ function Badges.award(session: Sessions.Session, name: string)
 		return
 	end
 	local player = session.player
+	local mine = asked[player] or {}
+	if mine[name] then
+		return
+	end
+	asked[player], mine[name] = mine, true
 	task.spawn(function()
 		local ok, given = pcall(function()
 			return game:GetService("BadgeService"):AwardBadgeAsync(player.UserId, id)
 		end)
-		-- Si falla la red, no se apunta: ya se intentará la próxima vez.
+		-- Si falla la red, no se apunta: ya se intentará la próxima vez que entre.
 		if ok and given then
 			session.data.flags[flag] = true
 		end
@@ -259177,7 +259185,8 @@ function verbs.Hen(active)
 	for _, one in present(at, 30) do
 		local away = ((one.at - at) * FLAT).Magnitude
 		active.helpers[one.session.player] = (active.helpers[one.session.player] or 0) + 0.1
-		if away < 4.5 + one.force * 1.5 then
+		-- Las tres primeras carreras no hay quien la coja: se escurre. Luego ya se va cansando.
+		if away < 4.5 + one.force * 1.5 and active.legs > 3 then
 			active.holder = one.session.player
 			active.done[1] = active.chore.seconds
 			return
@@ -259186,7 +259195,11 @@ function verbs.Hen(active)
 			nearest, gap = one.at * FLAT, away
 		end
 	end
-	if now >= leg.t1 + leg.rest or (nearest and leg.t1 - leg.t0 > 0.1 and now < leg.t1 and active.legs == 0) then
+	if
+		now >= leg.t1 + leg.rest
+		or (now >= leg.t1 and gap < 7 and active.legs <= 3)
+		or (nearest and leg.t1 - leg.t0 > 0.1 and now < leg.t1 and active.legs == 0)
+	then
 		run(active, at, nearest, now)
 	end
 end
@@ -262479,6 +262492,14 @@ local ADS = {
 	"HEN DENIES BEING GOLDEN",
 }
 
+-- Una sola vez no se cuenta: "x1" no es noticia.
+local function print_(line: string, name: string, n: number): string
+	if n == 1 then
+		line = string.gsub(string.gsub(line, " %(x%%d%)", ""), "%. x%%d", "")
+	end
+	return string.format(line, name, n)
+end
+
 type Headline = { worth: number, text: string, who: Player? }
 
 function Paper.write(): { string }
@@ -262494,7 +262515,7 @@ function Paper.write(): { string }
 				local line = story.lines[dice:NextInteger(1, #story.lines)]
 				table.insert(found, {
 					worth = story.worth * (1 + math.log(n / story.least + 0.5)) * dice:NextNumber(0.8, 1.25),
-					text = string.format(line, name, n),
+					text = print_(line, name, n),
 					who = player,
 				})
 			end
@@ -274642,7 +274663,7 @@ local function paper(info: any)
 	-- Tres columnas, cada una con su titular
 	for i, line in info.paper or {} do
 		local x = 18 + (i - 1) * 206
-		print_(line, 20, x, 180, 190, 128)
+		print_(line, if #line > 48 then 20 else 24, x, 180, 190, 128)
 		if i > 1 then
 			new("Frame", {
 				Position = UDim2.fromOffset(x - 9, 182),
@@ -274675,7 +274696,7 @@ local function paper(info: any)
 		end
 	end
 	frame.Activated:Connect(fold)
-	task.delay(7.5, fold)
+	task.delay(6, fold) -- el amanecer es corto y está lloviendo de todo
 	-- La entrada: tres vueltas desde lejos y un golpe contra la pantalla
 	local scale = new("UIScale", { Scale = 0.05, Parent = frame })
 	frame.Rotation = -1082

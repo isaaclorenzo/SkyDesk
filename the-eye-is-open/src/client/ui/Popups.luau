@@ -454,7 +454,7 @@ local function paper(info: any)
 		end
 	end
 	frame.Activated:Connect(fold)
-	task.delay(7.5, fold)
+	task.delay(6, fold) -- el amanecer es corto y está lloviendo de todo
 	-- La entrada: tres vueltas desde lejos y un golpe contra la pantalla
 	local scale = new("UIScale", { Scale = 0.05, Parent = frame })
 	frame.Rotation = -1082
