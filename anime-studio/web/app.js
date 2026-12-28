@@ -57,7 +57,7 @@ function guion() {
   S.scene = cs.id;
   const notes = V.compiled.issues.filter((i) => i.scene === cs.id);
   // Cada fila es un trozo de plano dentro de una toma: así se ve qué se lleva cada modelo.
-  const rows = (plan?.takes.length ? plan.takes.flatMap((t) => t.shots.map((x) => ({ n: x.n, take: t, x }))) : s.shots.map((x, i) => ({ n: x.n ?? i + 1, take: null, x })));
+  const rows = (plan?.takes.length ? plan.takes.flatMap((t) => t.shots.map((x) => ({ n: x.of, take: t, x }))) : s.shots.map((x, i) => ({ n: x.n ?? i + 1, take: null, x })));
   const cells = [], span = (list, key) => { const out = []; list.forEach((r, i) => { const k = key(r); if (out.at(-1)?.k === k) out.at(-1).to = i + 1; else out.push({ k, r, from: i, to: i + 1 }); }); return out; }, where = (g) => `grid-row:${g.from + 2}/${g.to + 2}`;
   for (const g of span(rows, (r) => r.n)) {
     const i = g.k - 1, shot = s.shots[i], open = () => editShot(cs.id, i);

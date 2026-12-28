@@ -85,7 +85,7 @@ export function adapt(scene, model, opt = {}) {
     take.shots = g.units.map((u, n) => {
       const d = u.to - u.from, room = model.cuts === 'int' ? Math.max(1, Math.ceil(d - 1e-6)) : d;
       const from = t; t = r2(t + room + (n === 0 ? head : 0));
-      return { ...u, n: n + 1, from, to: t, real: d };
+      return { ...u, of: u.n, n: n + 1, from, to: t, real: d }; // «of» es su número en la escena; «n», en la toma
     });
     take.windows = model.cuts === 'int' ? take.shots.map((s) => [ms(s.from), ms(s.from + s.real)]) : [[0, ms(g.units.at(-1).to - base)]];
     if (model.cuts === 'none') { const slack = g.request - g.units[0].to + base; if (slack > 0.8 && opening !== 'continue') { const off = ms(Math.min(0.3, slack / 4)); take.windows = [[off, take.windows[0][1] + off]]; } }

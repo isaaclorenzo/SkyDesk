@@ -46,6 +46,7 @@ test('la misma escena se compila para todos los modelos dentro de sus límites',
       assert.doesNotMatch(text, /undefined|NaN|\[object|null/, m.id);
       ms += t.windows.reduce((n, [x, y]) => n + y - x, 0);
     }
+    assert.deepEqual([...new Set(a.takes.flatMap((t) => t.shots.map((x) => x.of)))], s.shots.map((x) => x.n), `${m.id}: cada plano de la escena sale una vez y en orden`);
     assert.equal(Math.round(ms), s.ms, `${m.id}: los tramos útiles suman la escena`);
   }
 });
