@@ -115,6 +115,14 @@ local ADS = {
 	"HEN DENIES BEING GOLDEN",
 }
 
+-- Una sola vez no se cuenta: "x1" no es noticia.
+local function print_(line: string, name: string, n: number): string
+	if n == 1 then
+		line = string.gsub(string.gsub(line, " %(x%%d%)", ""), "%. x%%d", "")
+	end
+	return string.format(line, name, n)
+end
+
 type Headline = { worth: number, text: string, who: Player? }
 
 function Paper.write(): { string }
@@ -130,7 +138,7 @@ function Paper.write(): { string }
 				local line = story.lines[dice:NextInteger(1, #story.lines)]
 				table.insert(found, {
 					worth = story.worth * (1 + math.log(n / story.least + 0.5)) * dice:NextNumber(0.8, 1.25),
-					text = string.format(line, name, n),
+					text = print_(line, name, n),
 					who = player,
 				})
 			end

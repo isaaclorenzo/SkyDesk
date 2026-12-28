@@ -223,7 +223,8 @@ Config.Sounds = {
 	Tally = 0,
 }
 
--- Insignias. Crea cada una en tu juego (Creator Hub > Engagement > Badges), copia su número aquí y se dan solas.
+-- Insignias. Créalas en Creator Hub (nombres, textos e imágenes en marketing/insignias), copia aquí su número
+-- y se dan solas.
 Config.Badges = {
 	FirstPull = 0, -- "Mine Now": arranca algo del tornado
 	FirstNight = 0, -- "Is It Morning?": sobrevive una noche

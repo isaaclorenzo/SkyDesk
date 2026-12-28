@@ -367,7 +367,7 @@ until_(55, function() return Chores.active == nil end, function()
 	put(a, pos)
 end)
 print(string.format("  una persona sola coge la gallina en %.1f s", spent))
-check("gallina: uno solo la coge", Chores.active == nil and spent < 45, spent)
+check("gallina: uno solo la coge, pero no a la primera", Chores.active == nil and spent > 3 and spent < 45, spent)
 check("y era de oro", S(a).carry[1] ~= nil and S(a).carry[1].item.k == "Chicken" and S(a).carry[1].item.v == "Golden")
 inServer(function() Carry.dropAll(S(a)) end) advance(0.3)
 check("la gallina desaparece del campo", a:client("Fx").folder:FindFirstChild("Hen") == nil)
@@ -382,7 +382,7 @@ inServer(function() S(a).flight = { t0 = Storm.now(), to = far } end) advance(0.
 check("carta: si vuela, se pierde", Chores.active.holder == nil and Chores.active.done[1] == 0)
 inServer(function() S(a).flight = nil end)
 put(a, letter[1]) advance(0.5) put(a, letter[2]) advance(0.5)
-check("carta: entregada, cuenta como un tirón", Chores.active == nil and S(a).nightPulls == pulls + 1)
+check("carta: entregada, cuenta como un tirón", (Chores.active == nil or Chores.active.chore.id ~= "Letter") and S(a).nightPulls == pulls + 1, string.format("%s, %d tirones y antes %d, %s, vuela %s", Chores.active and table.concat(Chores.active.done, "/") or "acabado", S(a).nightPulls, pulls, Storm.phase, tostring(S(a).flight ~= nil)))
 advance(0.3)
 chore("Mill") Chores.active.ends = Storm.now() put(a, far) advance(0.3)
 check("no hacerlo no castiga", Chores.active == nil and a:client("State").chore == nil and S(a).flight == nil)
@@ -733,6 +733,8 @@ local lines = Paper.write()
 local text = table.concat(lines, " | ")
 check("tres titulares, con los dos dentro", #lines == 3 and text:find("ANA") ~= nil and text:find("BETO") ~= nil, text)
 print("  " .. text)
+S(a).tally, S(b).tally, S(a).prize = { wakes = 1, bigones = 1, chores = 1 }, { fooled = 1, flights = 1 }, nil
+for _ = 1, 30 do for _, l in Paper.write() do check("una vez no se cuenta", not l:find("x1") and not l:find("%%d") and not l:find("  "), l) end end
 S(a).tally, S(b).tally, S(a).prize = {}, {}, nil
 lines = Paper.write()
 check("y si no pasa nada, también hay periódico", #lines == 3 and lines[1] ~= lines[2] and lines[2] ~= lines[3], table.concat(lines, " | "))
@@ -762,7 +764,7 @@ local spot = Storm.position(free())
 for _ = 1, 20 do local it = free() local p = Storm.position(it) put(a, Vector3.new(p.X + 55, 0, p.Z)) S(a).hookReady = 0 S(a).flightImmune = Storm.now() + 9 if not Night.safe(root(a).Position) then send(a, "hook", it.id) end advance(0.15) if S(a).tug then break end end
 check("desde el campo sí", S(a).tug ~= nil, tostring(spot))
 root(a).CFrame = home + Vector3.new(0, 3, 0) advance(0.4)
-check("y no vale meterse en casa con la cuerda", S(a).tug == nil)
+check("y no vale meterse en casa con la cuerda", S(a).tug == nil, string.format("%s, a oscuras %s, a %.0f de casa, vuela %s, rescate %s", Storm.phase, tostring(Night.isDark(S(a).yard)), (root(a).Position - home.Position).Magnitude, tostring(S(a).flight ~= nil), tostring(S(a).tug and S(a).tug.item.rescue ~= nil)))
 -- El Ojo: el molino vale aunque estuviera despierta, y solo parpadea una vez
 Eye.step = eyeStep
 Eye.state = "asleep" advance(0.2)

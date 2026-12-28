@@ -5,6 +5,8 @@ local Config = require(Shared.Config)
 local Sessions = require(script.Parent.Sessions)
 
 local Badges = {}
+-- Una vez por visita y por insignia: si ya la tiene, Roblox contesta que no y no hay que insistir cada mañana.
+local asked: { [Player]: { [string]: boolean } } = setmetatable({}, { __mode = "k" }) :: any
 
 function Badges.award(session: Sessions.Session, name: string)
 	local id = (Config.Badges :: { [string]: number })[name]
@@ -13,11 +15,16 @@ function Badges.award(session: Sessions.Session, name: string)
 		return
 	end
 	local player = session.player
+	local mine = asked[player] or {}
+	if mine[name] then
+		return
+	end
+	asked[player], mine[name] = mine, true
 	task.spawn(function()
 		local ok, given = pcall(function()
 			return game:GetService("BadgeService"):AwardBadgeAsync(player.UserId, id)
 		end)
-		-- Si falla la red, no se apunta: ya se intentará la próxima vez.
+		-- Si falla la red, no se apunta: ya se intentará la próxima vez que entre.
 		if ok and given then
 			session.data.flags[flag] = true
 		end

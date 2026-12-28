@@ -398,7 +398,8 @@ function verbs.Hen(active)
 	for _, one in present(at, 30) do
 		local away = ((one.at - at) * FLAT).Magnitude
 		active.helpers[one.session.player] = (active.helpers[one.session.player] or 0) + 0.1
-		if away < 4.5 + one.force * 1.5 then
+		-- Las tres primeras carreras no hay quien la coja: se escurre. Luego ya se va cansando.
+		if away < 4.5 + one.force * 1.5 and active.legs > 3 then
 			active.holder = one.session.player
 			active.done[1] = active.chore.seconds
 			return
@@ -407,7 +408,11 @@ function verbs.Hen(active)
 			nearest, gap = one.at * FLAT, away
 		end
 	end
-	if now >= leg.t1 + leg.rest or (nearest and leg.t1 - leg.t0 > 0.1 and now < leg.t1 and active.legs == 0) then
+	if
+		now >= leg.t1 + leg.rest
+		or (now >= leg.t1 and gap < 7 and active.legs <= 3)
+		or (nearest and leg.t1 - leg.t0 > 0.1 and now < leg.t1 and active.legs == 0)
+	then
 		run(active, at, nearest, now)
 	end
 end

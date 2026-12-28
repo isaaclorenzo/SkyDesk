@@ -11,7 +11,7 @@ Enganchas cosas y las arrancas de la tormenta. Cada tirón hace ruido. Si entre 
 | 🐄 **Los impostores** | Parecen tu vaca, pero el nombre está mal escrito («Muonado») y a ratos se les ponen los ojos rojos. Si lo sueltas, premio. Si lo metes en casa, se apaga la luz y se come la mitad del tarro |
 | 💀 **THE HOLLOW** | Llega pasadas las 4 de la madrugada. Hasta los otros dibujos se esconden de él. O tiráis todos juntos, o se os lleva a todos, también a quien se esconda en casa |
 | 🕯️ **Dos velas por noche** | Si llegas a las 6 con una encendida, tu racha crece: +10 % de dinero por noche, hasta +100 %. Si pierdes las dos, la racha vuelve a cero |
-| ☠️ **El peligro** | Cada noche que sobrevives, la siguiente es más difícil y paga mejor: el tornado crece y corre más, el Ojo avisa con menos tiempo y a veces solo parpadea, los espantapájaros aceleran y de madrugada sale un segundo dibujo. El peligro no baja nunca: si te llevan, te espera la misma noche |
+| ☠️ **El peligro** | Cada noche que sobrevives, la siguiente es más difícil y paga mejor. Y la tormenta **aprende**: doce reglas nuevas con nombre, que se anuncian la noche que llegan (ver «La tormenta aprende»). El peligro no baja nunca: si te llevan, te espera la misma noche |
 | 🏚️ **La casa abandonada** | De noche se puede entrar. Registras cajones y, si oyes pasos en la escalera, te metes en una cama |
 | 🎣 **La cuota** | Para que la noche cuente hay que arrancar algo: 1 cosa al principio, hasta 6 en las noches altas. Desde casa, con luz, no se puede tirar |
 
@@ -20,8 +20,8 @@ Enganchas cosas y las arrancas de la tormenta. Cada tirón hace ruido. Si entre 
 Hace sesenta años, ocho niños pasaban las noches solos en esta granja. Su almanaque tenía algo raro: **lo que se escribía en él, ocurría**. Así que dibujaron un ojo para que alguien los cuidara, y debajo pusieron: *«Si algo se mueve de noche, ponlo a salvo»*. El Ojo no es malo. Obedece una frase mal escrita. Todas las criaturas son dibujos de aquellos niños, y cada regla sale de lo que pusieron debajo.
 
 - **Cada noche cae una página** (son 12). La ve todo el servidor y cada jugador lee la suya, así que encontrarla juntos no le quita nada a nadie.
-- **Al reunir las 12 se elige un final** entre dos. Después el libro empieza otra vez, y alguien ha estado escribiendo en los márgenes. La segunda vuelta lleva al final de verdad.
-- **Hay un código secreto** escondido en las páginas (la primera letra de cada una). No lo anuncies: que lo descubra la gente.
+- **Son tres libros.** Al reunir las 12 páginas se elige un final entre dos. Después el libro empieza otra vez, y alguien ha estado escribiendo en los márgenes. El tercero lo escribe Rose, que ha vuelto a casa, y termina con una puerta: 36 noches de historia, y luego llegan postales.
+- **Hay dos códigos secretos** escondidos en las páginas (la primera letra de cada una), uno en el primer libro y otro en el tercero. No los anuncies: que los descubra la gente.
 - Leer da **recuerdos** que cambian cómo juegas, como calcetines que hacen menos ruido o unas gafas que delatan a los impostores. Solo se lleva uno.
 
 ### Ninguna noche igual a otra
@@ -32,7 +32,7 @@ Cada noche se monta con cuatro capas, y cada jugador lleva en su partida guardad
 |---|---|---|
 | Qué anda suelto | 13 noches del almanaque | *Suppertime*: la cabra |
 | Qué se ha tragado el tornado | 9 temas | *It ate every bathroom*: dos de cada tres cosas de la parte baja son de baño |
-| Qué pasa a la una de la madrugada | 8 sorpresas de medio minuto | El Ojo tiene una pesadilla, llueven cosas, hay que pasar lista en el pozo… |
+| Qué pasa a la una de la madrugada | 10 sorpresas de medio minuto | El Ojo tiene una pesadilla, todo pesa menos y se cogen estrellas saltando, la rayuela se enciende… |
 | En qué papel se imprime | 5 colores, más las 4 tormentas especiales | Verde musgo, lila, gris de periódico… |
 
 Jugando solo, en la simulación, la primera mezcla repetida de las tres primeras capas llega hacia la noche 770 (unas 77 horas de juego). En grupo se elige mirando los cuadernos de todos. Lo único que no se puede evitar: si entras a un servidor con la noche ya empezada, te toca la que estén jugando los demás.
@@ -50,12 +50,25 @@ Al atardecer, la radio dice qué toca. Primero salen las criaturas que aún no c
 | 🐕 **El perro de Pearl** | Es tímido. No lo mires fijamente… y se sienta justo delante del tornado |
 | 🪆 **La muñeca de Sam** | Alguien la lleva a la espalda. Pásasela a otro o tírala al pozo antes de que acabe el tiempo |
 | 🕛 **Miss Noon** | Una maestra con cara de reloj. Contesta a su pregunta y no te vayas |
-
 | 👥 **The Extra One** | Walt dibujó un niño de más. Se pone el avatar de alguien que está jugando (si estás a solas, el tuyo) y se te acerca con el nombre mal escrito. Apúntale con la luz hasta que se deshaga |
 
 También hay noches de niebla, de apagón, de oro y de los tres espantapájaros a la vez, y otras que juntan dos criaturas.
 
-Cada noche trae además **dos encargos** (girar el molino, tocar la campana, encender las tumbas, dar algo al pozo, contestar al teléfono). Se hacen entre todos y dan un respiro a toda la granja.
+Cada noche trae además **dos encargos** de siete, y cada uno se hace de una manera distinta:
+
+| Encargo | Cómo se hace | Qué da |
+|---|---|---|
+| 🌬️ El molino | Corriendo en círculos | 40 segundos en que el Ojo no oye a nadie |
+| 🔔 La campana del granero | Saltando para agarrar la cuerda (hace ruido) | Todo lo que camina se va 40 segundos |
+| 🕯️ Las tumbas | Quieto en cada una, o la cerilla se apaga | Una vela para quien ayude |
+| 🪣 El pozo | Llevándole algo robado a la tormenta | Paga el doble |
+| ☎️ El teléfono | «Rose says»: obedece solo si lo dice Rose | Dinero, y lo que se oye al otro lado |
+| 🐔 La gallina de June | Persiguiéndola hasta que se canse | Era de oro |
+| ✉️ La carta de Tom | Llevándola del granero a la casa sin que te lleven | Cuenta como un tirón más |
+
+### El periódico de la mañana
+
+A las 6 entra girando *The Morning Almanac*: cómo te ha ido y tres titulares con nombres sobre lo que ha pasado en el servidor («WHO WOKE IT? IT WAS ANA. x4. WE CHECKED»). Está pensado para que la gente le haga una captura. Los titulares están en `src/server/Paper.luau`; añadir uno es una línea.
 
 ### La casa abandonada
 
@@ -116,7 +129,7 @@ El juego está probado en un simulador que imita a Roblox, no en Roblox de verda
 - [ ] Las criaturas caminan sin temblar, y la muñeca va bien colocada en la espalda.
 - [ ] En una noche de niebla (*Low Cloud*) aún se ve lo justo para jugar. Si es demasiado, baja el `0.4` de `Ink.fog` en `src/client/Ink.luau`.
 - [ ] El susto se quita solo y puedes seguir jugando.
-- [ ] Amanece, sale la tarjeta de la noche y la racha se guarda al volver a entrar.
+- [ ] Amanece, entra girando el periódico con los titulares y la racha se guarda al volver a entrar.
 - [ ] *Test → Device Emulator* con un móvil: los botones no tapan el joystick.
 - [ ] *Test → Clients and Servers* con 2 jugadores: el Ojo se abre para los dos a la vez.
 
@@ -154,7 +167,8 @@ Todo lo que vale `0` está apagado y los jugadores no lo ven.
 | 6 pases (el nuevo es **Extra Candle**: 3 velas por noche) | Creator Hub → *Monetization → Passes* | `Config.Passes`, campo `id` |
 | 7 productos | *Monetization → Developer Products* | `Config.Products`, campo `id` |
 | Tu grupo | Roblox → *Communities* | `Config.GroupId` |
-| Códigos: `DONTMOVE`, `NINEPM`, `DCUK` y uno secreto | Los inventas tú | `Config.Codes` |
+| 10 insignias, ya dibujadas y con sus textos en `marketing/insignias` | *⋯ → Create Badge* (5 gratis al día) | `Config.Badges` |
+| Códigos: `DONTMOVE`, `NINEPM`, `DCUK` y dos secretos | Los inventas tú | `Config.Codes` |
 
 `suggested` es un precio orientativo en Robux; el real se pone en Creator Hub, y la tienda del juego enseña siempre el real. Los 13 iconos están en `marketing/tienda`.
 
@@ -214,7 +228,9 @@ Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la
 6. «Si la cabra dice tu nombre, no hagas esto.»
 7. «Cuenta a tus amigos. Uno no lo es.» (el nombre mal escrito, y luego el disfraz que se cae).
 8. Los pasos en la escalera y ocho personas peleándose por siete camas.
-9. «¿Qué dicen las primeras letras de las páginas?» Guárdalo para cuando ya haya gente jugando.
+9. «Rose says»: ocho personas obedeciendo a un teléfono a medianoche, y una que se equivoca.
+10. La portada del periódico con el nombre de tu amigo: «WHO WOKE IT?».
+11. «¿Qué dicen las primeras letras de las páginas?» Guárdalo para cuando ya haya gente jugando.
 
 **Primera semana**
 1. **Días 1–2, sin gastar.** Juega con 5–10 amigos y mira en *Analytics* en qué paso se va la gente.
@@ -224,13 +240,32 @@ Necesita una clave de API tuya (Creator Hub → *Open Cloud → API Keys*) en la
 
 Que se haga viral no lo puede garantizar nadie. Lo que sí tiene es una regla que se entiende en un segundo y momentos que dan ganas de grabar.
 
-**Ideas para actualizar:** un dibujo nuevo de alguno de los niños (cada uno es una criatura y una regla), qué hay detrás de la puerta de la escalera, un segundo Ojo, un modo difícil de una sola vela.
+**Ideas para actualizar:** un dibujo nuevo de alguno de los niños (cada uno es una criatura y una regla), qué hay detrás de la puerta de la escalera, un segundo Ojo, un modo difícil de una sola vela, una decimotercera cosa que la tormenta pueda aprender.
 
 ## 6. Ajustar la dificultad
 
 Todos los números del terror están juntos en `src/shared/Horror.luau` (en Studio, `ReplicatedStorage > Shared > Horror`): cuánto ruido hace un tirón, cuánto dura el Ojo abierto, lo rápido que van los espantapájaros, cuántos impostores salen. Los de las criaturas nuevas, los encargos y las noches están en `src/shared/Almanac.luau`.
 
 **Cada noche que sobrevives es más difícil que la anterior.** Todo sale de un número, el peligro, y de `Horror.heat`, que lo convierte en algo entre 0 y 1. Si lo quieres más suave, sube el 9 de esa fórmula; si lo quieres más duro, bájalo. En grupo, lo que comparten todos (tornado, Ojo, criaturas) usa la media de los presentes; la cuota y la paga son de cada uno.
+
+**La tormenta aprende.** Además de los números, hay doce reglas con nombre. Cada una llega a su nivel, el periódico avisa la mañana antes («IT HAS LEARNED SOMETHING NEW») y esa noche una ficha dice cuál es. En el almanaque queda la lista, con la siguiente tapada. Así quien pierde sabe con qué ha perdido.
+
+| Peligro | Regla | Qué cambia |
+|---|---|---|
+| 2 | *One is not enough* | Hace falta más de una cosa para que la noche cuente |
+| 3 | *It learned to blink* | A veces cierra y vuelve a abrir |
+| 4 | *Two drawings at a time* | De madrugada sale un segundo dibujo |
+| 5 | *One more scarecrow* | Un espantapájaros más |
+| 6 | *It found the fuse box* | Hacia las 2 y hacia las 4 de la madrugada, una parcela se queda 16 segundos a oscuras |
+| 8 | *The drawings sleep less* | El segundo dibujo sale antes de medianoche |
+| 10 | *It learned to pretend* | Puede parpadear dos veces seguidas |
+| 12 | *It remembers who woke it* | A quien la despertó no le perdona ni un paso corto |
+| 15 | *She can't sleep either* | En la casa, Mother sube antes |
+| 18 | *Three drawings at a time* | Al final de la noche, tres dibujos |
+| 22 | *Scarecrows stopped resting* | Los espantapájaros ya no descansan después de coger a alguien |
+| 30 | *It knows your name* | La radio dice tu nombre. Ya no le queda nada por aprender |
+
+Están en `Horror.Rules`. Para retrasar una, cambia su `at`.
 
 Cuántos robots prudentes llegan al amanecer, con las trece noches y cuatro jugadores por partida:
 
@@ -257,7 +292,7 @@ lune run tests/vfx_shots carpeta Fire  # capturas con texturas y efectos (cuarto
 lune run tests/efectos                 # las partículas: colores, topes en móvil y el aire parado con el Ojo
 python3 tools/audio.py [parte]         # sonidos: effects, wind, music, horror, night, almanac, house
 lune run tests/horror                  # reglas de la noche, una por una
-lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia, sorpresas, peligro, reglas)
+lune run tests/almanac cabra           # criaturas, encargos y final (cabra, perro, noon, noches, historia, encargos, sorpresas, peligro, escalera, reglas)
 lune run tests/casa                    # la casa abandonada, de principio a fin
 lune run tests/extra                   # The Extra One: disfraz, nombre, aviso y premio
 lune run tests/casa_shots carpeta      # capturas del dormitorio y de Mother (extra_shots: las de The Extra One)
@@ -273,7 +308,8 @@ lune run tests/arrival 0 100 330 352   # cuánto tarda alguien nuevo en consegui
 lune run tests/place                   # comprobar el archivo final
 lune run tests/weight                  # cuántas piezas ve un ordenador y cuántas un móvil
 lune run tests/tormentas carpeta Ice    # captura de una noche especial (Normal: sol, tienda y álbum)
-lune run tests/tienda salida.json      # los dibujos de los iconos de la tienda
+lune run tests/tienda salida.json      # los dibujos de los iconos de la tienda (con «insignias» detrás, los de las insignias)
+lune run tests/diario_shots carpeta    # el periódico, la regla nueva y la escalera (encargos_shots, campo_shots, puerta_shots…)
 python3 tests/tienda_falsa.py          # prueba tools/roblox.py contra un Roblox de mentira
 lune run tests/gallery salida.json     # monstruos, impostores y el Ojo, para el visor 3D
 ```

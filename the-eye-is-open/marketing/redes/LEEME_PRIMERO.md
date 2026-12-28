@@ -7,7 +7,7 @@
 - **Las imágenes son ilustraciones hechas con los modelos del juego, no capturas de una partida en Roblox.** No las presentes como «gameplay real». Los vídeos de juego hay que grabarlos cuando esté publicado.
 - **No inventes** cifras de jugadores, reseñas, premios, fechas ni famosos que lo juegan.
 - **No uses el logotipo de Roblox** ni des a entender que es un juego oficial. Se puede decir «a Roblox horror game».
-- **Hay un código secreto escondido en la historia.** No anuncies que existe: que lo descubran los jugadores.
+- **Hay códigos secretos escondidos en la historia.** No anuncies que existen: que los descubran los jugadores.
 - **Cualquier gasto en anuncios lo aprueba antes el dueño del juego.**
 
 ## 1. El juego
@@ -36,8 +36,10 @@
 3. **Cada criatura es el dibujo de un niño** y hace exactamente lo que el niño escribió debajo, con sus faltas de ortografía.
 4. **Noches diferentes:** cambian las criaturas, lo que trae el tornado, la sorpresa de la una de la madrugada y el color.
 5. **Una casa abandonada que se abre de noche.** Ocho camas. Alguien las cuenta desde hace sesenta años y siempre le salen siete.
-6. **Una historia en 12 páginas**, una por noche, con varios finales.
-7. **Cada noche es más difícil que la anterior.** Un número de peligro sube con cada noche que sobrevives, y no baja nunca.
+6. **Una historia en tres libros de 12 páginas**, una página por noche, con varios finales.
+7. **La tormenta aprende.** El peligro sube con cada noche que sobrevives y no baja nunca. Por el camino aprende doce trucos: a parpadear, a apagarte la luz, a recordar quién la despertó.
+8. **El periódico de la mañana.** Al amanecer sale una portada con titulares sobre los jugadores: quién despertó al Ojo, quién voló y qué robó cada uno.
+9. **Encargos absurdos a medianoche:** saltar para tocar una campana, perseguir a una gallina, obedecer a un teléfono, pero solo si lo dice Rose.
 
 | Criatura | Regla (EN) | Regla (ES) |
 |---|---|---|
@@ -94,6 +96,10 @@ Las imágenes principales vienen con texto y `_sin_texto`, para poder ponerles o
 - `casa_contando.png` · EN: *Eight beds. She always counts seven. 🛏️* · ES: *Ocho camas. Siempre cuenta siete. 🛏️*
 - `el_de_mas.png` · EN: *Count your friends. One of them isn't. 👥* · ES: *Cuenta a tus amigos. Uno no lo es. 👥*
 
+- `telefono.png` · EN: *It's midnight. The phone is ringing. Only obey if Rose says. ☎️* · ES: *Es medianoche. Suena el teléfono. Obedece solo si lo dice Rose. ☎️*
+- `gallina.png` · EN: *There's a tornado with an eye. You are chasing a chicken. 🐔* · ES: *Hay un tornado con un ojo. Tú estás persiguiendo una gallina. 🐔*
+- `periodico.png` · EN: *Survive until 6 AM and you make the front page. For the wrong reasons. 📰* · ES: *Aguanta hasta las 6 y saldrás en portada. Por malos motivos. 📰*
+
 ### El día del lanzamiento
 
 - EN: *THE EYE IS OPEN. 👁️ Hook cows out of a tornado. Stay quiet. Don't move. Free on Roblox: [ENLACE] · Code: DONTMOVE*
@@ -120,6 +126,8 @@ Las imágenes principales vienen con texto y `_sin_texto`, para poder ponerles o
 6. «Si la cabra dice tu nombre, no hagas esto.»
 7. «Cuenta a tus amigos»: el nombre mal escrito, la luz encima y el disfraz que se cae.
 8. Pasos en la escalera y todos corriendo a por una cama libre.
+9. Un teléfono en mitad del campo dice «JUMP!» sin decir «Rose says», y alguien salta.
+10. La portada del periódico con el nombre de un amigo, y su cara al leerla.
 
 La regla tiene que verse en los dos primeros segundos. `Stir.mp3` (se despierta) seguido de `Open.mp3` (se abre) funciona bien como gancho.
 

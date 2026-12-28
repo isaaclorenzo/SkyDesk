@@ -421,7 +421,7 @@ local function paper(info: any)
 	-- Tres columnas, cada una con su titular
 	for i, line in info.paper or {} do
 		local x = 18 + (i - 1) * 206
-		print_(line, 20, x, 180, 190, 128)
+		print_(line, if #line > 48 then 20 else 24, x, 180, 190, 128)
 		if i > 1 then
 			new("Frame", {
 				Position = UDim2.fromOffset(x - 9, 182),
