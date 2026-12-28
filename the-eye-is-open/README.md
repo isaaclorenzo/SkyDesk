@@ -269,12 +269,14 @@ Están en `Horror.Rules`. Para retrasar una, cambia su `at`.
 
 Cuántos robots prudentes llegan al amanecer, con las trece noches y cuatro jugadores por partida:
 
-| Peligro | Llegan |
-|---|---|
-| 1 | 49 de 52 |
-| 5 | 36 de 52 |
-| 10 | 22 de 52 |
-| 20 | 21 de 52 |
+| Peligro | Llegan | |
+|---|---|---|
+| 1 | 44 de 52 | 85 % |
+| 5 | 73 de 104 | 70 % |
+| 10 | 61 de 104 | 59 % |
+| 20 | 20 de 52 | 38 % |
+
+Es una estimación: al repetir la medida con otras noches, cada fila puede moverse unos diez puntos.
 
 Los robots juegan siempre con el equipo del primer día, así que en los peligros altos una persona con mejores cuerdas debería irles por delante. Con gente de verdad puede cambiar: míralo en tus primeras partidas.
 
