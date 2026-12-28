@@ -19,6 +19,7 @@ State.hour = nil :: { hour: any, ends: number }? -- la sorpresa de la una
 State.chore = nil :: { id: string, ends: number, done: { number }, aux: any }?
 State.page = nil :: Vector3? -- dónde ha caído la página de hoy
 State.reading = false -- hay una ficha, la radio o un título en pantalla: lo demás espera
+State.panel = false -- hay un panel abierto (tienda, almanaque…)
 State.doll = false -- la llevas tú
 State.indoors = false -- en el desván de la casa
 State.bed = nil :: number? -- en qué cama estás

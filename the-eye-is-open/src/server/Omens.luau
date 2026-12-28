@@ -48,15 +48,19 @@ local cut = 0
 -- El invitado: en las noches difíciles, de madrugada sale un segundo dibujo (siempre uno que ya conocéis).
 -- El perro no: los espantapájaros le tienen miedo y no saldrían.
 local GUESTS = { "Goat", "Lantern", "Doll", "Noon", "Extra" }
-local invited = false
+local invited = 0
 local function guest()
-	if invited or Storm.danger < Horror.GuestFrom or Storm.bigOne then
+	local allowed = 0
+	if
+		Horror.learned("Guest", Storm.danger)
+		and Storm.ef >= (if Horror.learned("Early", Storm.danger) then 2 else 4)
+	then
+		allowed = if Horror.learned("Twin", Storm.danger) and Storm.ef >= 5 then 2 else 1
+	end
+	if invited >= allowed or Storm.bigOne then
 		return
 	end
-	if Storm.ef < (if Storm.danger >= Horror.GuestFrom * 2 then 2 else 4) then
-		return
-	end
-	invited = true
+	invited += 1
 	local met, most = {} :: { [string]: boolean }, -1
 	for _, session in Sessions.all do
 		if session.data.stats.seen > most then
@@ -76,9 +80,31 @@ local function guest()
 	end
 end
 
+-- La caja de fusibles: a las EF4 y a las EF5 se queda a oscuras la parcela de alguien que ya sepa de qué va esto.
+local blown = 0
+local function lamps()
+	local due = math.max(0, Storm.ef - 3)
+	if blown >= due or not Horror.learned("Lamps", Storm.danger) or Storm.mood.blackout or Storm.bigOne then
+		return
+	end
+	blown = due
+	local pool: { Sessions.Session } = {}
+	for _, session in Sessions.all do
+		if Horror.learned("Lamps", session.danger) then
+			table.insert(pool, session)
+		end
+	end
+	if #pool > 0 then
+		local session = pool[dice:NextInteger(1, #pool)]
+		Night.lightsOut(session.yard, Horror.LampsOut)
+		Sessions.toast(session, "💡 Your lamps went out! They'll be back in " .. Horror.LampsOut .. " seconds", "bad")
+	end
+end
+
 -- El apagón: cada rato se quedan a oscuras tres parcelas seguidas, y la oscuridad va dando la vuelta a la granja.
 function Omens.step()
 	guest()
+	lamps()
 	if not Storm.mood.blackout or Storm.ef < 1 or Storm.now() < nextCut then
 		return
 	end
@@ -107,7 +133,7 @@ local function apply()
 	Storm.haul = Nights.HaulById[plan.haul]
 	Hours.tonight = plan.hour
 	nextCut = Storm.now() + 25
-	invited = false
+	invited, blown = 0, 0
 	Creatures.summon(omen.creatures)
 	for _, session in Sessions.all do
 		remember(session)

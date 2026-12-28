@@ -92,7 +92,7 @@ local function hunt(crow: Crow, now: number, dt: number)
 	end
 	local flat = (prey - crow.position) * FLAT
 	if flat.Magnitude < Horror.CrowReach then
-		goHome(crow, 25)
+		goHome(crow, if Horror.learned("Restless", Storm.danger) then 9 else 25)
 		Flights.begin(target, "scarecrow")
 		return
 	end

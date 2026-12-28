@@ -4,6 +4,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
 local SocialService = game:GetService("SocialService")
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
 local Horror = require(Shared.Horror)
@@ -308,7 +309,34 @@ function chapters.Tonight(p)
 			frame
 		)
 	end
-	heading(4, "How a night works")
+	-- La escalera: lo que ya sabe hacer, y a qué nivel espera lo siguiente.
+	local danger = math.floor((Workspace:GetAttribute("Danger") :: number?) or p.danger)
+	local nextRule = Horror.nextRule(danger)
+	heading(4, "What the storm has learned")
+	if danger < Horror.Rules[1].at then
+		words("Nothing yet. It's your first night together.", 17, 14, 4, 16, 26, card(5, 38), FADED)
+	end
+	for i, rule in Horror.Rules do
+		if rule.at <= danger or rule == nextRule then
+			local known = rule.at <= danger
+			local frame = card(5 + i, 62)
+			text(if known then rule.icon else "❔", 30, { Size = UDim2.fromOffset(66, 62), Parent = frame }, 0)
+			words(if known then rule.title else "? ? ?", 20, 70, 7, 110, 24, frame)
+			words(
+				if known then rule.text else "It's still working this one out.",
+				16,
+				70,
+				32,
+				16,
+				24,
+				frame,
+				if known then Theme.Red else FADED
+			)
+			local level = words("☠️ " .. rule.at, 18, 70, 8, 16, 24, frame, FADED)
+			level.TextXAlignment = Enum.TextXAlignment.Right
+		end
+	end
+	heading(40, "How a night works")
 	for i, row in
 		{
 			{ "🎣", "PULL", "Hook things in the storm. Hold to pull, let go when the bar turns pink." },
@@ -333,7 +361,7 @@ function chapters.Tonight(p)
 			{ "🏚️", "THE OLD HOUSE", "It opens after dark. Search the drawers. If you hear steps, get in a bed." },
 		}
 	do
-		local frame = card(4 + i, 62)
+		local frame = card(40 + i, 62)
 		text(row[1], 32, { Size = UDim2.fromOffset(66, 62), Parent = frame }, 0)
 		words(row[2], 20, 70, 7, 16, 24, frame)
 		words(row[3], 16, 70, 32, 16, 24, frame, FADED)
@@ -1090,6 +1118,7 @@ end
 
 function Panels.close()
 	current = nil
+	State.panel = false
 	window.Visible = false
 end
 
@@ -1099,6 +1128,7 @@ function Panels.open(name: string)
 		return
 	end
 	current = name
+	State.panel = true
 	title.Text = TITLES[name];
 	(window:FindFirstChild("Header") :: Frame).BackgroundColor3 = COLORS[name]
 	window.Visible = true

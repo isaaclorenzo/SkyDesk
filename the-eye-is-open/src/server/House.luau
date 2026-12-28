@@ -11,6 +11,7 @@ local Economy = require(Shared.Economy)
 local Format = require(Shared.Format)
 local ItemVisual = require(Shared.ItemVisual)
 local Items = require(Shared.Items)
+local Horror = require(Shared.Horror)
 local Layout = require(Shared.Layout)
 local Net = require(Shared.Net)
 local Sessions = require(script.Parent.Sessions)
@@ -89,7 +90,7 @@ local function become(state: string, seconds: number)
 end
 local function away(first: boolean?)
 	local seconds = if first then M.First else math.max(M.Least, (M.Away - visits * M.Sooner) * (1 - 0.35 * Storm.heat))
-	become("gone", seconds)
+	become("gone", seconds * (if Horror.learned("Mother", Storm.danger) then 0.75 else 1))
 	mother:SetAttribute("Target", 0)
 end
 

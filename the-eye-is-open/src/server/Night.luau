@@ -9,6 +9,8 @@ local Net = require(Shared.Net)
 local StormMath = require(Shared.StormMath)
 local Sessions = require(script.Parent.Sessions)
 local Storm = require(script.Parent.Storm)
+local Paper = require(script.Parent.Paper)
+local Badges = require(script.Parent.Badges)
 
 local Night = {}
 local darkUntil: { [number]: number } = {}
@@ -65,6 +67,8 @@ local function reset(session: Sessions.Session)
 	session.danger = session.data.stats.danger
 	session.nightPulls = 0
 	session.doorUsed = false
+	table.clear(session.tally)
+	session.prize = nil
 	session.dirty = true
 end
 
@@ -79,6 +83,7 @@ function Night.measure()
 	Storm.heat = Horror.heat(Storm.danger)
 	StormMath.heat = Storm.heat
 	Workspace:SetAttribute("Heat", Storm.heat)
+	Workspace:SetAttribute("Danger", Storm.danger)
 end
 
 -- Algo arrancado: cuenta para la cuota de esta noche.
@@ -133,6 +138,9 @@ function Night.taken(session: Sessions.Session, reason: string)
 end
 
 local function dawn()
+	local paper = Paper.write() -- el mismo para todos: es el periódico del pueblo
+	local letters: { { session: Sessions.Session, info: any } } = {}
+	local before, total = Storm.danger, 0
 	for _, session in Sessions.all do
 		local data = session.data
 		local info: { [string]: any } = { streak = data.streak, nights = data.stats.nights }
@@ -161,8 +169,20 @@ local function dawn()
 			info.result, info.streak, info.nights, info.cash = "survived", data.streak, data.stats.nights, cash
 		end
 		info.danger = data.stats.danger
+		info.paper = paper
+		Badges.check(session)
+		total += data.stats.danger
 		session.dirty = true
-		Net.to(session.player, "dawn", info)
+		table.insert(letters, { session = session, info = info })
+	end
+	-- ¿Aprende algo esta noche? Manda la media de los presentes, así que solo se sabe cuando están todas las cuentas.
+	local after, learned = total / math.max(1, #letters), false
+	for _, rule in Horror.Rules do
+		learned = learned or (rule.at > before and rule.at <= after)
+	end
+	for _, letter in letters do
+		letter.info.learned = learned
+		Net.to(letter.session.player, "dawn", letter.info)
 	end
 end
 

@@ -333,6 +333,139 @@ local function cheer(size: number, color: Color3)
 	end
 end
 
+---------------------------------------------------------------- El periódico de la mañana
+-- Entra girando, como en las películas viejas. Arriba, lo tuyo; debajo, lo que se cuenta de los demás.
+local function paper(info: any)
+	local survived = info.result == "survived"
+	local sheet = Color3.fromHex("EFE4C8")
+	local faded = Color3.fromHex("6E5F4C")
+	local frame = new("TextButton", {
+		Name = "Paper",
+		Text = "",
+		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(640, 392),
+		BackgroundColor3 = sheet,
+		Rotation = -2,
+		Parent = root,
+	}, { Theme.stroke(Theme.Ink, 4) })
+	local function print_(message: string, size: number, x: number, y: number, w: number, h: number, color: Color3?)
+		return text(message, size, {
+			Position = UDim2.fromOffset(x, y),
+			Size = UDim2.fromOffset(w, h),
+			TextColor3 = color or Theme.Ink,
+			TextWrapped = true,
+			Parent = frame,
+		}, 0)
+	end
+	local function rule(y: number, thick: number)
+		new("Frame", {
+			Position = UDim2.fromOffset(18, y),
+			Size = UDim2.fromOffset(604, thick),
+			BackgroundColor3 = Theme.Ink,
+			Parent = frame,
+		})
+	end
+	local p = State.profile
+	print_("The Morning Almanac", 38, 18, 8, 604, 44)
+	rule(54, 3)
+	print_(
+		string.format("6 AM EDITION   •   NIGHT %d   •   PRICE: ONE DUCK", if p then p.stats.seen else 1),
+		14,
+		18,
+		59,
+		604,
+		18,
+		faded
+	)
+	rule(80, 1)
+	print_(
+		if survived
+			then "YOU SURVIVED THE NIGHT"
+			elseif info.result == "taken" then "THE NIGHT GOT YOU"
+			else "IT'S MORNING",
+		44,
+		18,
+		84,
+		604,
+		54,
+		if info.result == "taken" then Theme.Red else nil
+	)
+	print_(
+		if survived
+			then string.format(
+				"+%s   •   🔥 %d-night streak: +%d%% cash",
+				Format.cash(info.cash),
+				info.streak,
+				math.min(100, info.streak * 10)
+			)
+			elseif info.result == "taken" then string.format(
+				"☠️ DANGER %d is waiting for you again tomorrow",
+				info.danger
+			)
+			elseif info.result == "hid" then string.format(
+				"You pulled %d of %d. Hiding doesn't count",
+				info.pulls,
+				info.quota
+			)
+			else "Next full night counts for your streak",
+		21,
+		18,
+		138,
+		604,
+		28,
+		if survived then Color3.fromHex("5E7F42") else nil
+	)
+	rule(172, 1)
+	-- Tres columnas, cada una con su titular
+	for i, line in info.paper or {} do
+		local x = 18 + (i - 1) * 206
+		print_(line, 20, x, 180, 190, 128)
+		if i > 1 then
+			new("Frame", {
+				Position = UDim2.fromOffset(x - 9, 182),
+				Size = UDim2.fromOffset(1, 124),
+				BackgroundColor3 = Theme.Ink,
+				Parent = frame,
+			})
+		end
+	end
+	rule(316, 3)
+	-- Al pie, lo que viene. Si la tormenta ha aprendido algo, se avisa aquí, pero no qué.
+	local learned = info.learned == true
+	print_(
+		string.format("TONIGHT: ☠️ DANGER %d", info.danger)
+			.. (if learned then "   •   IT HAS LEARNED SOMETHING NEW" else ""),
+		22,
+		18,
+		322,
+		604,
+		32,
+		if learned then Theme.Red else nil
+	)
+	print_("Tap to fold", 13, 18, 358, 604, 20, faded)
+	local open = true
+	local function fold()
+		if open then
+			open = false
+			Theme.tween(frame, 0.35, { Position = UDim2.new(0.5, 0, 1.4, 0), Rotation = 24 })
+			Debris:AddItem(frame, 0.5)
+		end
+	end
+	frame.Activated:Connect(fold)
+	task.delay(7.5, fold)
+	-- La entrada: tres vueltas desde lejos y un golpe contra la pantalla
+	local scale = new("UIScale", { Scale = 0.05, Parent = frame })
+	frame.Rotation = -1082
+	Theme.tween(scale, 0.7, { Scale = 1 })
+	Theme.tween(frame, 0.7, { Rotation = -2 })
+	task.delay(0.68, function()
+		Fx.play("Page", 0.7)
+		Fx.shake(0.15)
+	end)
+end
+
 function Popups.start()
 	root = Theme.canvas("Popups", 8)
 	toastList = new("Frame", {
@@ -455,43 +588,7 @@ function Popups.start()
 	Net.on("dawn", function(info: any)
 		Fx.play("Dawn")
 		cheer(2, Theme.Yellow)
-		local survived = info.result == "survived"
-		local frame = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(560, 150),
-			BackgroundColor3 = if survived then Color3.fromHex("EBB04A") else Theme.Ink,
-			BackgroundTransparency = 0.12,
-			Parent = root,
-		}, { Theme.corner(24), Theme.stroke(Theme.Ink, 5) })
-		local title = if survived
-			then "☀️ YOU SURVIVED THE NIGHT"
-			elseif info.result == "taken" then "THE NIGHT GOT YOU"
-			else "☀️ IT'S MORNING"
-		text(title, 38, { Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 48), Parent = frame }, 4)
-		local detail = if survived
-			then string.format("🔥 %d-night streak: +%d%% cash", info.streak, math.min(100, info.streak * 10))
-			elseif info.result == "taken" then string.format(
-				"☠️ DANGER %d is waiting for you again tomorrow",
-				info.danger
-			)
-			elseif info.result == "hid" then string.format(
-				"You pulled %d of %d. Hiding doesn't count",
-				info.pulls,
-				info.quota
-			)
-			else "Next full night counts for your streak"
-		text(detail, 25, { Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 32), Parent = frame }, 3)
-		if survived then
-			text(string.format("+%s   •   Next night: ☠️ DANGER %d", Format.cash(info.cash), info.danger), 27, {
-				Position = UDim2.fromOffset(0, 102),
-				Size = UDim2.new(1, 0, 0, 36),
-				TextColor3 = Color3.fromHex("DCE8AE"),
-				Parent = frame,
-			}, 3)
-		end
-		Theme.pop(frame, 0.4)
-		Debris:AddItem(frame, 4.5)
+		paper(info)
 	end)
 	State.on("hint", function(message: string)
 		Popups.toast(message, "info")

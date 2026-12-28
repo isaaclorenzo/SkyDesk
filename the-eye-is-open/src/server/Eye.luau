@@ -18,7 +18,8 @@ Eye.ends = 0 -- cuándo termina el estado actual
 local closedAt = 0
 local openedAt = 0
 local deafUntil = 0 -- el molino, o el viento que se para
-local blinked = false
+local blinks = 0 -- cuántas veces ha parpadeado en este despertar
+local woke: Player? = nil -- quién la ha despertado
 local dice = Random.new()
 local blame: { [Player]: number } = {}
 
@@ -70,7 +71,7 @@ local function listen(now: number, dt: number)
 	end
 	Eye.noise = math.min(1, Eye.noise + rise * dt * (Storm.mood.noise or 1) * Horror.noiseMult(Storm.heat))
 	if Eye.noise >= 1 then
-		blinked = false
+		blinks = 0
 		local culprit: Player?, most = nil, 0
 		for player, amount in blame do
 			if amount > most and player.Parent then
@@ -83,6 +84,7 @@ local function listen(now: number, dt: number)
 				Sessions.stat(session, "wakes", 1)
 			end
 		end
+		woke = culprit
 		change("stirring", Horror.stir(Storm.heat), culprit)
 		Story.meetAll("Eye")
 	end
@@ -110,7 +112,11 @@ local function watch(now: number, dt: number)
 		local speed = ((position - last) * Vector3.new(1, 0, 1)).Magnitude / dt
 		if speed > Horror.StillSpeed or Eye.isPulling(session) then
 			session.exposure += dt
-			if session.exposure >= Horror.Exposure then
+			-- A quien la ha despertado no le pasa una.
+			local limit = if session.player == woke and Horror.learned("Grudge", Storm.danger)
+				then Horror.GrudgeExposure
+				else Horror.Exposure
+			if session.exposure >= limit then
 				session.inSight = false
 				if session.data.flags.sawEye or session.data.stats.pulls >= Config.SafeCatches then
 					Flights.begin(session, "eye")
@@ -158,7 +164,7 @@ end
 -- Una pesadilla: se despierta sin que nadie haya hecho ruido. Devuelve false si ya estaba despierta.
 function Eye.dream(): boolean
 	if Eye.state == "asleep" and Storm.ef > 0 then
-		blinked = false
+		blinks, woke = 0, nil
 		change("stirring", Horror.stir(Storm.heat))
 		Story.meetAll("Eye")
 		return true
@@ -192,8 +198,9 @@ function Eye.step(dt: number)
 		watch(now, dt)
 		if now >= Eye.ends then
 			-- En las noches malas, a veces no se ha dormido: solo ha parpadeado.
-			if not blinked and dice:NextNumber() < Horror.blinkChance(Storm.danger) then
-				blinked = true
+			local most = if Horror.learned("Twice", Storm.danger) then 2 else 1
+			if blinks < most and dice:NextNumber() < Horror.blinkChance(Storm.danger) then
+				blinks += 1
 				change("stirring", Horror.Blink)
 				Net.all("blink")
 			else

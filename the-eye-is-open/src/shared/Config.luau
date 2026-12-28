@@ -223,6 +223,20 @@ Config.Sounds = {
 	Tally = 0,
 }
 
+-- Insignias. Crea cada una en tu juego (Creator Hub > Engagement > Badges), copia su número aquí y se dan solas.
+Config.Badges = {
+	FirstPull = 0, -- "Mine Now": arranca algo del tornado
+	FirstNight = 0, -- "Is It Morning?": sobrevive una noche
+	WeekOfNights = 0, -- "Seven in a Row": siete noches seguidas
+	DangerTen = 0, -- "It Learned to Pretend": llega a peligro 10
+	KnowsYourName = 0, -- "It Knows Your Name": llega a peligro 30
+	Hollow = 0, -- "Still Hollow": derribad a The Hollow
+	EightDrawings = 0, -- "All Eight": los ocho dibujos de la casa
+	LastPage = 0, -- "The Last Page": termina el almanaque
+	RoseIsHome = 0, -- "Rose Is Home"
+	EverybodyIsHome = 0, -- "Everybody Is Home"
+}
+
 -- Mundo (studs)
 Config.FieldRadius = 160
 Config.YardRadius = 200

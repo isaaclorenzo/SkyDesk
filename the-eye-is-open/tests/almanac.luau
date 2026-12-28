@@ -662,6 +662,92 @@ until_(60, function() return S(a).flight ~= nil and S(b).flight ~= nil end, func
 check("si se escapa se lleva a todos, tiraran o no", S(a).flight ~= nil and S(b).flight ~= nil)
 end
 
+---------------------------------------------------------------- La escalera: lo que va aprendiendo
+function parts.escalera()
+local Horror, Paper, Config = shared("Horror"), server("Paper"), shared("Config")
+local last = 1
+for _, rule in Horror.Rules do
+	check("la escalera va en orden: " .. rule.id, rule.at > last and #rule.title <= 28 and #rule.text <= 62, #rule.title .. "/" .. #rule.text) last = rule.at
+	check("se aprende justo a su nivel: " .. rule.id, Horror.learned(rule.id, rule.at) and not Horror.learned(rule.id, rule.at - 1))
+	check("y antes se anuncia: " .. rule.id, Horror.nextRule(rule.at - 1) == rule)
+end
+check("al final no queda nada", Horror.nextRule(30) == nil)
+check("el espantapájaros de más sale a su nivel", Horror.crows(2, 4, Horror.heat(5)) == 2 and Horror.crows(2, 4, Horror.heat(4)) == 1)
+local function both(danger)
+	for _, p in { a, b } do local d = S(p).data d.stats.danger, d.stats.seen, d.stats.pulls = danger, 20, 20 d.met = { Goat = true, Lantern = true, Doll = true, Noon = true } end
+	night("Plain") advance(0.3)
+end
+local function darkOnes() local n, mine = 0, false for i = 1, 8 do if Night.isDark(i) then n += 1 mine = mine or i == S(a).yard or i == S(b).yard end end return n, mine end
+-- La caja de fusibles
+both(5) untilPhase("EF4") advance(1)
+check("con peligro 5 no se va la luz", darkOnes() == 0)
+both(6)
+check("se presenta la regla nueva", until_(30, function() return has(a, "Book", "FUSE BOX") end, calm))
+untilPhase("EF4") advance(0.5)
+local n, mine = darkOnes()
+check("con peligro 6, una parcela, y de alguien", n == 1 and mine, n)
+check("y se le dice", has(a, "Popups", "lamps went out") or has(b, "Popups", "lamps went out"))
+advance(Horror.LampsOut + 1, calm)
+check("vuelve sola", darkOnes() == 0)
+untilPhase("EF5") advance(0.5)
+check("y otra a las cinco", darkOnes() == 1)
+-- Fingir: puede parpadear dos veces
+Eye.step = eyeStep
+local chance = Horror.blinkChance
+Horror.blinkChance = function() return 1 end
+local function opens(danger)
+	both(danger) untilPhase("EF2")
+	inServer(function() Eye.dream() end)
+	local count, was = 0, "asleep"
+	until_(60, function() return count > 0 and Eye.state == "asleep" end, function() put(a, far) put(b, other) S(a).flightImmune, S(b).flightImmune = Storm.now() + 2, Storm.now() + 2 if Eye.state == "open" and was ~= "open" then count += 1 end was = Eye.state end)
+	return count
+end
+local nine, ten = opens(9), opens(10)
+check("hasta el nueve, un parpadeo; desde el diez, dos", nine == 2 and ten == 3, nine .. " " .. ten)
+Horror.blinkChance = function() return 0 end
+-- El rencor: a quien la despertó no le pasa una
+local function grudge(danger)
+	both(danger) untilPhase("EF2")
+	inServer(function() Eye.noise = 0 Eye.add(a.c.player, 1) end)
+	until_(20, function() return Eye.state == "open" end, function() put(a, far) put(b, other) S(a).flightImmune, S(b).flightImmune = Storm.now() + 0.5, Storm.now() + 0.5 end)
+	advance(Horror.Grace + 0.5, function() put(a, far) put(b, other) end)
+	S(a).flightImmune, S(b).flightImmune = 0, 0
+	-- Los dos dan el mismo paso corto
+	for i = 1, 5 do put(a, far + Vector3.new(i * 0.5, 0, 0)) put(b, other + Vector3.new(i * 0.5, 0, 0)) advance(0.05) end
+	return S(a).flight ~= nil, S(b).flight ~= nil
+end
+local a11, b11 = grudge(11)
+local a12, b12 = grudge(12)
+check("un paso corto se perdona, menos a quien la despertó", not a11 and not b11 and a12 and not b12, table.concat({ tostring(a11), tostring(b11), tostring(a12), tostring(b12) }, " "))
+Horror.blinkChance = chance
+Eye.step = function() end
+-- Tres dibujos
+both(18) untilPhase("EF2") advance(0.5, calm)
+check("con 18, el segundo antes de medianoche", #Creatures.actors == 1, #Creatures.actors)
+untilPhase("EF5") advance(0.5, calm)
+check("y un tercero al final", #Creatures.actors == 2, #Creatures.actors)
+-- El periódico
+S(a).tally, S(b).tally = { wakes = 3, still = 4 }, { flights = 2 }
+S(a).prize = { value = 5e5, name = "Golden Cow" }
+local lines = Paper.write()
+local text = table.concat(lines, " | ")
+check("tres titulares, con los dos dentro", #lines == 3 and text:find("ANA") ~= nil and text:find("BETO") ~= nil, text)
+print("  " .. text)
+S(a).tally, S(b).tally, S(a).prize = {}, {}, nil
+lines = Paper.write()
+check("y si no pasa nada, también hay periódico", #lines == 3 and lines[1] ~= lines[2] and lines[2] ~= lines[3], table.concat(lines, " | "))
+for _ = 1, 200 do S(a).tally, S(b).tally = {}, {} for _, key in { "wakes", "flights", "still", "pulls", "fooled", "spotted", "chores", "drawers", "eights", "bigones", "assists", "perfect" } do S(a).tally[key], S(b).tally[key] = math.random(0, 12), math.random(0, 12) end for _, l in Paper.write() do check("el titular cabe", #l <= 75, l) end end
+for _, p in { a, b } do S(p).counts, S(p).candles, S(p).nightPulls = true, 2, 9 end
+S(a).danger, S(b).danger = 9, 9 Storm.danger = 9
+untilPhase("Rain") advance(1.2)
+check("llega el periódico y avisa de que ha aprendido", has(a, "Popups", "The Morning Almanac") and has(a, "Popups", "LEARNED SOMETHING"))
+-- Insignias: apagadas no molestan, y si Roblox falla se intentará otro día
+Config.Badges.FirstPull = 123
+inServer(function() server("Badges").check(S(a)) end) advance(0.2)
+Config.Badges.FirstPull = 0
+check("las insignias no rompen nada", true)
+end
+
 function parts.reglas()
 local Horror = shared("Horror")
 -- Desde la luz no se roba

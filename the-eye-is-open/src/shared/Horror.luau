@@ -10,8 +10,113 @@ Horror.MaxStreak = 10
 
 ---------------------------------------------------------------- Peligro
 -- Cada noche que sobrevives, la siguiente es más difícil. Si te apagan las velas no baja: la misma noche te espera.
-Horror.GuestFrom = 4 -- desde este peligro sale un segundo dibujo de madrugada
-Horror.BlinkFrom = 3 -- y desde este, el Ojo a veces solo parpadea
+-- Lo que la tormenta va aprendiendo. Cada cosa llega a su nivel, se anuncia esa noche y se queda para siempre.
+-- Son reglas con nombre, no números que suben a escondidas: quien pierde sabe con qué ha perdido.
+export type Rule = { id: string, at: number, icon: string, title: string, text: string }
+Horror.Rules = {
+	{
+		id = "Quota",
+		at = 2,
+		icon = "🎣",
+		title = "ONE IS NOT ENOUGH",
+		text = "You need 2 pulls for a night to count. Later on, more.",
+	},
+	{
+		id = "Blink",
+		at = 3,
+		icon = "👁️",
+		title = "IT LEARNED TO BLINK",
+		text = "Sometimes it closes and opens again. Wait before you move.",
+	},
+	{
+		id = "Guest",
+		at = 4,
+		icon = "🖍️",
+		title = "TWO DRAWINGS AT A TIME",
+		text = "In the small hours another drawing gets up. One you've met.",
+	},
+	{
+		id = "Crows",
+		at = 5,
+		icon = "🎃",
+		title = "ONE MORE SCARECROW",
+		text = "There's always one more of them walking than before.",
+	},
+	{
+		id = "Lamps",
+		at = 6,
+		icon = "💡",
+		title = "IT FOUND THE FUSE BOX",
+		text = "Twice a night, one yard goes dark for a while. Maybe yours.",
+	},
+	{
+		id = "Early",
+		at = 8,
+		icon = "🕘",
+		title = "THE DRAWINGS SLEEP LESS",
+		text = "The second drawing now gets up before midnight.",
+	},
+	{
+		id = "Twice",
+		at = 10,
+		icon = "👀",
+		title = "IT LEARNED TO PRETEND",
+		text = "Now it can blink twice in a row. Don't trust it.",
+	},
+	{
+		id = "Grudge",
+		at = 12,
+		icon = "😠",
+		title = "IT REMEMBERS WHO WOKE IT",
+		text = "If it was you, the smallest step is enough.",
+	},
+	{
+		id = "Mother",
+		at = 15,
+		icon = "🕯️",
+		title = "SHE CAN'T SLEEP EITHER",
+		text = "In the old house, she comes up sooner. Every time.",
+	},
+	{
+		id = "Twin",
+		at = 18,
+		icon = "🖍️",
+		title = "THREE DRAWINGS AT A TIME",
+		text = "When the storm is at its worst, a third one gets up.",
+	},
+	{
+		id = "Restless",
+		at = 22,
+		icon = "🎃",
+		title = "SCARECROWS STOPPED RESTING",
+		text = "After they catch someone, they come straight back.",
+	},
+	{
+		id = "Name",
+		at = 30,
+		icon = "📻",
+		title = "IT KNOWS YOUR NAME",
+		text = "There's nothing left for it to learn. Goodnight.",
+	},
+} :: { Rule }
+local ruleAt: { [string]: number } = {}
+for _, rule in Horror.Rules do
+	ruleAt[rule.id] = rule.at
+end
+function Horror.learned(id: string, danger: number): boolean
+	return danger >= ruleAt[id]
+end
+-- Lo próximo que va a aprender, para poder enseñar a qué nivel espera.
+function Horror.nextRule(danger: number): Rule?
+	for _, rule in Horror.Rules do
+		if rule.at > danger then
+			return rule
+		end
+	end
+	return nil
+end
+Horror.LampsOut = 16 -- segundos que se queda a oscuras la parcela
+Horror.GrudgeExposure = 0.15 -- lo que aguanta moviéndose quien ha despertado al Ojo
 
 -- Todo sube con este número, de 0 a 1. Nunca deja de crecer, pero cada vez menos: siempre peor, nunca imposible.
 function Horror.heat(danger: number): number
@@ -40,7 +145,7 @@ function Horror.stir(heat: number): number -- aviso: "se está despertando"
 end
 Horror.Blink = 1.2 -- cuánto dura un parpadeo
 function Horror.blinkChance(danger: number): number
-	return if danger < Horror.BlinkFrom then 0 else 0.65 * Horror.heat(danger)
+	return if not Horror.learned("Blink", danger) then 0 else 0.65 * Horror.heat(danger)
 end
 Horror.Grace = 0.7 -- margen para frenar (y para el retardo de la red)
 Horror.Exposure = 0.3 -- segundos seguidos moviéndote antes de que te lleve
@@ -71,7 +176,7 @@ Horror.CrowSight = 150
 Horror.CrowPosts = 3
 function Horror.crows(ef: number, players: number, heat: number): number
 	local n = if ef >= 5 then 3 elseif ef >= 4 then 2 elseif ef >= 2 then 1 else 0
-	if heat > 0.3 and ef >= 2 then
+	if heat >= Horror.heat(ruleAt.Crows) - 1e-6 and ef >= 2 then
 		n = math.min(Horror.CrowPosts, n + 1)
 	end
 	return math.min(n, players + 1)

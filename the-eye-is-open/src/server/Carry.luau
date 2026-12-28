@@ -11,6 +11,7 @@ local Horror = require(Shared.Horror)
 local Net = require(Shared.Net)
 local Sessions = require(script.Parent.Sessions)
 local Yards = require(script.Parent.Yards)
+local Paper = require(script.Parent.Paper)
 
 local Carry = {}
 local waiting: { [Player]: boolean } = {} -- parcela llena, esperando a que elija
@@ -149,6 +150,7 @@ local function placed(session: Sessions.Session, item: Items.Owned)
 		{ k = item.k, v = item.v, s = item.s, income = Economy.itemIncome(item) * Sessions.mult(session) }
 	)
 	Sessions.funnel(session, 4, "Placed first item")
+	Paper.prize(session, Items.nameOf(item), Economy.sellValue(item))
 end
 
 function Carry.step(session: Sessions.Session)

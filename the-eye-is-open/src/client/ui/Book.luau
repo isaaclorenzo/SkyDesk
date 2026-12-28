@@ -5,10 +5,12 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Almanac = require(Shared.Almanac)
 local Nights = require(Shared.Nights)
 local Format = require(Shared.Format)
+local Horror = require(Shared.Horror)
 local Net = require(Shared.Net)
 local Storms = require(Shared.Storms)
 local Theme = require(script.Parent.Theme)
@@ -51,6 +53,8 @@ type Card = { life: number, build: (Frame) -> (), width: number, height: number 
 local queue: { Card } = {}
 local showing: Frame? = nil
 local closeAt = 0
+local shown: Card? = nil -- la ficha que se está enseñando
+local shownAt = 0
 
 local function busy(): boolean
 	if State.flying or Book.asking or Book.full then
@@ -86,7 +90,8 @@ local function nextCard()
 	card.build(frame)
 	Theme.pop(frame, 0.7)
 	showing = frame
-	closeAt = os.clock() + card.life
+	shown, shownAt = card, os.clock()
+	closeAt = shownAt + card.life
 end
 
 local function line(
@@ -177,6 +182,57 @@ local function read(edition: number, page: number, cash: number)
 			end
 		end,
 	})
+end
+
+-- "Ha aprendido algo": la regla nueva de esta noche. Como mucho una por noche. Primero, lo que
+-- acaba de aprender (es lo que ha prometido el periódico); las noches tranquilas, lo que te perdiste, por orden.
+local told: { [string]: boolean }? = nil
+local lastDanger = math.huge
+local function learned(p: any)
+	local danger = (Workspace:GetAttribute("Danger") :: number?) or p.danger
+	local known: { [string]: boolean } = told or {}
+	if not told then
+		-- Lo que ya sabía de otros días no se vuelve a contar.
+		for _, rule in Horror.Rules do
+			known[rule.id] = rule.at < p.danger
+		end
+		told = known
+	end
+	local order = table.clone(Horror.Rules)
+	for i = #order, 1, -1 do
+		if order[i].at <= danger and order[i].at > lastDanger then
+			table.insert(order, 1, order[i])
+			break
+		end
+	end
+	lastDanger = danger
+	for _, rule in order do
+		if rule.at <= danger and not known[rule.id] then
+			known[rule.id] = true
+			-- Delante de cualquier otra ficha que esté esperando
+			table.insert(queue, 1, {
+				life = 7,
+				width = 600,
+				height = 134,
+				build = function(frame)
+					Fx.play("Stir", 1.2, 0.7)
+					text(rule.icon, 58, { Size = UDim2.fromOffset(110, 134), Parent = frame }, 0)
+					line(
+						"☠️ DANGER " .. rule.at .. "   •   THE STORM HAS LEARNED SOMETHING",
+						15,
+						112,
+						14,
+						20,
+						frame,
+						FADED
+					)
+					line(rule.title, 29, 112, 34, 36, frame)
+					line(rule.text, 21, 112, 72, 52, frame, Theme.Red)
+				end,
+			})
+			return
+		end
+	end
 end
 
 -- Con los tres libros leídos, cada noche hay una nota de alguno de los que han vuelto.
@@ -275,6 +331,9 @@ local function forecast()
 	local omen = State.omen
 	if omen then
 		local message = omen.radio .. (if State.haul then " " .. State.haul.radio else "")
+		if State.profile and Horror.learned("Name", State.profile.danger) then
+			message ..= " Goodnight, " .. player.DisplayName .. "."
+		end
 		local p = State.profile
 		local who = if p and Almanac.knowsAda(p.story) then "📻  ADA SAYS: " else "📻  TONIGHT: "
 		Book.radio(who .. string.upper(omen.name) .. " " .. omen.icon, message, omen.rule, 13)
@@ -334,6 +393,12 @@ local function title()
 			if stroke then
 				Theme.tween(stroke, 0.6, { Transparency = 1 })
 			end
+		end
+	end)
+	-- El servidor echa las cuentas del peligro al empezar la noche: se le da un momento.
+	task.delay(2, function()
+		if State.profile then
+			learned(State.profile)
 		end
 	end)
 	titled = holder
@@ -837,7 +902,7 @@ function Book.start()
 	end)
 
 	local last = ""
-	RunService.PreRender:Connect(function()
+	RunService.PreRender:Connect(function(dt)
 		if not State.storm then
 			return
 		end
@@ -853,9 +918,23 @@ function Book.start()
 		if radio.Visible and os.clock() > radioUntil then
 			radio.Visible = false
 		end
-		if showing and (os.clock() > closeAt or busy()) then
+		if showing and State.panel then
+			-- Con un panel abierto, la ficha espera detrás sin gastar su tiempo.
+			showing.Visible = false
+			closeAt += dt
+			shownAt += dt
+		elseif showing and busy() then
+			-- Interrumpida nada más salir: se queda para luego.
+			if shown and os.clock() - shownAt < 2.5 then
+				table.insert(queue, 1, shown)
+			end
 			closeCard()
-		elseif not showing and #queue > 0 and not busy() and not radio.Visible then
+		elseif showing then
+			showing.Visible = true
+			if os.clock() > closeAt then
+				closeCard()
+			end
+		elseif #queue > 0 and not State.panel and not busy() and not radio.Visible and os.clock() > titleUntil then
 			nextCard()
 		end
 		State.reading = showing ~= nil or radio.Visible or Book.asking or os.clock() < titleUntil

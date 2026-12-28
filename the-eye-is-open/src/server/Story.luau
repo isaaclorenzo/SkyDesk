@@ -7,6 +7,7 @@ local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local Sessions = require(script.Parent.Sessions)
 local Storm = require(script.Parent.Storm)
+local Badges = require(script.Parent.Badges)
 
 local Story = {}
 Story.page = nil :: Vector3?
@@ -151,6 +152,7 @@ function Story.start()
 		Net.to(player, "ending", ending.id)
 		Net.all("announce", string.format("📕 %s finished the almanac: %s", player.DisplayName, ending.title), "gold")
 		Story.dress(session)
+		Badges.check(session)
 	end)
 	Net.on("keepsake", function(player: Player, id: any)
 		local session = Sessions.get(player)

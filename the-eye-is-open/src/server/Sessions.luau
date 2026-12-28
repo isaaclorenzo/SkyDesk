@@ -39,6 +39,8 @@ export type Session = {
 	inSight: boolean,
 	danger: number, -- lo difícil que es esta noche para él
 	nightKnown: number, -- último ciclo apuntado en su cuaderno de noches
+	tally: { [string]: number }, -- lo que ha hecho esta noche, para el periódico
+	prize: { value: number, name: string }?, -- lo mejor que se ha llevado a casa esta noche
 	doorUsed: boolean, -- la puertecita ya le ha salvado una vela esta noche
 	pageTonight: boolean, -- ya ha recogido la página de esta noche
 	-- La casa
@@ -85,6 +87,8 @@ function Sessions.create(player: Player, data: Data.Profile, yard: number): Sess
 		inSight = false,
 		danger = data.stats.danger,
 		nightKnown = -1,
+		tally = {},
+		prize = nil,
 		doorUsed = false,
 		pageTonight = false,
 		indoors = false,
@@ -200,9 +204,11 @@ end
 
 function Sessions.stat(session: Session, name: string, amount: number)
 	session.data.stats[name] = (session.data.stats[name] or 0) + amount
+	session.tally[name] = (session.tally[name] or 0) + amount
 end
 
 function Sessions.quest(session: Session, id: string, amount: number)
+	session.tally[id] = (session.tally[id] or 0) + amount
 	local quests = session.data.quests
 	for i, quest in Quests.forDay(quests.day) do
 		if quest.id == id and quests.progress[i] < quest.goal then

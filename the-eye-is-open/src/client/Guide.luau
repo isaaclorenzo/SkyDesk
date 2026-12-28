@@ -165,6 +165,8 @@ function Guide.start()
 					root
 				)
 			end
+		elseif State.reading then
+			point(nil, nil, root) -- de uno en uno: primero la ficha, luego el consejo
 		elseif p.launcher == 1 and p.cash >= Gear.Launchers[2].cost then
 			point(nil, "OPEN 🛠️ GEAR AND UPGRADE YOUR LAUNCHER!", root)
 		elseif p.launcher == 1 and p.jar + p.cash >= Gear.Launchers[2].cost and #p.items > 0 then
